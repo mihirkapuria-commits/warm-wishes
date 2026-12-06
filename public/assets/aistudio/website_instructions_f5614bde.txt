@@ -1,0 +1,85 @@
+AI WARM WISHES
+Independent Website Product Brief & AI Website-Builder Specification
+
+1. Project overview
+Build a standalone, friendly and easy-to-use website that helps people create thoughtful, personalised warm wishes for family, friends, colleagues, customers and other important people for different occasions like x max, Diwali or birthday, anniversary etc. The website should make it easy to create messages that feel personal rather than generic. It must operate independently from any other website or product.
+2. Main objective
+Let a visitor describe the person, occasion, relationship and desired tone of the person by uploading the image of the person and to add any other person or other persons by uploading their imAGE AND TO ASK WHETHER TO SHOW CAKE OR NOT AND TO ask if the key person or persons cut the cake or does not curt the cake or to show them just celebrating. , then use AI to create a suitable greeting or warm message. The user should be able to regenerate, copy, download or share the result. There should be minimum 4 image generations and user should be able to download only 1 of it and there should be separate LOGIN space for each user where his last activity and generation is shown with date along with the balance amount left. The user should initially top up amount then pay on download and the same shall be deducted from his balance which only he can see on login with username of email address and password. The first time users should also create password. The username should always be their valid email address. 
+3. Target users
+•	Individuals who want to send thoughtful wishes but need help finding the right words and image. 
+•	Families and friends creating birthday, anniversary, festival, congratulations, recovery, condolence or thank-you messages of image . for example below image. 
+
+
+ 
+
+
+•	Small businesses and professionals creating polite greetings for customers, employees or business contacts.ifthey can upload image always prioritise image wish. 
+4. Core user journey
+•	Visitor opens the home page and selects country, language and an occasion or chooses a general image message
+•	Visitor enters the recipient's name , relationship, occasion, language and preferred tone.
+•	Visitor can add personal details or a short memory to make the message more meaningful. 
+•	Visitor must add image of person  or persons or people as person 1, person 2, person 3 likewise upto 10 persons. the 11th will be an option to add all other persons and their images. They can only add another 5 people images. There must be key person or people to whom the image wish message is directed .
+•	AI creates a small set of image message options ( only 4), clearly labelled by tone or style.
+•	Visitor selects only 1 image message, regenerates it, copies it, or downloads/shares it either on his email or whatsapp or on telegram 
+•	The website clearly identifies any image message as AI-generated, not on the image but on website. The image generated should be free of any watermark. 
+5. Essential features
+•	Occasion library: birthdays, anniversaries, weddings, festivals, congratulations, appreciation, get-well wishes, condolences and everyday encouragement.
+•	Tone controls: warm, heartfelt, simple, formal, friendly, funny, respectful, romantic (where appropriate), or professional.
+•	Language selection, initially including English and Hindi; design the system so more languages can be added.
+•	Personalisation fields should be optional; do not force users to provide sensitive personal information.
+•	Generate multiple alternatives (4) and allow short, medium or longer imessage lengths.
+•	Copy-to-clipboard and download as a clean image with text if any
+•	Responsive mobile-first design with accessible fonts, clear buttons and simple instructions.
+6. Optional future features (do not block the first launch)
+•	Greeting-card templates with user-selectable colours if any and visual themes if any
+•	AI-generated illustrations or backgrounds for cards.
+•	Text-to-speech greeting audio, with clear disclosure that the voice is synthetic.
+•	A reminder feature for dates, only after the user explicitly opts in.
+•	A business mode for customer and employee greetings.
+7. Pages and navigation
+•	Home: clear explanation, example greetings and a prominent Create a Wish action.
+•	Create: occasion, recipient, relationship, tone, language and message length inputs.
+•	Results: editable message options with copy, regenerate and download actions.
+•	Occasions: browsable list of supported occasions.
+•	How It Works: short, plain-language explanation and image
+•	About, Contact, Privacy Policy and Terms of Use.
+8. Design direction
+•	Warm, welcoming, optimistic and uncluttered visual identity.
+•	Use soft, inviting colours without making the interface childish or overly decorative.
+•	Use readable typography, generous spacing and a mobile-first layout.
+•	Do not imitate another brand's logo, layout or copyrighted templates.
+9. AI behaviour and quality rules
+•	Ask only for information needed to write the greeting.
+•	Avoid inventing personal facts, memories, relationships or promises.
+•	Use respectful language for condolences, illness and sensitive occasions.
+•	Allow the user to correct names, pronouns and relationship details.
+•	Do not impersonate a real person or claim that an AI-generated message was personally written by someone else.
+•	If voice or avatar features are introduced, do not clone a real person's voice or likeness without clear, documented consent.
+10. Privacy, safety and trust
+•	Collect the minimum information required; 
+•	Explain whether prompts and generated messages are stored. Default to not retaining them unless storage is needed and disclosed.
+•	Provide a clear way to delete any saved account data.
+•	Do not use user messages to train models unless a separate, informed opt-in is obtained.
+•	Publish understandable Privacy Policy and Terms of Use before launch.
+11. Admin and operations
+•	Admin login protected by secure authentication.
+•	Manage occasion categories, languages, tone presets, templates and website content.
+•	View basic aggregate usage and error information without exposing private message content unnecessarily.
+•	Configure AI provider, model, usage limits and service notices through server-side settings.
+•	Keep API keys and secrets on the server; never expose them in browser code.
+•	Admin should have all rights to change everything on website. 
+12. Technical and delivery requirements
+•	Build as a standalone website with its own branding, domain, database and deployment configuration.
+•	Use a maintainable, documented codebase and separate development/production settings.
+•	Make the site responsive and test on common mobile and desktop screen sizes.
+•	Include input validation, rate limiting, error handling and protection against abuse.
+•	Provide source code, setup instructions, environment-variable list, deployment guide and basic admin guide.
+•	Do not connect this website to any other two projects unless explicitly requested later.
+13. Launch acceptance checklist
+•	A first-time visitor can create and copy a personalized image wish without assistance.
+•	Generated content follows selected language, occasion and tone.
+•	The website works on mobile and desktop.
+•	No secret API key is visible in page source or browser network requests.
+•	Privacy, terms, contact and AI disclosure information are available.
+•	The website is independently deployable and does not depend on the other projects.
+Builder instruction: First produce a working, polished MVP. Do not add complex social features unless requested separately.
