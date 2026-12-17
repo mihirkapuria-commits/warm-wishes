@@ -162,38 +162,9 @@ export default function App() {
     setActiveTab('home');
   };
 
-  const handleTopUp = async () => {
-    const amt = parseFloat(topUpAmount);
-    if (isNaN(amt) || amt < 50) {
-      alert('Minimum recharge amount is ₹50.');
-      return;
-    }
-    if (!authToken) {
-      setAuthModalOpen(true);
-      return;
-    }
-    try {
-      const res = await fetch('/api/wallet/topup', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        },
-        body: JSON.stringify({ amount: amt, referenceId: 'UPI_REF_' + Date.now() })
-      });
-      const data = await res.json();
-      if (data.success) {
-        if (customer) {
-          setCustomer({ ...customer, balance: data.newBalance });
-        }
-        setTopUpModalOpen(false);
-        alert(`Successfully added ₹${amt} to your wallet! New balance: ₹${data.newBalance.toFixed(2)}`);
-      } else {
-        alert(data.error || 'Top-up failed.');
-      }
-    } catch {
-      alert('Top-up network error.');
-    }
+  const handleTopUp = () => {
+    alert('Wallet recharge via payment gateway is currently under integration. Please check back soon or contact support for test recharges.');
+    setTopUpModalOpen(false);
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

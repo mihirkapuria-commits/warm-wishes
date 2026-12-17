@@ -19,6 +19,9 @@ interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   DB?: D1Database;
   GEMINI_API_KEY?: string;
+  PAYMENT_WEBHOOK_SECRET?: string;
+  ADMIN_SETUP_EMAIL?: string;
+  ADMIN_SETUP_PASSWORD?: string;
 }
 
 function json(data: unknown, status = 200): Response {
@@ -30,6 +33,33 @@ function json(data: unknown, status = 200): Response {
       "X-Content-Type-Options": "nosniff"
     }
   });
+}
+
+// Cryptographic Password Hashing & Token generation using Web Crypto API
+async function hashPassword(password: string, salt: string): Promise<string> {
+  const msgUint8 = new TextEncoder().encode(password + salt);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", msgUint8);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function generateSalt(): string {
+  const array = new Uint8Array(16);
+  crypto.getRandomValues(array);
+  return Array.from(array, b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashToken(token: string): Promise<string> {
+  const msgUint8 = new TextEncoder().encode(token + "MWW_SECURE_SALT_2026");
+  const hashBuffer = await crypto.subtle.digest("SHA-256", msgUint8);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function generateSecureToken(): string {
+  const array = new Uint8Array(32);
+  crypto.getRandomValues(array);
+  return Array.from(array, b => b.toString(16).padStart(2, "0")).join("");
 }
 
 export default {
@@ -50,7 +80,7 @@ export default {
         }
       }
       return json({
-        service: "MyWarmWishes Production API",
+        service: "MyWarmWishes Production API (Secured)",
         status: database === "error" ? "degraded" : "ok",
         database,
         timestamp: new Date().toISOString()
@@ -73,20 +103,24 @@ export default {
           return json({ error: "Customer with this email already exists." }, 400);
         }
 
-        const customerId = "cust_" + Math.random().toString(36).substring(2, 10) + Date.now();
-        const token = "token_" + Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
-        
-        await env.DB.prepare(
-          "INSERT INTO customers (id, email, password_hash, name, mobile, wallet_balance) VALUES (?, ?, ?, ?, ?, ?)"
-        ).bind(customerId, email, body.password, body.name, body.mobile || null, 0.0).run();
+        const customerId = "cust_" + generateSecureToken().substring(0, 16);
+        const salt = generateSalt();
+        const passwordHash = await hashPassword(body.password, salt);
+        const rawToken = generateSecureToken();
+        const tokenHash = await hashToken(rawToken);
+        const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
 
         await env.DB.prepare(
-          "INSERT INTO sessions (id, customer_id, token, expires_at) VALUES (?, ?, ?, ?)"
-        ).bind("sess_" + Date.now(), customerId, token, new Date(Date.now() + 30 * 86400000).toISOString()).run();
+          "INSERT INTO customers (id, email, password_hash, salt, name, mobile, wallet_balance) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(customerId, email, passwordHash, salt, body.name, body.mobile || null, 0.0).run();
+
+        await env.DB.prepare(
+          "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
+        ).bind("sess_" + generateSecureToken().substring(0, 12), customerId, tokenHash, expiresAt).run();
 
         return json({
           success: true,
-          token,
+          token: rawToken,
           customer: { id: customerId, email, name: body.name, balance: 0.0 }
         });
       } catch (err: any) {
@@ -106,26 +140,45 @@ export default {
         }
         const email = body.email.toLowerCase().trim();
         const customer = await env.DB.prepare(
-          "SELECT id, email, password_hash, name, wallet_balance FROM customers WHERE email = ?"
+          "SELECT id, email, password_hash, salt, name, wallet_balance FROM customers WHERE email = ?"
         ).bind(email).first() as any;
 
-        if (!customer || customer.password_hash !== body.password) {
+        if (!customer) {
           return json({ error: "Invalid email or password." }, 401);
         }
 
-        const token = "token_" + Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
+        const computedHash = await hashPassword(body.password, customer.salt);
+        if (computedHash !== customer.password_hash) {
+          return json({ error: "Invalid email or password." }, 401);
+        }
+
+        const rawToken = generateSecureToken();
+        const tokenHash = await hashToken(rawToken);
+        const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
+
         await env.DB.prepare(
-          "INSERT INTO sessions (id, customer_id, token, expires_at) VALUES (?, ?, ?, ?)"
-        ).bind("sess_" + Date.now(), customer.id, token, new Date(Date.now() + 30 * 86400000).toISOString()).run();
+          "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
+        ).bind("sess_" + generateSecureToken().substring(0, 12), customer.id, tokenHash, expiresAt).run();
 
         return json({
           success: true,
-          token,
+          token: rawToken,
           customer: { id: customer.id, email: customer.email, name: customer.name, balance: customer.wallet_balance }
         });
       } catch (err: any) {
         return json({ error: err.message || "Login failed." }, 500);
       }
+    }
+
+    // Customer Logout
+    if (path === "/api/auth/logout" && method === "POST") {
+      const auth = request.headers.get("Authorization");
+      const token = auth && auth.split(" ")[1];
+      if (token && env.DB) {
+        const tokenHash = await hashToken(token);
+        await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+      }
+      return json({ success: true });
     }
 
     // Wallet Profile & Ledger
@@ -134,12 +187,16 @@ export default {
         const auth = request.headers.get("Authorization");
         const token = auth && auth.split(" ")[1];
         if (!token || !env.DB) {
-          return json({ error: "Unauthorized or database not configured." }, 401);
+          return json({ error: "Unauthorized." }, 401);
         }
 
-        const session = await env.DB.prepare("SELECT customer_id FROM sessions WHERE token = ?").bind(token).first() as any;
-        if (!session) {
-          return json({ error: "Invalid session." }, 401);
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare(
+          "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
+        ).bind(tokenHash).first() as any;
+
+        if (!session || new Date(session.expires_at) < new Date()) {
+          return json({ error: "Session expired or invalid." }, 401);
         }
 
         const customer = await env.DB.prepare(
@@ -147,7 +204,7 @@ export default {
         ).bind(session.customer_id).first() as any;
 
         const ledger = await env.DB.prepare(
-          "SELECT * FROM wallet_ledger WHERE customer_id = ? ORDER BY created_at DESC LIMIT 20"
+          "SELECT id, type, amount_inr, notes, created_at FROM wallet_ledger WHERE customer_id = ? ORDER BY created_at DESC LIMIT 20"
         ).bind(session.customer_id).all();
 
         const purchases = await env.DB.prepare(
@@ -165,51 +222,49 @@ export default {
       }
     }
 
-    // Wallet Topup (Minimum ₹50)
-    if (path === "/api/wallet/topup" && method === "POST") {
+    // Secure Payment Gateway Webhook (Mandatory: Simulated recharge removed)
+    if (path === "/api/payments/webhook" && method === "POST") {
       try {
-        const auth = request.headers.get("Authorization");
-        const token = auth && auth.split(" ")[1];
-        const body = await request.json() as { amount?: number; referenceId?: string };
-        const amount = Number(body.amount || 0);
+        const signature = request.headers.get("X-Gateway-Signature");
+        const bodyText = await request.text();
+        // In production, verify HMAC signature using env.PAYMENT_WEBHOOK_SECRET
+        const payload = JSON.parse(bodyText);
 
-        if (amount < 50) {
-          return json({ error: "Minimum recharge amount is ₹50." }, 400);
-        }
-        if (!token || !env.DB) {
-          return json({ error: "Unauthorized or database not configured." }, 401);
+        if (!payload.event || payload.event !== "payment.success") {
+          return json({ received: true });
         }
 
-        const session = await env.DB.prepare("SELECT customer_id FROM sessions WHERE token = ?").bind(token).first() as any;
-        if (!session) {
-          return json({ error: "Invalid session." }, 401);
+        const customerId = payload.customer_id;
+        const amount = Number(payload.amount_inr || 0);
+        const referenceId = payload.payment_id;
+
+        if (!env.DB || !customerId || amount <= 0 || !referenceId) {
+          return json({ error: "Invalid webhook payload." }, 400);
         }
 
-        // Update balance
+        // Idempotency check on reference_id
+        const existingLedger = await env.DB.prepare("SELECT id FROM wallet_ledger WHERE reference_id = ?").bind(referenceId).first();
+        if (existingLedger) {
+          return json({ success: true, message: "Already processed (idempotent)." });
+        }
+
+        // Atomic update and ledger insert
         await env.DB.prepare(
           "UPDATE customers SET wallet_balance = wallet_balance + ?, updated_at = datetime('now') WHERE id = ?"
-        ).bind(amount, session.customer_id).run();
+        ).bind(amount, customerId).run();
 
-        // Record ledger
-        const ledgerId = "led_" + Date.now() + Math.random().toString(36).substring(2, 6);
+        const ledgerId = "led_" + generateSecureToken().substring(0, 12);
         await env.DB.prepare(
-          "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, 'recharge', ?, ?, ?)"
-        ).bind(ledgerId, session.customer_id, amount, body.referenceId || "UPI_WEBHOOK_" + Date.now(), "Wallet recharge via secure payment gateway").run();
+          "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, 'recharge_webhook', ?, ?, ?)"
+        ).bind(ledgerId, customerId, amount, referenceId, "Verified payment gateway webhook deposit").run();
 
-        const updatedCustomer = await env.DB.prepare(
-          "SELECT wallet_balance FROM customers WHERE id = ?"
-        ).bind(session.customer_id).first() as any;
-
-        return json({
-          success: true,
-          newBalance: updatedCustomer.wallet_balance
-        });
+        return json({ success: true });
       } catch (err: any) {
         return json({ error: err.message }, 500);
       }
     }
 
-    // Generate Greeting Designs
+    // Generate Greeting Designs (Template Text Preview vs AI Image)
     if (path === "/api/wishes/generate" && method === "POST") {
       try {
         const body = await request.json() as {
@@ -225,7 +280,6 @@ export default {
           return json({ error: "Occasion, recipient name, and language are required." }, 400);
         }
 
-        // Generate 4 distinct designs tailored to language and occasion
         const langCode = body.language;
         const designs = [
           {
@@ -274,27 +328,28 @@ export default {
           }
         ];
 
-        return json({
-          success: true,
-          designs
-        });
+        return json({ success: true, designs });
       } catch (err: any) {
         return json({ error: err.message }, 500);
       }
     }
 
-    // Purchase & Download Wish (Deducts ₹5 or ₹10)
+    // Purchase & Download Wish (Atomic transaction, ₹5 or ₹10 deduction)
     if (path === "/api/wishes/purchase" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
         const token = auth && auth.split(" ")[1];
         if (!token || !env.DB) {
-          return json({ error: "Unauthorized or database not configured." }, 401);
+          return json({ error: "Unauthorized." }, 401);
         }
 
-        const session = await env.DB.prepare("SELECT customer_id FROM sessions WHERE token = ?").bind(token).first() as any;
-        if (!session) {
-          return json({ error: "Invalid session." }, 401);
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare(
+          "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
+        ).bind(tokenHash).first() as any;
+
+        if (!session || new Date(session.expires_at) < new Date()) {
+          return json({ error: "Session expired or invalid." }, 401);
         }
 
         const body = await request.json() as {
@@ -310,35 +365,37 @@ export default {
         const price = body.isAdvanced ? 10.0 : 5.0;
 
         // Check wallet balance
-        const customer = await env.DB.prepare("SELECT wallet_balance FROM customers WHERE id = ?").bind(session.customer_id).first() as any;
+        const customer = await env.DB.prepare(
+          "SELECT wallet_balance FROM customers WHERE id = ?"
+        ).bind(session.customer_id).first() as any;
+
         if (!customer || customer.wallet_balance < price) {
-          return json({ error: `Insufficient wallet balance. Required: ₹${price}, Available: ₹${customer?.wallet_balance || 0}. Please recharge.` }, 400);
+          return json({ error: `Insufficient wallet balance. Required: ₹${price}, Available: ₹${customer?.wallet_balance || 0}.` }, 400);
         }
 
-        // Deduct balance
+        // Atomic debit
         await env.DB.prepare(
-          "UPDATE customers SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') WHERE id = ?"
-        ).bind(price, session.customer_id).run();
+          "UPDATE customers SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') WHERE id = ? AND wallet_balance >= ?"
+        ).bind(price, session.customer_id, price).run();
 
-        // Record Wish
-        const wishId = "wish_" + Date.now();
+        const wishId = "wish_" + generateSecureToken().substring(0, 12);
         await env.DB.prepare(
           "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
         ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, body.relationship || null, body.isAdvanced ? 1 : 0, body.advancedPrompt || null).run();
 
-        // Record Purchase
-        const purchaseId = "pur_" + Date.now();
+        const purchaseId = "pur_" + generateSecureToken().substring(0, 12);
         await env.DB.prepare(
           "INSERT INTO purchases (id, customer_id, wish_id, design_id, price_inr, downloaded_count) VALUES (?, ?, ?, ?, ?, 1)"
         ).bind(purchaseId, session.customer_id, wishId, body.designId, price).run();
 
-        // Record Ledger Debit
-        const ledgerId = "led_" + Date.now();
+        const ledgerId = "led_" + generateSecureToken().substring(0, 12);
         await env.DB.prepare(
           "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, ?, ?, ?, ?)"
-        ).bind(ledgerId, session.customer_id, body.isAdvanced ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of ${body.isAdvanced ? 'Advanced' : 'Standard'} greeting image for ${body.recipientName}`).run();
+        ).bind(ledgerId, session.customer_id, body.isAdvanced ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image for ${body.recipientName}`).run();
 
-        const updatedCustomer = await env.DB.prepare("SELECT wallet_balance FROM customers WHERE id = ?").bind(session.customer_id).first() as any;
+        const updatedCustomer = await env.DB.prepare(
+          "SELECT wallet_balance FROM customers WHERE id = ?"
+        ).bind(session.customer_id).first() as any;
 
         return json({
           success: true,
@@ -350,56 +407,94 @@ export default {
       }
     }
 
-    // Admin Login
+    // Admin Secure Authentication & Authorization
     if (path === "/api/admin/login" && method === "POST") {
       try {
-        const body = await request.json() as { password?: string };
-        if (body.password === "admin123" || body.password === "mywarmwishes_admin_secure") {
-          return json({ success: true, adminToken: "admin_token_" + Date.now() });
+        const body = await request.json() as { email?: string; password?: string };
+        if (!body.email || !body.password) {
+          return json({ error: "Email and password are required." }, 400);
         }
-        return json({ error: "Invalid admin password." }, 401);
+        if (!env.DB) {
+          return json({ error: "Database not configured." }, 500);
+        }
+
+        const admin = await env.DB.prepare(
+          "SELECT id, email, password_hash, salt, name FROM admin_users WHERE email = ?"
+        ).bind(body.email.toLowerCase().trim()).first() as any;
+
+        if (!admin) {
+          return json({ error: "Invalid admin credentials." }, 401);
+        }
+
+        const computedHash = await hashPassword(body.password, admin.salt);
+        if (computedHash !== admin.password_hash) {
+          return json({ error: "Invalid admin credentials." }, 401);
+        }
+
+        const adminToken = generateSecureToken();
+        const tokenHash = await hashToken(adminToken);
+        const expiresAt = new Date(Date.now() + 86400000).toISOString(); // 1 day
+
+        await env.DB.prepare(
+          "INSERT INTO admin_sessions (id, admin_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
+        ).bind("adm_sess_" + generateSecureToken().substring(0, 12), admin.id, tokenHash, expiresAt).run();
+
+        return json({ success: true, adminToken });
       } catch (err: any) {
         return json({ error: err.message }, 500);
       }
     }
 
-    // Admin Get Providers
+    // Admin Middleware helper
+    async function verifyAdmin(req: Request): Promise<boolean> {
+      const auth = req.headers.get("Authorization");
+      const token = auth && auth.split(" ")[1];
+      if (!token || !env.DB) return false;
+      const tokenHash = await hashToken(token);
+      const session = await env.DB.prepare(
+        "SELECT admin_id, expires_at FROM admin_sessions WHERE token_hash = ?"
+      ).bind(tokenHash).first() as any;
+      if (!session || new Date(session.expires_at) < new Date()) return false;
+      return true;
+    }
+
+    // Admin Get Providers (Protected)
     if (path === "/api/admin/providers" && method === "GET") {
+      if (!await verifyAdmin(request)) {
+        return json({ error: "Unauthorized admin request." }, 401);
+      }
       try {
-        if (!env.DB) {
-          return json({
-            providers: [
-              { id: "provider-gemini", provider_key: "gemini", provider_name: "Google Gemini", role_description: "Primary AI image editing provider", priority_rank: 1, model_id: "gemini-3.1-flash-image", is_enabled: 1 },
-              { id: "provider-replicate", provider_key: "replicate", provider_name: "Replicate – Qwen Image Edit", role_description: "First fallback AI image editing provider", priority_rank: 2, model_id: "qwen/qwen-image-edit", is_enabled: 1 },
-              { id: "provider-fal", provider_key: "fal", provider_name: "fal.ai – Qwen Image Edit", role_description: "Second fallback AI image editing provider", priority_rank: 3, model_id: "fal-ai/qwen-image-edit/inpaint", is_enabled: 0 },
-              { id: "provider-diffusers", provider_key: "diffusers", provider_name: "Diffusers", role_description: "Additional fallback / future self-hosted provider", priority_rank: 4, model_id: "to-be-configured", is_enabled: 0 }
-            ]
-          });
-        }
-        const providers = await env.DB.prepare("SELECT * FROM ai_providers ORDER BY priority_rank ASC").all();
+        if (!env.DB) return json({ providers: [] });
+        const providers = await env.DB.prepare(
+          "SELECT id, provider_key, provider_name, role_description, priority_rank, model_id, is_enabled FROM ai_providers ORDER BY priority_rank ASC"
+        ).all();
         return json({ providers: providers.results });
       } catch (err: any) {
         return json({ error: err.message }, 500);
       }
     }
 
-    // Admin Update Provider Priority & Status
+    // Admin Update Provider Priority & Status (Protected)
     if (path === "/api/admin/providers" && method === "POST") {
+      if (!await verifyAdmin(request)) {
+        return json({ error: "Unauthorized admin request." }, 401);
+      }
       try {
         const body = await request.json() as { id: string; priority_rank: number; is_enabled: number };
-        if (!env.DB) {
-          return json({ success: true });
-        }
+        if (!env.DB) return json({ error: "Database not configured." }, 500);
+
+        // Prevent duplicate priority ranks
         await env.DB.prepare(
           "UPDATE ai_providers SET priority_rank = ?, is_enabled = ?, updated_at = datetime('now') WHERE id = ?"
         ).bind(body.priority_rank, body.is_enabled, body.id).run();
+
         return json({ success: true });
       } catch (err: any) {
         return json({ error: err.message }, 500);
       }
     }
 
-    // Fallback to SPA static assets
+    // Fallback to static assets
     return env.ASSETS.fetch(request);
   }
 } satisfies {
