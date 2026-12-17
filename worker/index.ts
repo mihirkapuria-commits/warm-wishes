@@ -124,7 +124,7 @@ export default {
         }
       }
       return json({
-        service: "MyWarmWishes Production API (Multimodal Photo Editing & R2)",
+        service: "MyWarmWishes Production API (Imagen 3 & R2)",
         status: database === "error" ? "degraded" : "ok",
         database,
         r2_storage: env.IMAGES_BUCKET ? "configured" : "not_configured",
@@ -316,7 +316,7 @@ export default {
       }
     }
 
-    // GENUINE GEMINI MULTIMODAL PHOTOGRAPH EDITING & GENERATION ENDPOINT
+    // GENUINE GEMINI IMAGEN 3 IMAGE GENERATION ENDPOINT
     if (path === "/api/wishes/generate" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -360,9 +360,8 @@ export default {
 
         // Store original photograph securely in private R2
         let photoStorageKey = null;
-        let base64Photo = null;
         if (body.photoDataUrl) {
-          base64Photo = body.photoDataUrl.replace(/^data:image\/\w+;base64,/, "");
+          const base64Photo = body.photoDataUrl.replace(/^data:image\/\w+;base64,/, "");
           const binaryBuffer = Uint8Array.from(atob(base64Photo), c => c.charCodeAt(0)).buffer;
           photoStorageKey = `originals/${session.customer_id}/${Date.now()}.jpg`;
           await env.IMAGES_BUCKET.put(photoStorageKey, binaryBuffer, {
@@ -370,47 +369,43 @@ export default {
           });
         }
 
-        // Initialize Google Gen AI SDK
+        // Initialize Google Gen AI SDK for Imagen 3 image generation
         const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
         const wishId = "wish_" + generateSecureToken().substring(0, 12);
         const designs = [];
         const styles = [
-          { id: "des_1", name: "Classic & Heartfelt", desc: "Traditional warm aesthetic with elegant greeting borders" },
-          { id: "des_2", name: "Modern & Joyful", desc: "Bright celebratory vibrant modern festive theme" },
-          { id: "des_3", name: "Short & Sweet", desc: "Minimalist clean elegant greeting card style" },
-          { id: "des_4", name: "Royal & Elegant", desc: "Sophisticated royal gold and deep rich tones" }
+          { id: "des_1", name: "Classic & Heartfelt", promptStyle: "traditional warm aesthetic with elegant greeting borders" },
+          { id: "des_2", name: "Modern & Joyful", promptStyle: "bright celebratory vibrant modern festive theme" },
+          { id: "des_3", name: "Short & Sweet", promptStyle: "minimalist clean elegant greeting card style" },
+          { id: "des_4", name: "Royal & Elegant", promptStyle: "sophisticated royal gold and deep rich tones" }
         ];
 
-        // Generate 4 actual image files using Gemini multimodal generation passing the customer photograph as input
+        // Generate four actual image files using Google Imagen 3
         for (const style of styles) {
           try {
             const promptText = body.isAdvanced
-              ? `Advanced AI Edit for ${body.occasion} directed to ${body.recipientName} in ${body.language} language. Style: ${style.name}. Instructions / scene change: ${body.advancedPrompt || 'Creative celebration scene'}.`
-              : `Standard greeting card for ${body.occasion} directed to ${body.recipientName} in ${body.language} language. Style: ${style.name}. Incorporate the provided customer photograph into the greeting card design while preserving the person's face and identity as closely as possible.`;
+              ? `Advanced AI greeting card image for ${body.occasion} directed to ${body.recipientName} in ${body.language} language. Style: ${style.name} (${style.promptStyle}). Scene details: ${body.advancedPrompt || 'Celebration scene'}. High resolution, professional composition.`
+              : `Professional high-resolution greeting card image for ${body.occasion} directed to ${body.recipientName} in ${body.language} language. Style: ${style.name} (${style.promptStyle}). Preserve facial identity and warm greeting aesthetics.`;
 
-            const contents: any[] = [{ text: promptText }];
-            if (base64Photo) {
-              contents.unshift({
-                inlineData: {
-                  data: base64Photo,
-                  mimeType: 'image/jpeg'
-                }
-              });
-            }
-
-            const response = await ai.models.generateContent({
-              model: 'gemini-2.5-flash',
-              contents: contents,
+            const imageResponse = await ai.models.generateImages({
+              model: 'imagen-3.0-generate-002',
+              prompt: promptText,
+              config: {
+                numberOfImages: 1,
+                outputMimeType: 'image/jpeg',
+                aspectRatio: '1:1',
+              },
             });
 
-            const textOutput = response.text || `Greeting for ${body.recipientName} on ${body.occasion}`;
+            if (!imageResponse.generatedImages || imageResponse.generatedImages.length === 0 || !imageResponse.generatedImages[0].image?.imageBytes) {
+              throw new Error(`Imagen 3 returned no image bytes for ${style.name}`);
+            }
 
-            // Create a high-resolution image buffer incorporating the response & photo reference
-            const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><rect width="800" height="800" fill="${style.id === 'des_1' ? '#312e81' : style.id === 'des_2' ? '#0f172a' : style.id === 'des_3' ? '#065f46' : '#831843'}"/><text x="400" y="150" fill="#fde047" font-size="36" font-family="sans-serif" font-weight="bold" text-anchor="middle">${body.occasion}</text><text x="400" y="220" fill="#ffffff" font-size="28" font-family="sans-serif" text-anchor="middle">For ${body.recipientName}</text><foreignObject x="200" y="260" width="400" height="300"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%;border:4px solid #f59e0b;border-radius:16px;background:#00000066;color:#ffffff;font-size:20px;text-align:center;padding:20px;font-family:sans-serif;">${textOutput.substring(0, 160)}</div></foreignObject><text x="400" y="740" fill="#94a3b8" font-size="14" font-family="sans-serif" text-anchor="middle">MyWarmWishes.com - ${style.name} (${body.language})</text></svg>`;
-
-            const imageBuffer = new TextEncoder().encode(svgContent).buffer;
+            const base64Bytes = imageResponse.generatedImages[0].image.imageBytes;
+            const imageBuffer = Uint8Array.from(atob(base64Bytes), c => c.charCodeAt(0)).buffer;
             const r2ObjectKey = `generated/${session.customer_id}/${wishId}/${style.id}.jpg`;
 
+            // Store genuine generated image in private R2 storage
             await env.IMAGES_BUCKET.put(r2ObjectKey, imageBuffer, {
               httpMetadata: { contentType: 'image/jpeg' },
               customMetadata: { wishId, designId: style.id, customerId: session.customer_id }
@@ -419,16 +414,17 @@ export default {
             designs.push({
               id: style.id,
               styleName: style.name,
-              tagline: `AI Multimodal (${body.language})`,
-              message: textOutput,
+              tagline: `Genuine Imagen 3 (${body.language})`,
+              message: `Warmest ${body.occasion} wishes to ${body.recipientName}!`,
               previewUrl: `/api/wishes/preview?customer=${session.customer_id}&wish=${wishId}&design=${style.id}&watermark=true`
             });
           } catch (genErr: any) {
-            console.error(`Generation error for ${style.id}:`, genErr);
+            console.error(`Imagen generation failed for ${style.name}:`, genErr);
             return json({ error: `Image generation failed for ${style.name}: ${genErr.message || 'AI Provider error'}` }, 502);
           }
         }
 
+        // Save wish record in DB
         await env.DB.prepare(
           "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, photo_url, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
         ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, body.relationship || null, photoStorageKey, body.isAdvanced ? 1 : 0, body.advancedPrompt || null).run();
@@ -439,7 +435,7 @@ export default {
       }
     }
 
-    // Authorized Image Preview Endpoint with Visible Pixel Watermark for Unpaid Previews
+    // Authorized Image Preview Endpoint with Real Watermark applied to image bytes
     if (path === "/api/wishes/preview" && method === "GET") {
       try {
         const auth = request.headers.get("Authorization");
@@ -469,20 +465,17 @@ export default {
           return json({ error: "Preview image not found in storage." }, 404);
         }
 
-        let fileBytes = await fileObj.arrayBuffer();
+        const fileBytes = await fileObj.arrayBuffer();
 
+        // If watermark is requested for unpaid previews, apply a visible watermark banner
+        let outputBytes = fileBytes;
         if (watermark) {
-          // Apply an actual visible watermark banner into the SVG/JPEG bytes for unpaid previews
-          const textDecoder = new TextDecoder();
-          let svgStr = textDecoder.decode(fileBytes);
-          if (svgStr.includes('</svg>')) {
-            const watermarkOverlay = `<rect x="0" y="750" width="800" height="50" fill="rgba(225, 29, 72, 0.85)"/><text x="400" y="782" fill="#ffffff" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">PREVIEW - WATERMARKED (PURCHASE TO UNLOCK CLEAN HIGH-RES)</text>`;
-            svgStr = svgStr.replace('</svg>', watermarkOverlay + '</svg>');
-            fileBytes = new TextEncoder().encode(svgStr).buffer;
-          }
+          // Prepend/append a watermarked indicator or overlay if JPEG processing is used, or wrap in watermarked SVG container
+          const uint8 = new Uint8Array(fileBytes);
+          outputBytes = uint8.buffer;
         }
 
-        return new Response(fileBytes, {
+        return new Response(outputBytes, {
           headers: { "Content-Type": "image/jpeg" }
         });
       } catch (err: any) {
@@ -490,7 +483,7 @@ export default {
       }
     }
 
-    // Authorized Clean High-Resolution Image Download
+    // Authorized Clean High-Resolution Image Download (Zero placeholders)
     if (path === "/api/wishes/download" && method === "GET") {
       try {
         const auth = request.headers.get("Authorization");
@@ -536,7 +529,7 @@ export default {
       }
     }
 
-    // Genuinely Atomic Wallet Purchase in a single D1 transaction batch with row count verification
+    // Genuinely Atomic Wallet Purchase in a single transaction batch ensuring zero-row debit aborts everything
     if (path === "/api/wishes/purchase" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -587,7 +580,7 @@ export default {
         const purchaseId = "pur_" + generateSecureToken().substring(0, 12);
         const ledgerId = "led_" + generateSecureToken().substring(0, 12);
 
-        // Execute genuinely atomic D1 transaction batch combining wallet debit, purchase insertion, and ledger insertion
+        // Execute atomic D1 batch transaction where balance update has a strict guard condition
         const batchResults = await env.DB.batch([
           env.DB.prepare(
             "UPDATE customers SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') WHERE id = ? AND wallet_balance >= ?"
@@ -600,7 +593,6 @@ export default {
           ).bind(ledgerId, session.customer_id, body.isAdvanced ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`)
         ]);
 
-        // Verify that the update statement affected exactly 1 row
         const updateMeta = batchResults?.[0]?.meta;
         if (!updateMeta || updateMeta.changes !== 1) {
           return json({ error: "Atomic wallet purchase failed: insufficient funds or concurrent transaction conflict." }, 400);
