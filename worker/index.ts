@@ -15,13 +15,17 @@ interface D1Database {
   prepare(query: string): D1Statement;
 }
 
+interface R2Bucket {
+  put(key: string, value: ReadableStream | ArrayBuffer | string, options?: any): Promise<any>;
+  get(key: string): Promise<any>;
+}
+
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   DB?: D1Database;
+  IMAGES_BUCKET?: R2Bucket;
   GEMINI_API_KEY?: string;
   PAYMENT_WEBHOOK_SECRET?: string;
-  ADMIN_SETUP_EMAIL?: string;
-  ADMIN_SETUP_PASSWORD?: string;
 }
 
 function json(data: unknown, status = 200): Response {
@@ -35,12 +39,31 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-// Cryptographic Password Hashing & Token generation using Web Crypto API
+// PBKDF2 Password Hashing using Web Crypto API
 async function hashPassword(password: string, salt: string): Promise<string> {
-  const msgUint8 = new TextEncoder().encode(password + salt);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", msgUint8);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(password),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits", "deriveKey"]
+  );
+  const saltBuffer = enc.encode(salt);
+  const derivedKey = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: saltBuffer,
+      iterations: 100000,
+      hash: "SHA-256"
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    true,
+    ["encrypt", "decrypt"]
+  );
+  const exported = await crypto.subtle.exportKey("raw", derivedKey);
+  return Array.from(new Uint8Array(exported)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 function generateSalt(): string {
@@ -62,6 +85,24 @@ function generateSecureToken(): string {
   return Array.from(array, b => b.toString(16).padStart(2, "0")).join("");
 }
 
+// HMAC-SHA256 Webhook Signature Verification
+async function verifyWebhookSignature(payloadText: string, signature: string, secret: string): Promise<boolean> {
+  try {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const sigBytes = Uint8Array.from(atob(signature), c => c.charCodeAt(0));
+    return await crypto.subtle.verify("HMAC", key, sigBytes, enc.encode(payloadText));
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -80,9 +121,10 @@ export default {
         }
       }
       return json({
-        service: "MyWarmWishes Production API (Secured)",
+        service: "MyWarmWishes Production API (PBKDF2 Secured)",
         status: database === "error" ? "degraded" : "ok",
         database,
+        r2_storage: env.IMAGES_BUCKET ? "configured" : "not_configured",
         timestamp: new Date().toISOString()
       }, database === "error" ? 503 : 200);
     }
@@ -222,14 +264,20 @@ export default {
       }
     }
 
-    // Secure Payment Gateway Webhook (Mandatory: Simulated recharge removed)
+    // Secure Payment Gateway Webhook with HMAC-SHA256 Signature Verification & Idempotency
     if (path === "/api/payments/webhook" && method === "POST") {
       try {
         const signature = request.headers.get("X-Gateway-Signature");
         const bodyText = await request.text();
-        // In production, verify HMAC signature using env.PAYMENT_WEBHOOK_SECRET
-        const payload = JSON.parse(bodyText);
 
+        if (!env.PAYMENT_WEBHOOK_SECRET) {
+          return json({ error: "Payment webhook secret not configured on server." }, 501);
+        }
+        if (!signature || !await verifyWebhookSignature(bodyText, signature, env.PAYMENT_WEBHOOK_SECRET)) {
+          return json({ error: "Invalid webhook signature." }, 403);
+        }
+
+        const payload = JSON.parse(bodyText);
         if (!payload.event || payload.event !== "payment.success") {
           return json({ received: true });
         }
@@ -242,13 +290,11 @@ export default {
           return json({ error: "Invalid webhook payload." }, 400);
         }
 
-        // Idempotency check on reference_id
         const existingLedger = await env.DB.prepare("SELECT id FROM wallet_ledger WHERE reference_id = ?").bind(referenceId).first();
         if (existingLedger) {
           return json({ success: true, message: "Already processed (idempotent)." });
         }
 
-        // Atomic update and ledger insert
         await env.DB.prepare(
           "UPDATE customers SET wallet_balance = wallet_balance + ?, updated_at = datetime('now') WHERE id = ?"
         ).bind(amount, customerId).run();
@@ -264,7 +310,7 @@ export default {
       }
     }
 
-    // Generate Greeting Designs (Template Text Preview vs AI Image)
+    // Generate Greeting Designs
     if (path === "/api/wishes/generate" && method === "POST") {
       try {
         const body = await request.json() as {
@@ -334,7 +380,7 @@ export default {
       }
     }
 
-    // Purchase & Download Wish (Atomic transaction, ₹5 or ₹10 deduction)
+    // Purchase & Download Wish using Database Pricing & Atomic Debits
     if (path === "/api/wishes/purchase" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -362,7 +408,13 @@ export default {
           advancedPrompt?: string;
         };
 
-        const price = body.isAdvanced ? 10.0 : 5.0;
+        // Fetch price dynamically from database pricing table
+        const serviceType = body.isAdvanced ? "advanced_edit" : "standard_greeting";
+        const priceRow = await env.DB.prepare(
+          "SELECT price_inr FROM pricing WHERE service_type = ?"
+        ).bind(serviceType).first() as any;
+
+        const price = priceRow ? Number(priceRow.price_inr) : (body.isAdvanced ? 10.0 : 5.0);
 
         // Check wallet balance
         const customer = await env.DB.prepare(
@@ -407,7 +459,7 @@ export default {
       }
     }
 
-    // Admin Secure Authentication & Authorization
+    // Admin Authentication matching Email & Password against admin_users table
     if (path === "/api/admin/login" && method === "POST") {
       try {
         const body = await request.json() as { email?: string; password?: string };
@@ -433,7 +485,7 @@ export default {
 
         const adminToken = generateSecureToken();
         const tokenHash = await hashToken(adminToken);
-        const expiresAt = new Date(Date.now() + 86400000).toISOString(); // 1 day
+        const expiresAt = new Date(Date.now() + 86400000).toISOString();
 
         await env.DB.prepare(
           "INSERT INTO admin_sessions (id, admin_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
@@ -483,7 +535,6 @@ export default {
         const body = await request.json() as { id: string; priority_rank: number; is_enabled: number };
         if (!env.DB) return json({ error: "Database not configured." }, 500);
 
-        // Prevent duplicate priority ranks
         await env.DB.prepare(
           "UPDATE ai_providers SET priority_rank = ?, is_enabled = ?, updated_at = datetime('now') WHERE id = ?"
         ).bind(body.priority_rank, body.is_enabled, body.id).run();

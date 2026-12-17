@@ -1,16 +1,6 @@
--- MyWarmWishes Production Security Schema for Cloudflare D1
+-- MyWarmWishes initial database schema (Safe for existing databases: uses CREATE TABLE IF NOT EXISTS)
 
-DROP TABLE IF EXISTS purchases;
-DROP TABLE IF EXISTS wishes;
-DROP TABLE IF EXISTS wallet_ledger;
-DROP TABLE IF EXISTS pricing;
-DROP TABLE IF EXISTS ai_providers;
-DROP TABLE IF EXISTS admin_audit_log;
-DROP TABLE IF EXISTS admin_users;
-DROP TABLE IF EXISTS sessions;
-DROP TABLE IF EXISTS customers;
-
-CREATE TABLE customers (
+CREATE TABLE IF NOT EXISTS customers (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
@@ -23,9 +13,9 @@ CREATE TABLE customers (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE INDEX idx_customers_email ON customers(email);
+CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);
 
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL,
   token_hash TEXT NOT NULL UNIQUE,
@@ -34,9 +24,9 @@ CREATE TABLE sessions (
   FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_sessions_token ON sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
 
-CREATE TABLE admin_users (
+CREATE TABLE IF NOT EXISTS admin_users (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
@@ -45,7 +35,7 @@ CREATE TABLE admin_users (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE admin_sessions (
+CREATE TABLE IF NOT EXISTS admin_sessions (
   id TEXT PRIMARY KEY,
   admin_id TEXT NOT NULL,
   token_hash TEXT NOT NULL UNIQUE,
@@ -54,7 +44,7 @@ CREATE TABLE admin_sessions (
   FOREIGN KEY (admin_id) REFERENCES admin_users(id) ON DELETE CASCADE
 );
 
-CREATE TABLE admin_audit_log (
+CREATE TABLE IF NOT EXISTS admin_audit_log (
   id TEXT PRIMARY KEY,
   admin_id TEXT NOT NULL,
   action TEXT NOT NULL,
@@ -65,7 +55,7 @@ CREATE TABLE admin_audit_log (
   FOREIGN KEY (admin_id) REFERENCES admin_users(id)
 );
 
-CREATE TABLE ai_providers (
+CREATE TABLE IF NOT EXISTS ai_providers (
   id TEXT PRIMARY KEY,
   provider_key TEXT NOT NULL UNIQUE,
   provider_name TEXT NOT NULL,
@@ -79,16 +69,16 @@ CREATE TABLE ai_providers (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE INDEX idx_ai_providers_priority ON ai_providers(priority_rank, is_enabled);
+CREATE INDEX IF NOT EXISTS idx_ai_providers_priority ON ai_providers(priority_rank, is_enabled);
 
-CREATE TABLE pricing (
+CREATE TABLE IF NOT EXISTS pricing (
   id TEXT PRIMARY KEY,
   service_type TEXT NOT NULL UNIQUE,
   price_inr REAL NOT NULL CHECK (price_inr >= 0),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE wallet_ledger (
+CREATE TABLE IF NOT EXISTS wallet_ledger (
   id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL,
   type TEXT NOT NULL, -- 'recharge_webhook', 'debit_standard', 'debit_advanced'
@@ -99,7 +89,7 @@ CREATE TABLE wallet_ledger (
   FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
 );
 
-CREATE TABLE wishes (
+CREATE TABLE IF NOT EXISTS wishes (
   id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL,
   occasion TEXT NOT NULL,
@@ -114,7 +104,7 @@ CREATE TABLE wishes (
   FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
 );
 
-CREATE TABLE purchases (
+CREATE TABLE IF NOT EXISTS purchases (
   id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL,
   wish_id TEXT NOT NULL,
@@ -126,13 +116,13 @@ CREATE TABLE purchases (
   FOREIGN KEY (wish_id) REFERENCES wishes(id) ON DELETE CASCADE
 );
 
--- Seed Default Pricing
-INSERT INTO pricing (id, service_type, price_inr) VALUES
+-- Seed Default Pricing if missing
+INSERT OR IGNORE INTO pricing (id, service_type, price_inr) VALUES
   ('price-standard', 'standard_greeting', 5.0),
   ('price-advanced', 'advanced_edit', 10.0);
 
--- Seed Default AI Providers (API keys left null/encrypted server-side, never exposed)
-INSERT INTO ai_providers
+-- Seed Default AI Providers if missing
+INSERT OR IGNORE INTO ai_providers
   (id, provider_key, provider_name, role_description, priority_rank, model_id, is_enabled)
 VALUES
   ('provider-gemini', 'gemini', 'Google Gemini', 'Primary AI image editing provider', 1, 'gemini-3.1-flash-image', 1),

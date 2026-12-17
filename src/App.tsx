@@ -88,6 +88,7 @@ export default function App() {
   const [adminToken, setAdminToken] = useState<string | null>(localStorage.getItem('mww_admin_token'));
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [adminPassword, setAdminPassword] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
   const [aiProviders, setAiProviders] = useState<any[]>([]);
 
   // Load customer profile and wallet
@@ -264,7 +265,7 @@ export default function App() {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: adminPassword })
+        body: JSON.stringify({ email: adminEmail, password: adminPassword })
       });
       const data = await res.json();
       if (data.success) {
@@ -273,7 +274,7 @@ export default function App() {
         setAdminModalOpen(false);
         setActiveTab('admin');
       } else {
-        alert('Invalid admin password.');
+        alert(data.error || 'Invalid admin credentials.');
       }
     } catch {
       alert('Admin login error.');
@@ -851,11 +852,22 @@ export default function App() {
                 </div>
                 <form onSubmit={handleAdminLogin} className="space-y-4">
                   <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Admin Email</label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="admin@mywarmwishes.com"
+                      value={adminEmail}
+                      onChange={(e) => setAdminEmail(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
+                    />
+                  </div>
+                  <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Admin Password</label>
                     <input
                       type="password"
                       required
-                      placeholder="admin123"
+                      placeholder="••••••••"
                       value={adminPassword}
                       onChange={(e) => setAdminPassword(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
