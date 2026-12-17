@@ -36,7 +36,7 @@ interface DesignOption {
   styleName: string;
   tagline: string;
   message: string;
-  bgTheme: string;
+  previewUrl: string;
 }
 
 interface CustomerProfile {
@@ -44,6 +44,25 @@ interface CustomerProfile {
   email: string;
   name: string;
   balance: number;
+}
+
+function PreviewImage({ previewUrl, token }: { previewUrl: string; token: string | null }) {
+  const [imgSrc, setImgSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (previewUrl && token) {
+      fetch(previewUrl, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+        .then(res => res.blob())
+        .then(blob => setImgSrc(URL.createObjectURL(blob)))
+        .catch(() => {});
+    }
+  }, [previewUrl, token]);
+
+  if (!imgSrc) {
+    return <div className="w-full h-48 bg-slate-800 rounded-xl flex items-center justify-center text-xs text-slate-400">Loading AI Generated Preview...</div>;
+  }
+  return <img src={imgSrc} alt="AI Generated Preview" className="w-full h-48 object-cover rounded-xl shadow-md border border-slate-700" />;
 }
 
 export default function App() {
@@ -689,13 +708,9 @@ export default function App() {
                         <p className="text-xs text-slate-500 font-semibold">{design.tagline}</p>
                       </div>
 
-                      <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 p-6 text-white text-center space-y-3">
-                        {photoDataUrl && (
-                          <div className="w-16 h-16 rounded-full border-2 border-amber-400 overflow-hidden mx-auto shadow-md">
-                            <img src={photoDataUrl} alt="User" className="w-full h-full object-cover" />
-                          </div>
-                        )}
-                        <p className="text-sm font-medium text-amber-200 italic">"{design.message}"</p>
+                      <div className="rounded-2xl bg-slate-900 p-4 text-white text-center space-y-3">
+                        <PreviewImage previewUrl={design.previewUrl} token={authToken} />
+                        <p className="text-xs font-medium text-amber-200 italic">"{design.message}"</p>
                       </div>
 
                       <button
