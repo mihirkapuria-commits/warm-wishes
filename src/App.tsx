@@ -84,6 +84,7 @@ export default function App() {
   const [regenerateWarningModal, setRegenerateWarningModal] = useState(false);
   const [successModal, setSuccessModal] = useState(false);
   const [latestPurchaseId, setLatestPurchaseId] = useState<string | null>(null);
+  const [currentWishId, setCurrentWishId] = useState<string | null>(null);
 
   // Admin state
   const [adminToken, setAdminToken] = useState<string | null>(localStorage.getItem('mww_admin_token'));
@@ -187,6 +188,10 @@ export default function App() {
 
   const handleGenerateDesigns = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!authToken) {
+      setAuthModalOpen(true);
+      return;
+    }
     if (!recipientName.trim()) {
       alert('Please enter recipient name.');
       return;
@@ -195,12 +200,16 @@ export default function App() {
     try {
       const res = await fetch('/api/wishes/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
         body: JSON.stringify({
           occasion,
           language,
           recipientName,
           relationship,
+          photoDataUrl,
           isAdvanced,
           advancedPrompt
         })
@@ -208,6 +217,7 @@ export default function App() {
       const data = await res.json();
       if (data.success) {
         setDesigns(data.designs);
+        setCurrentWishId(data.wishId);
       } else {
         alert(data.error || 'Generation failed.');
       }
@@ -238,13 +248,9 @@ export default function App() {
           Authorization: `Bearer ${authToken}`
         },
         body: JSON.stringify({
-          occasion,
-          language,
-          recipientName,
-          relationship,
+          wishId: currentWishId,
           designId: design.id,
-          isAdvanced,
-          advancedPrompt
+          isAdvanced
         })
       });
       const data = await res.json();
