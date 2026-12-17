@@ -8,7 +8,13 @@
     "build": "vite build",
     "start": "node server.ts",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "cf:dev": "npm run build && npx wrangler@latest dev",
+    "cf:deploy": "npm run build && npx wrangler@latest deploy",
+    "cf:d1:create": "npx wrangler@latest d1 create mywarmwishes-db",
+    "cf:d1:migrate:local": "npx wrangler@latest d1 migrations apply mywarmwishes-db --local",
+    "cf:d1:migrate:remote": "npx wrangler@latest d1 migrations apply mywarmwishes-db --remote",
+    "cf:types": "npx wrangler@latest types"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
