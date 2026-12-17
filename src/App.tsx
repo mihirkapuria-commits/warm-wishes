@@ -83,6 +83,7 @@ export default function App() {
   const [selectedDesign, setSelectedDesign] = useState<DesignOption | null>(null);
   const [regenerateWarningModal, setRegenerateWarningModal] = useState(false);
   const [successModal, setSuccessModal] = useState(false);
+  const [latestPurchaseId, setLatestPurchaseId] = useState<string | null>(null);
 
   // Admin state
   const [adminToken, setAdminToken] = useState<string | null>(localStorage.getItem('mww_admin_token'));
@@ -250,6 +251,7 @@ export default function App() {
       if (data.success) {
         setCustomer(prev => prev ? { ...prev, balance: data.newBalance } : null);
         setSelectedDesign(design);
+        setLatestPurchaseId(data.purchaseId);
         setSuccessModal(true);
       } else {
         alert(data.error || 'Purchase failed.');
@@ -1040,17 +1042,33 @@ export default function App() {
             </div>
             <div className="flex gap-3">
               <button
-                onClick={() => {
-                  const blob = new Blob([`MyWarmWishes.com Greeting\n\nStyle: ${selectedDesign?.styleName}\nMessage: ${selectedDesign?.message}\n\nWatermark-free high resolution download`], { type: 'text/plain' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `MyWarmWishes-${recipientName || 'Greeting'}.txt`;
-                  a.click();
+                onClick={async () => {
+                  if (!latestPurchaseId || !authToken) {
+                    alert('Download reference missing.');
+                    return;
+                  }
+                  try {
+                    const res = await fetch(`/api/wishes/download?purchaseId=${latestPurchaseId}`, {
+                      headers: { Authorization: `Bearer ${authToken}` }
+                    });
+                    if (!res.ok) {
+                      const err = await res.json();
+                      alert(err.error || 'Download failed.');
+                      return;
+                    }
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `MyWarmWishes-${recipientName || 'Greeting'}.jpg`;
+                    a.click();
+                  } catch {
+                    alert('Download network error.');
+                  }
                 }}
-                className="flex-1 bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2"
               >
-                <Download className="w-4 h-4" /> Download Image File
+                <Download className="w-4 h-4" /> Download High-Res Image
               </button>
               <button onClick={() => setSuccessModal(false)} className="bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs">
                 Close

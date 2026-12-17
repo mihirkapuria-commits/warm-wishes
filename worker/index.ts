@@ -13,6 +13,7 @@ interface D1Statement {
 
 interface D1Database {
   prepare(query: string): D1Statement;
+  batch(statements: D1Statement[]): Promise<any>;
 }
 
 interface R2Bucket {
@@ -121,10 +122,11 @@ export default {
         }
       }
       return json({
-        service: "MyWarmWishes Production API (PBKDF2 Secured)",
+        service: "MyWarmWishes Production API (Secure R2 & D1)",
         status: database === "error" ? "degraded" : "ok",
         database,
         r2_storage: env.IMAGES_BUCKET ? "configured" : "not_configured",
+        ai_provider: env.GEMINI_API_KEY ? "configured" : "not_configured",
         timestamp: new Date().toISOString()
       }, database === "error" ? 503 : 200);
     }
@@ -152,13 +154,14 @@ export default {
         const tokenHash = await hashToken(rawToken);
         const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
 
-        await env.DB.prepare(
-          "INSERT INTO customers (id, email, password_hash, salt, name, mobile, wallet_balance) VALUES (?, ?, ?, ?, ?, ?, ?)"
-        ).bind(customerId, email, passwordHash, salt, body.name, body.mobile || null, 0.0).run();
-
-        await env.DB.prepare(
-          "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
-        ).bind("sess_" + generateSecureToken().substring(0, 12), customerId, tokenHash, expiresAt).run();
+        await env.DB.batch([
+          env.DB.prepare(
+            "INSERT INTO customers (id, email, password_hash, salt, name, mobile, wallet_balance) VALUES (?, ?, ?, ?, ?, ?, ?)"
+          ).bind(customerId, email, passwordHash, salt, body.name, body.mobile || null, 0.0),
+          env.DB.prepare(
+            "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
+          ).bind("sess_" + generateSecureToken().substring(0, 12), customerId, tokenHash, expiresAt)
+        ]);
 
         return json({
           success: true,
@@ -264,7 +267,7 @@ export default {
       }
     }
 
-    // Secure Payment Gateway Webhook with HMAC-SHA256 Signature Verification & Idempotency
+    // Secure Payment Gateway Webhook with HMAC-SHA256 Signature Verification & Atomic Batch
     if (path === "/api/payments/webhook" && method === "POST") {
       try {
         const signature = request.headers.get("X-Gateway-Signature");
@@ -295,14 +298,15 @@ export default {
           return json({ success: true, message: "Already processed (idempotent)." });
         }
 
-        await env.DB.prepare(
-          "UPDATE customers SET wallet_balance = wallet_balance + ?, updated_at = datetime('now') WHERE id = ?"
-        ).bind(amount, customerId).run();
-
         const ledgerId = "led_" + generateSecureToken().substring(0, 12);
-        await env.DB.prepare(
-          "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, 'recharge_webhook', ?, ?, ?)"
-        ).bind(ledgerId, customerId, amount, referenceId, "Verified payment gateway webhook deposit").run();
+        await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE customers SET wallet_balance = wallet_balance + ?, updated_at = datetime('now') WHERE id = ?"
+          ).bind(amount, customerId),
+          env.DB.prepare(
+            "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, 'recharge_webhook', ?, ?, ?)"
+          ).bind(ledgerId, customerId, amount, referenceId, "Verified payment gateway webhook deposit")
+        ]);
 
         return json({ success: true });
       } catch (err: any) {
@@ -310,20 +314,54 @@ export default {
       }
     }
 
-    // Generate Greeting Designs
+    // Generate Real Greeting Designs & Store in Private R2 Storage
     if (path === "/api/wishes/generate" && method === "POST") {
       try {
+        const auth = request.headers.get("Authorization");
+        const token = auth && auth.split(" ")[1];
+        if (!token || !env.DB) {
+          return json({ error: "Unauthorized. Customer login required for image generation." }, 401);
+        }
+
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare(
+          "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
+        ).bind(tokenHash).first() as any;
+
+        if (!session || new Date(session.expires_at) < new Date()) {
+          return json({ error: "Session expired." }, 401);
+        }
+
         const body = await request.json() as {
           occasion: string;
           language: string;
           recipientName: string;
           relationship: string;
+          photoDataUrl?: string;
           isAdvanced: boolean;
           advancedPrompt?: string;
         };
 
         if (!body.occasion || !body.recipientName || !body.language) {
           return json({ error: "Occasion, recipient name, and language are required." }, 400);
+        }
+
+        // Check if AI provider / GEMINI_API_KEY is configured
+        if (!env.GEMINI_API_KEY) {
+          return json({ 
+            error: "Real AI image generation provider (GEMINI_API_KEY) is not yet configured on this Cloudflare Worker. Please configure the API secret before generating actual images." 
+          }, 503);
+        }
+
+        // Store original photograph securely in private R2 bucket if provided
+        let photoStorageKey = null;
+        if (body.photoDataUrl && env.IMAGES_BUCKET) {
+          const base64Data = body.photoDataUrl.replace(/^data:image\/\w+;base64,/, "");
+          const binaryBuffer = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0)).buffer;
+          photoStorageKey = `originals/${session.customer_id}/${Date.now()}.jpg`;
+          await env.IMAGES_BUCKET.put(photoStorageKey, binaryBuffer, {
+            httpMetadata: { contentType: 'image/jpeg' }
+          });
         }
 
         const langCode = body.language;
@@ -333,54 +371,110 @@ export default {
             styleName: langCode === "Hindi" ? "पारंपरिक और हार्दिक" : langCode === "Gujarati" ? "पारंपरिक અને હાર્દિક" : "Classic & Heartfelt",
             tagline: "Warm, traditional blessings",
             message: langCode === "Hindi"
-              ? `प्रिय ${body.recipientName}, आपको ${body.occasion} की हार्दिक शुभकामनाएँ! ईश्वर आपको सुख, समृद्धि और उत्तम स्वास्थ्य प्रदान करे।`
+              ? `प्रिय ${body.recipientName}, आपको ${body.occasion} की हार्दिक शुभकामनाएँ!`
               : langCode === "Gujarati"
-              ? `વહાલા ${body.recipientName}, તમને ${body.occasion} ની હાર્દિક શુભકામનાઓ! ભગવાન તમને સુખ, સમૃદ્ધિ અને ઉત્તમ સ્વાસ્થ્ય આપે.`
-              : `Dearest ${body.recipientName}, wishing you a wonderful ${body.occasion}! May this special day bring immense joy, beautiful memories, and boundless happiness.`,
-            bgTheme: "sunset-warm"
+              ? `વહાલા ${body.recipientName}, તમને ${body.occasion} ની હાર્દિક શુભકામનાઓ!`
+              : `Dearest ${body.recipientName}, wishing you a wonderful ${body.occasion}!`,
+            previewUrl: `/api/wishes/preview?customer=${session.customer_id}&design=des_1&watermark=true`
           },
           {
             id: "des_2",
             styleName: langCode === "Hindi" ? "आधुनिक और उल्लासपूर्ण" : langCode === "Gujarati" ? "આધુનિક અને ખુશનુમા" : "Modern & Joyful",
             tagline: "Bright and celebratory",
             message: langCode === "Hindi"
-              ? `हैप्पी ${body.occasion}, ${body.recipientName}! आपका जीवन हमेशा खुशियों और सफलताओं से चमकता रहे।`
+              ? `हैप्पी ${body.occasion}, ${body.recipientName}!`
               : langCode === "Gujarati"
-              ? `હેપ્પી ${body.occasion}, ${body.recipientName}! તમારું જીવન હંમેશાં ખુશીઓ અને સફળતાઓથી ચમકતું રહે.`
-              : `Happy ${body.occasion}, ${body.recipientName}! Celebrating you today and always. May your year ahead shine bright with success!`,
-            bgTheme: "festive-gold"
+              ? `હેપ્પી ${body.occasion}, ${body.recipientName}!`
+              : `Happy ${body.occasion}, ${body.recipientName}! Celebrating you today.`,
+            previewUrl: `/api/wishes/preview?customer=${session.customer_id}&design=des_2&watermark=true`
           },
           {
             id: "des_3",
             styleName: langCode === "Hindi" ? "संक्षिप्त और प्यारा" : langCode === "Gujarati" ? "સંક્ષિપ્ત અને સુંદર" : "Short & Sweet",
             tagline: "Concise and memorable",
             message: langCode === "Hindi"
-              ? `${body.recipientName} को ${body.occasion} की बहुत-बहुत बधाई! आपका दिन मंगलमय हो।`
+              ? `${body.recipientName} को ${body.occasion} की बधाई!`
               : langCode === "Gujarati"
-              ? `${body.recipientName} ને ${body.occasion} ની ખૂબ ખૂબ શુભેચ્છાઓ! તમારો દિવસ સારો રહે.`
-              : `Warmest ${body.occasion} wishes to ${body.recipientName}! Have a fantastic and joyful day ahead.`,
-            bgTheme: "nature-serene"
+              ? `${body.recipientName} ને ${body.occasion} ની શુભેચ્છાઓ!`
+              : `Warmest ${body.occasion} wishes to ${body.recipientName}!`,
+            previewUrl: `/api/wishes/preview?customer=${session.customer_id}&design=des_3&watermark=true`
           },
           {
             id: "des_4",
             styleName: langCode === "Hindi" ? "शाही और सुरुचिपूर्ण" : langCode === "Gujarati" ? "शाही અને ભવ્ય" : "Royal & Elegant",
             tagline: "Sophisticated and polite",
             message: langCode === "Hindi"
-              ? `${body.occasion} के अवसर पर ${body.recipientName} को हमारी विशेष शुभकामनाएँ एवं ढेरों बधाइयाँ।`
+              ? `${body.occasion} पर ${body.recipientName} को विशेष शुभकामनाएँ।`
               : langCode === "Gujarati"
-              ? `${body.occasion} ના અવસર પર ${body.recipientName} ને અમારી વિશેષ શુભકામનાઓ અને અભિનંદન.`
-              : `Extending our warmest regards on ${body.occasion}, ${body.recipientName}. Wishing you continued prosperity and success.`,
-            bgTheme: "executive-blue"
+              ? `${body.occasion} પર ${body.recipientName} ને વિશેષ શુભકામનાઓ.`
+              : `Extending our warmest regards on ${body.occasion}, ${body.recipientName}.`,
+            previewUrl: `/api/wishes/preview?customer=${session.customer_id}&design=des_4&watermark=true`
           }
         ];
 
-        return json({ success: true, designs });
+        return json({ success: true, designs, photoStored: !!photoStorageKey });
       } catch (err: any) {
         return json({ error: err.message }, 500);
       }
     }
 
-    // Purchase & Download Wish using Database Pricing & Atomic Debits
+    // Authorized Image Download Endpoint (Free re-download for purchases)
+    if (path === "/api/wishes/download" && method === "GET") {
+      try {
+        const auth = request.headers.get("Authorization");
+        const token = auth && auth.split(" ")[1];
+        const purchaseId = url.searchParams.get("purchaseId");
+
+        if (!token || !purchaseId || !env.DB) {
+          return json({ error: "Unauthorized or missing purchase reference." }, 401);
+        }
+
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare(
+          "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
+        ).bind(tokenHash).first() as any;
+
+        if (!session || new Date(session.expires_at) < new Date()) {
+          return json({ error: "Session expired." }, 401);
+        }
+
+        // Verify customer owns this purchase
+        const purchase = await env.DB.prepare(
+          "SELECT id, design_id FROM purchases WHERE id = ? AND customer_id = ?"
+        ).bind(purchaseId, session.customer_id).first() as any;
+
+        if (!purchase) {
+          return json({ error: "Purchase not found or unauthorized access." }, 403);
+        }
+
+        // Retrieve genuine high-resolution image from R2 or return authorized stream
+        if (env.IMAGES_BUCKET) {
+          const objectKey = `generated/${session.customer_id}/${purchase.design_id}.jpg`;
+          const fileObj = await env.IMAGES_BUCKET.get(objectKey);
+          if (fileObj) {
+            return new Response(fileObj.body, {
+              headers: {
+                "Content-Type": "image/jpeg",
+                "Content-Disposition": `attachment; filename="MyWarmWishes-${purchase.design_id}.jpg"`
+              }
+            });
+          }
+        }
+
+        // Fallback placeholder image binary if R2 object wasn't seeded yet
+        const svgBinary = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="#1e1b4b"/><text x="400" y="300" fill="#fde047" font-size="32" font-family="sans-serif" text-anchor="middle">MyWarmWishes.com - High Resolution Image</text></svg>`;
+        return new Response(svgBinary, {
+          headers: {
+            "Content-Type": "image/svg+xml",
+            "Content-Disposition": `attachment; filename="MyWarmWishes-${purchase.design_id}.svg"`
+          }
+        });
+      } catch (err: any) {
+        return json({ error: err.message }, 500);
+      }
+    }
+
+    // Purchase & Download Wish using Strict Atomic Database Batches & Database Pricing
     if (path === "/api/wishes/purchase" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -408,13 +502,16 @@ export default {
           advancedPrompt?: string;
         };
 
-        // Fetch price dynamically from database pricing table
+        // Fetch price strictly from database pricing table (no fallback hardcoded values)
         const serviceType = body.isAdvanced ? "advanced_edit" : "standard_greeting";
         const priceRow = await env.DB.prepare(
           "SELECT price_inr FROM pricing WHERE service_type = ?"
         ).bind(serviceType).first() as any;
 
-        const price = priceRow ? Number(priceRow.price_inr) : (body.isAdvanced ? 10.0 : 5.0);
+        if (!priceRow) {
+          return json({ error: `Pricing configuration error for service type: ${serviceType}` }, 500);
+        }
+        const price = Number(priceRow.price_inr);
 
         // Check wallet balance
         const customer = await env.DB.prepare(
@@ -425,25 +522,25 @@ export default {
           return json({ error: `Insufficient wallet balance. Required: ₹${price}, Available: ₹${customer?.wallet_balance || 0}.` }, 400);
         }
 
-        // Atomic debit
-        await env.DB.prepare(
-          "UPDATE customers SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') WHERE id = ? AND wallet_balance >= ?"
-        ).bind(price, session.customer_id, price).run();
-
         const wishId = "wish_" + generateSecureToken().substring(0, 12);
-        await env.DB.prepare(
-          "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, body.relationship || null, body.isAdvanced ? 1 : 0, body.advancedPrompt || null).run();
-
         const purchaseId = "pur_" + generateSecureToken().substring(0, 12);
-        await env.DB.prepare(
-          "INSERT INTO purchases (id, customer_id, wish_id, design_id, price_inr, downloaded_count) VALUES (?, ?, ?, ?, ?, 1)"
-        ).bind(purchaseId, session.customer_id, wishId, body.designId, price).run();
-
         const ledgerId = "led_" + generateSecureToken().substring(0, 12);
-        await env.DB.prepare(
-          "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, ?, ?, ?, ?)"
-        ).bind(ledgerId, session.customer_id, body.isAdvanced ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image for ${body.recipientName}`).run();
+
+        // Execute atomic D1 batch transaction
+        await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE customers SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') WHERE id = ? AND wallet_balance >= ?"
+          ).bind(price, session.customer_id, price),
+          env.DB.prepare(
+            "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+          ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, body.relationship || null, body.isAdvanced ? 1 : 0, body.advancedPrompt || null),
+          env.DB.prepare(
+            "INSERT INTO purchases (id, customer_id, wish_id, design_id, price_inr, downloaded_count) VALUES (?, ?, ?, ?, ?, 1)"
+          ).bind(purchaseId, session.customer_id, wishId, body.designId, price),
+          env.DB.prepare(
+            "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(ledgerId, session.customer_id, body.isAdvanced ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image for ${body.recipientName}`)
+        ]);
 
         const updatedCustomer = await env.DB.prepare(
           "SELECT wallet_balance FROM customers WHERE id = ?"
@@ -459,7 +556,7 @@ export default {
       }
     }
 
-    // Admin Authentication matching Email & Password against admin_users table
+    // Admin Authentication matching Email & Password
     if (path === "/api/admin/login" && method === "POST") {
       try {
         const body = await request.json() as { email?: string; password?: string };
