@@ -1,6 +1,46 @@
--- MyWarmWishes initial database schema.
--- Provider credentials are intentionally not seeded here. When the admin
--- provider manager is implemented, credentials will be encrypted server-side.
+-- MyWarmWishes complete initial database schema for Cloudflare D1.
+
+CREATE TABLE IF NOT EXISTS customers (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  name TEXT NOT NULL,
+  mobile TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  wallet_balance REAL NOT NULL DEFAULT 0.0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  token TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  target_type TEXT,
+  target_id TEXT,
+  details_json TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS ai_providers (
   id TEXT PRIMARY KEY,
   provider_key TEXT NOT NULL UNIQUE,
@@ -14,21 +54,69 @@ CREATE TABLE IF NOT EXISTS ai_providers (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
 CREATE INDEX IF NOT EXISTS idx_ai_providers_priority
   ON ai_providers(priority_rank, is_enabled);
-CREATE TABLE IF NOT EXISTS admin_audit_log (
+
+CREATE TABLE IF NOT EXISTS pricing (
   id TEXT PRIMARY KEY,
-  admin_id TEXT NOT NULL,
-  action TEXT NOT NULL,
-  target_type TEXT,
-  target_id TEXT,
-  details_json TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  service_type TEXT NOT NULL UNIQUE,
+  price_inr REAL NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS wallet_ledger (
+  id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  type TEXT NOT NULL, -- 'recharge', 'debit_standard', 'debit_advanced'
+  amount_inr REAL NOT NULL,
+  reference_id TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS wishes (
+  id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  occasion TEXT NOT NULL,
+  language TEXT NOT NULL,
+  recipient_name TEXT NOT NULL,
+  relationship TEXT,
+  photo_url TEXT,
+  design_options_json TEXT,
+  is_advanced INTEGER NOT NULL DEFAULT 0,
+  advanced_prompt TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS purchases (
+  id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  wish_id TEXT NOT NULL,
+  design_id TEXT NOT NULL,
+  price_inr REAL NOT NULL,
+  downloaded_count INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE,
+  FOREIGN KEY (wish_id) REFERENCES wishes(id) ON DELETE CASCADE
+);
+
+-- Seed Default Pricing
+INSERT OR IGNORE INTO pricing (id, service_type, price_inr) VALUES
+  ('price-standard', 'standard_greeting', 5.0),
+  ('price-advanced', 'advanced_edit', 10.0);
+
+-- Seed Default AI Providers
 INSERT OR IGNORE INTO ai_providers
   (id, provider_key, provider_name, role_description, priority_rank, model_id, is_enabled)
 VALUES
-  ('provider-gemini', 'gemini', 'Google Gemini', 'Primary AI image editing provider', 1, 'gemini-3.1-flash-image', 0),
-  ('provider-replicate', 'replicate', 'Replicate – Qwen Image Edit', 'First fallback AI image editing provider', 2, 'qwen/qwen-image-edit', 0),
+  ('provider-gemini', 'gemini', 'Google Gemini', 'Primary AI image editing provider', 1, 'gemini-3.1-flash-image', 1),
+  ('provider-replicate', 'replicate', 'Replicate – Qwen Image Edit', 'First fallback AI image editing provider', 2, 'qwen/qwen-image-edit', 1),
   ('provider-fal', 'fal', 'fal.ai – Qwen Image Edit', 'Second fallback AI image editing provider', 3, 'fal-ai/qwen-image-edit/inpaint', 0),
   ('provider-diffusers', 'diffusers', 'Diffusers', 'Additional fallback / future self-hosted provider', 4, 'to-be-configured', 0);
+
+-- Seed Default Admin User (admin@mywarmwishes.com / admin123 - hashed/demo)
+INSERT OR IGNORE INTO admin_users (id, email, password_hash, name) VALUES
+  ('admin-1', 'admin@mywarmwishes.com', 'admin123', 'Super Admin');

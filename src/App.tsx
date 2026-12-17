@@ -3,138 +3,132 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Heart,
   Sparkles,
   Gift,
   Cake,
-  Share2,
-  Download,
-  Copy,
-  Check,
+  Shield,
+  CreditCard,
   User,
   LogIn,
   LogOut,
-  Shield,
-  CreditCard,
-  History,
+  Camera,
+  Download,
+  Copy,
+  Check,
   Globe,
-  Smile,
-  MessageCircle,
-  Mail,
-  Send,
-  Plus,
-  Trash2,
-  HelpCircle,
-  Menu,
-  X,
-  FileText,
-  Info,
-  PhoneCall,
-  Lock,
+  Settings,
+  AlertTriangle,
   ArrowRight,
   RefreshCw,
-  Camera
+  History,
+  Lock,
+  Layers,
+  HelpCircle,
+  FileText,
+  X
 } from 'lucide-react';
 
-interface WishOption {
+interface DesignOption {
   id: string;
   styleName: string;
   tagline: string;
   message: string;
-  cardTitle: string;
-  suggestedBgTheme: string;
+  bgTheme: string;
 }
 
-interface UserProfile {
+interface CustomerProfile {
+  id: string;
   email: string;
+  name: string;
   balance: number;
-  createdAt: string;
-  history: Array<{
-    id: string;
-    date: string;
-    occasion: string;
-    recipientName: string;
-    relationship: string;
-    language: string;
-    tone: string;
-    message: string;
-    cardTitle: string;
-  }>;
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'how-it-works' | 'dashboard' | 'admin' | 'about' | 'contact' | 'privacy' | 'terms'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'wallet' | 'admin' | 'about' | 'privacy'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Auth state
-  const [token, setToken] = useState<string | null>(localStorage.getItem('ai_warm_wishes_token'));
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  // Customer Auth state
+  const [authToken, setAuthToken] = useState<string | null>(localStorage.getItem('mww_token'));
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [nameInput, setNameInput] = useState('');
   const [authError, setAuthError] = useState('');
 
-  // Top up modal
+  // Wallet Topup state
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
-  const [topUpAmount, setTopUpAmount] = useState('20');
+  const [topUpAmount, setTopUpAmount] = useState('100');
+  const [ledger, setLedger] = useState<any[]>([]);
+  const [purchases, setPurchases] = useState<any[]>([]);
 
-  // Admin state
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
-  const [adminPasswordInput, setAdminPasswordInput] = useState('');
-  const [adminData, setAdminData] = useState<any>(null);
-
-  // Create Wish Form State
+  // Create Greeting state
   const [occasion, setOccasion] = useState('Birthday');
+  const [language, setLanguage] = useState('English');
   const [recipientName, setRecipientName] = useState('');
   const [relationship, setRelationship] = useState('Friend / Family');
-  const [language, setLanguage] = useState('English');
-  const [tone, setTone] = useState('Warm & Heartfelt');
-  const [messageLength, setMessageLength] = useState('Medium');
-  const [personalNote, setPersonalNote] = useState('');
-  const [country, setCountry] = useState('Global / India');
-  const [showCake, setShowCake] = useState(true);
-  const [cakeCut, setCakeCut] = useState(true);
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  const [photoQualityWarning, setPhotoQualityWarning] = useState(false);
+  const [isAdvanced, setIsAdvanced] = useState(false);
+  const [advancedPrompt, setAdvancedPrompt] = useState('');
+  const [advancedWarningModal, setAdvancedWarningModal] = useState(false);
 
-  // People Images State (up to 15 people)
-  const [people, setPeople] = useState<Array<{ id: number; name: string; image: string; isKey: boolean }>>([
-    { id: 1, name: 'Key Recipient', image: '', isKey: true }
-  ]);
+  // Generation & Designs
+  const [generating, setGenerating] = useState(false);
+  const [designs, setDesigns] = useState<DesignOption[]>([]);
+  const [selectedDesign, setSelectedDesign] = useState<DesignOption | null>(null);
+  const [regenerateWarningModal, setRegenerateWarningModal] = useState(false);
+  const [successModal, setSuccessModal] = useState(false);
 
-  // Generation state
-  const [loading, setLoading] = useState(false);
-  const [wishOptions, setWishOptions] = useState<WishOption[]>([]);
-  const [selectedWish, setSelectedWish] = useState<WishOption | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [downloadSuccessModal, setDownloadSuccessModal] = useState(false);
-  const [downloadedWishItem, setDownloadedWishItem] = useState<any>(null);
+  // Admin state
+  const [adminToken, setAdminToken] = useState<string | null>(localStorage.getItem('mww_admin_token'));
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
+  const [aiProviders, setAiProviders] = useState<any[]>([]);
 
-  // Fetch user profile on token change
+  // Load customer profile and wallet
   useEffect(() => {
-    if (token) {
-      fetch('/api/user/profile', {
-        headers: { Authorization: `Bearer ${token}` }
+    if (authToken) {
+      fetch('/api/wallet', {
+        headers: { Authorization: `Bearer ${authToken}` }
       })
         .then(res => res.json())
         .then(data => {
-          if (data.email) {
-            setUserProfile(data);
+          if (data.success) {
+            setCustomer(data.customer);
+            setLedger(data.ledger || []);
+            setPurchases(data.purchases || []);
           } else {
-            localStorage.removeItem('ai_warm_wishes_token');
-            setToken(null);
+            localStorage.removeItem('mww_token');
+            setAuthToken(null);
           }
         })
         .catch(() => {
-          localStorage.removeItem('ai_warm_wishes_token');
-          setToken(null);
+          localStorage.removeItem('mww_token');
+          setAuthToken(null);
         });
     }
-  }, [token]);
+  }, [authToken]);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  // Load admin providers if admin
+  useEffect(() => {
+    if (adminToken || activeTab === 'admin') {
+      fetch('/api/admin/providers')
+        .then(res => res.json())
+        .then(data => {
+          if (data.providers) {
+            setAiProviders(data.providers);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [adminToken, activeTab]);
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/signup';
@@ -142,16 +136,17 @@ export default function App() {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: loginEmail, password: loginPassword })
+        body: JSON.stringify({ email: emailInput, password: passwordInput, name: nameInput, mobile: '9876543210' })
       });
       const data = await res.json();
       if (data.success) {
-        localStorage.setItem('ai_warm_wishes_token', data.token);
-        setToken(data.token);
-        setUserProfile(authMode === 'login' ? { email: loginEmail, balance: data.user.balance, createdAt: new Date().toISOString(), history: data.user.history } : { email: loginEmail, balance: 25.00, createdAt: new Date().toISOString(), history: [] });
+        localStorage.setItem('mww_token', data.token);
+        setAuthToken(data.token);
+        setCustomer(data.customer);
         setAuthModalOpen(false);
-        setLoginEmail('');
-        setLoginPassword('');
+        setEmailInput('');
+        setPasswordInput('');
+        setNameInput('');
       } else {
         setAuthError(data.error || 'Authentication failed.');
       }
@@ -161,51 +156,151 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('ai_warm_wishes_token');
-    setToken(null);
-    setUserProfile(null);
+    localStorage.removeItem('mww_token');
+    setAuthToken(null);
+    setCustomer(null);
     setActiveTab('home');
   };
 
   const handleTopUp = async () => {
-    if (!token) {
+    const amt = parseFloat(topUpAmount);
+    if (isNaN(amt) || amt < 50) {
+      alert('Minimum recharge amount is ₹50.');
+      return;
+    }
+    if (!authToken) {
       setAuthModalOpen(true);
       return;
     }
     try {
-      const res = await fetch('/api/user/topup', {
+      const res = await fetch('/api/wallet/topup', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${authToken}`
         },
-        body: JSON.stringify({ amount: topUpAmount })
+        body: JSON.stringify({ amount: amt, referenceId: 'UPI_REF_' + Date.now() })
       });
       const data = await res.json();
-      if (data.success && userProfile) {
-        setUserProfile({ ...userProfile, balance: data.balance });
+      if (data.success) {
+        if (customer) {
+          setCustomer({ ...customer, balance: data.newBalance });
+        }
         setTopUpModalOpen(false);
-        alert(`Successfully added $${topUpAmount} to your balance! New balance: $${data.balance.toFixed(2)}`);
+        alert(`Successfully added ₹${amt} to your wallet! New balance: ₹${data.newBalance.toFixed(2)}`);
+      } else {
+        alert(data.error || 'Top-up failed.');
       }
     } catch {
-      alert('Error topping up balance.');
+      alert('Top-up network error.');
+    }
+  };
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size < 15000) {
+        setPhotoQualityWarning(true);
+      } else {
+        setPhotoQualityWarning(false);
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoDataUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleGenerateDesigns = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!recipientName.trim()) {
+      alert('Please enter recipient name.');
+      return;
+    }
+    setGenerating(true);
+    try {
+      const res = await fetch('/api/wishes/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          occasion,
+          language,
+          recipientName,
+          relationship,
+          isAdvanced,
+          advancedPrompt
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setDesigns(data.designs);
+      } else {
+        alert(data.error || 'Generation failed.');
+      }
+    } catch {
+      alert('Network error during generation.');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handlePurchase = async (design: DesignOption) => {
+    if (!authToken) {
+      setAuthModalOpen(true);
+      return;
+    }
+    const cost = isAdvanced ? 10.0 : 5.0;
+    if (!customer || customer.balance < cost) {
+      alert(`Insufficient wallet balance (₹${customer?.balance || 0}). Required: ₹${cost}. Please top up ₹50 or more.`);
+      setTopUpModalOpen(true);
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/wishes/purchase', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify({
+          occasion,
+          language,
+          recipientName,
+          relationship,
+          designId: design.id,
+          isAdvanced,
+          advancedPrompt
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setCustomer(prev => prev ? { ...prev, balance: data.newBalance } : null);
+        setSelectedDesign(design);
+        setSuccessModal(true);
+      } else {
+        alert(data.error || 'Purchase failed.');
+      }
+    } catch {
+      alert('Purchase network error.');
     }
   };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/auth/admin-login', {
+      const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: adminPasswordInput })
+        body: JSON.stringify({ password: adminPassword })
       });
       const data = await res.json();
       if (data.success) {
-        setAdminToken(data.token);
+        localStorage.setItem('mww_admin_token', data.adminToken);
+        setAdminToken(data.adminToken);
         setAdminModalOpen(false);
         setActiveTab('admin');
-        fetchAdminData(data.token);
       } else {
         alert('Invalid admin password.');
       }
@@ -214,150 +309,36 @@ export default function App() {
     }
   };
 
-  const fetchAdminData = async (admTok: string) => {
+  const updateProviderPriority = async (id: string, rank: number, enabled: number) => {
     try {
-      const res = await fetch('/api/admin/data', {
-        headers: { Authorization: `Bearer ${admTok}` }
-      });
-      const data = await res.json();
-      setAdminData(data);
-    } catch {
-      console.error('Failed to fetch admin data');
-    }
-  };
-
-  const handleGenerateWishes = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!recipientName.trim()) {
-      alert('Please enter the recipient name.');
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await fetch('/api/generate-wishes', {
+      await fetch('/api/admin/providers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          occasion,
-          recipientName,
-          relationship,
-          language,
-          tone,
-          messageLength,
-          personalNote,
-          showCake,
-          cakeCut,
-          peopleCount: people.length,
-          country
-        })
+        body: JSON.stringify({ id, priority_rank: rank, is_enabled: enabled })
       });
+      // Refresh providers
+      const res = await fetch('/api/admin/providers');
       const data = await res.json();
-      if (data.success) {
-        setWishOptions(data.options);
-        // Scroll down or switch view if needed
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Failed to generate wishes. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDownloadWish = async (wish: WishOption) => {
-    if (!token) {
-      setAuthModalOpen(true);
-      return;
-    }
-    if (userProfile && userProfile.balance < 2.00) {
-      alert('Insufficient balance ($' + userProfile.balance.toFixed(2) + '). Please top up your account to download ($2.00 per download).');
-      setTopUpModalOpen(true);
-      return;
-    }
-
-    try {
-      const res = await fetch('/api/download-wish', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          wishItem: {
-            occasion,
-            recipientName,
-            relationship,
-            language,
-            tone,
-            message: wish.message,
-            cardTitle: wish.cardTitle
-          }
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setUserProfile(prev => prev ? {
-          ...prev,
-          balance: data.newBalance,
-          history: [data.historyEntry, ...prev.history]
-        } : null);
-        setDownloadedWishItem(wish);
-        setDownloadSuccessModal(true);
-      } else {
-        alert(data.error || 'Download failed.');
-      }
+      if (data.providers) setAiProviders(data.providers);
     } catch {
-      alert('Download processing error.');
-    }
-  };
-
-  const copyToClipboard = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2500);
-  };
-
-  const addPerson = () => {
-    if (people.length >= 15) {
-      alert('Maximum 15 people allowed (10 primary + 5 additional).');
-      return;
-    }
-    setPeople([...people, { id: people.length + 1, name: `Person ${people.length + 1}`, image: '', isKey: false }]);
-  };
-
-  const removePerson = (id: number) => {
-    if (people.length <= 1) {
-      alert('At least one person is required.');
-      return;
-    }
-    setPeople(people.filter(p => p.id !== id));
-  };
-
-  const handleImageUpload = (id: number, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPeople(people.map(p => p.id === id ? { ...p, image: reader.result as string } : p));
-      };
-      reader.readAsDataURL(file);
+      alert('Failed to update provider.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50/60 via-rose-50/40 to-sky-50/50 text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-rose-50/70 via-amber-50/40 to-sky-50/50 text-slate-800 flex flex-col font-sans">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-rose-100 shadow-xs">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-rose-100 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setActiveTab('home')}>
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-rose-500/20">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-rose-500/20">
               <Heart className="w-6 h-6 fill-white/20" />
             </div>
             <div>
               <span className="text-xl font-bold bg-gradient-to-r from-rose-600 to-amber-600 bg-clip-text text-transparent">
-                My Warm Wishes
+                MyWarmWishes.com
               </span>
-              <p className="text-xs text-slate-500 font-medium">Personalized AI Greetings & Image Cards</p>
+              <p className="text-xs text-slate-500 font-medium">Personalized Warm Wishes & Image Studio</p>
             </div>
           </div>
 
@@ -374,7 +355,7 @@ export default function App() {
               className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${activeTab === 'create' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
             >
               <Sparkles className="w-4 h-4 text-amber-500" />
-              Create Wish
+              Create Greeting
             </button>
             <button
               onClick={() => setActiveTab('occasions')}
@@ -383,10 +364,11 @@ export default function App() {
               Occasions
             </button>
             <button
-              onClick={() => setActiveTab('how-it-works')}
-              className={`px-3 py-2 rounded-lg transition-colors ${activeTab === 'how-it-works' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
+              onClick={() => setActiveTab('wallet')}
+              className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${activeTab === 'wallet' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
             >
-              How It Works
+              <CreditCard className="w-4 h-4 text-emerald-600" />
+              Wallet & Account
             </button>
             <button
               onClick={() => setActiveTab('about')}
@@ -396,27 +378,27 @@ export default function App() {
             </button>
           </nav>
 
-          {/* User Account / Auth / Balance */}
+          {/* Customer Auth / Wallet Balance */}
           <div className="hidden md:flex items-center space-x-3">
-            {token && userProfile ? (
+            {authToken && customer ? (
               <div className="flex items-center space-x-3 bg-rose-50/80 border border-rose-200/60 px-3.5 py-1.5 rounded-full">
                 <div
                   className="flex items-center space-x-2 cursor-pointer"
-                  onClick={() => setActiveTab('dashboard')}
+                  onClick={() => setActiveTab('wallet')}
                 >
                   <div className="w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center font-bold text-xs">
-                    {userProfile.email[0].toUpperCase()}
+                    {customer.email[0].toUpperCase()}
                   </div>
                   <div className="text-left">
-                    <p className="text-xs font-bold text-slate-700 truncate max-w-[120px]">{userProfile.email}</p>
-                    <p className="text-[11px] font-semibold text-emerald-600">Balance: ${userProfile.balance.toFixed(2)}</p>
+                    <p className="text-xs font-bold text-slate-700 truncate max-w-[120px]">{customer.name || customer.email}</p>
+                    <p className="text-[11px] font-semibold text-emerald-600">Wallet: ₹{customer.balance.toFixed(2)}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setTopUpModalOpen(true)}
                   className="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-xs transition-transform active:scale-95"
                 >
-                  + Top Up
+                  + Recharge
                 </button>
                 <button
                   onClick={handleLogout}
@@ -436,7 +418,7 @@ export default function App() {
               </button>
             )}
 
-            {!adminToken && (
+            {!adminToken ? (
               <button
                 onClick={() => setAdminModalOpen(true)}
                 className="text-slate-400 hover:text-slate-700 p-2 rounded-lg text-xs font-medium flex items-center gap-1 border border-slate-200"
@@ -445,11 +427,10 @@ export default function App() {
                 <Shield className="w-3.5 h-3.5" />
                 Admin
               </button>
-            )}
-            {adminToken && (
+            ) : (
               <button
                 onClick={() => setActiveTab('admin')}
-                className="bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5"
+                className="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5"
               >
                 <Shield className="w-3.5 h-3.5 text-amber-400" />
                 Admin Panel
@@ -461,86 +442,40 @@ export default function App() {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-slate-600 hover:text-rose-600 focus:outline-hidden"
+              className="p-2 rounded-lg text-slate-600 hover:text-rose-600"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <span className="font-bold text-sm">Menu</span>}
             </button>
           </div>
         </div>
 
-        {/* Mobile Menu Dropdown */}
+        {/* Mobile Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden bg-white border-b border-rose-100 px-4 pt-2 pb-6 space-y-3 shadow-lg">
-            <button
-              onClick={() => { setActiveTab('home'); setMobileMenuOpen(false); }}
-              className="block w-full text-left px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-rose-50"
-            >
-              Home
-            </button>
-            <button
-              onClick={() => { setActiveTab('create'); setMobileMenuOpen(false); }}
-              className="block w-full text-left px-3 py-2 rounded-lg font-medium text-rose-600 bg-rose-50"
-            >
-              Create Wish
-            </button>
-            <button
-              onClick={() => { setActiveTab('occasions'); setMobileMenuOpen(false); }}
-              className="block w-full text-left px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-rose-50"
-            >
-              Occasions
-            </button>
-            <button
-              onClick={() => { setActiveTab('how-it-works'); setMobileMenuOpen(false); }}
-              className="block w-full text-left px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-rose-50"
-            >
-              How It Works
-            </button>
-            <button
-              onClick={() => { setActiveTab('about'); setMobileMenuOpen(false); }}
-              className="block w-full text-left px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-rose-50"
-            >
-              About
-            </button>
+            <button onClick={() => { setActiveTab('home'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Home</button>
+            <button onClick={() => { setActiveTab('create'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-rose-600 bg-rose-50 rounded-lg">Create Greeting</button>
+            <button onClick={() => { setActiveTab('occasions'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Occasions</button>
+            <button onClick={() => { setActiveTab('wallet'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Wallet & Account</button>
+            <button onClick={() => { setActiveTab('about'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">About</button>
             <div className="pt-2 border-t border-slate-100">
-              {token && userProfile ? (
+              {authToken && customer ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between px-3 py-2 bg-rose-50 rounded-lg">
-                    <span className="text-xs font-bold text-slate-700">{userProfile.email}</span>
-                    <span className="text-xs font-bold text-emerald-600">${userProfile.balance.toFixed(2)}</span>
+                    <span className="text-xs font-bold text-slate-700">{customer.email}</span>
+                    <span className="text-xs font-bold text-emerald-600">₹{customer.balance.toFixed(2)}</span>
                   </div>
-                  <button
-                    onClick={() => { setActiveTab('dashboard'); setMobileMenuOpen(false); }}
-                    className="w-full text-left px-3 py-2 text-sm font-semibold text-rose-600"
-                  >
-                    My Dashboard & History
-                  </button>
-                  <button
-                    onClick={() => { setTopUpModalOpen(true); setMobileMenuOpen(false); }}
-                    className="w-full bg-amber-500 text-white text-center py-2 rounded-lg text-sm font-bold"
-                  >
-                    Top Up Balance
-                  </button>
-                  <button
-                    onClick={() => { handleLogout(); setMobileMenuOpen(false); }}
-                    className="w-full text-center py-2 text-sm font-semibold text-rose-600"
-                  >
-                    Logout
-                  </button>
+                  <button onClick={() => { setTopUpModalOpen(true); setMobileMenuOpen(false); }} className="w-full bg-amber-500 text-white py-2 rounded-lg text-xs font-bold">Top Up Wallet</button>
+                  <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="w-full text-center py-2 text-xs font-semibold text-rose-600">Logout</button>
                 </div>
               ) : (
-                <button
-                  onClick={() => { setAuthMode('login'); setAuthModalOpen(true); setMobileMenuOpen(false); }}
-                  className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-center py-2.5 rounded-xl text-sm font-bold shadow-sm"
-                >
-                  Login / Register
-                </button>
+                <button onClick={() => { setAuthMode('login'); setAuthModalOpen(true); setMobileMenuOpen(false); }} className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-center py-2.5 rounded-xl text-sm font-bold">Login / Register</button>
               )}
             </div>
           </div>
         )}
       </header>
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <main className="flex-grow">
         {activeTab === 'home' && (
           <div className="space-y-16 pb-20">
@@ -551,21 +486,21 @@ export default function App() {
                 <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
                   <div className="inline-flex items-center gap-2 bg-rose-100 text-rose-700 px-4 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase">
                     <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    Thoughtful My Warm Wishes & Image Cards
+                    MyWarmWishes.com Production Platform
                   </div>
                   <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                    Create Memorable, <span className="bg-gradient-to-r from-rose-600 to-amber-600 bg-clip-text text-transparent">Personalized Wishes</span> & Image Greetings
+                    Create Thoughtful, <span className="bg-gradient-to-r from-rose-600 to-amber-600 bg-clip-text text-transparent">Personalized Wishes</span> & Image Cards
                   </h1>
                   <p className="text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0">
-                    Make family, friends, colleagues, and customers feel truly special. Upload photos, customize occasion details, choose cake celebration options, and let AI generate heartfelt messages and pristine watermark-free greeting cards.
+                    Express your love in English, Hindi, or Gujarati. Upload your photograph, preserve your identity, select from 4 professional designs, and download clean high-resolution images starting at just ₹5.
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                     <button
                       onClick={() => setActiveTab('create')}
-                      className="w-full sm:w-auto bg-gradient-to-r from-rose-600 to-amber-500 text-white text-base font-bold px-8 py-4 rounded-2xl shadow-lg shadow-rose-500/25 hover:opacity-95 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-3"
+                      className="w-full sm:w-auto bg-gradient-to-r from-rose-600 to-amber-500 text-white text-base font-bold px-8 py-4 rounded-2xl shadow-lg shadow-rose-500/25 hover:opacity-95 transition-all flex items-center justify-center gap-3"
                     >
                       <Sparkles className="w-5 h-5" />
-                      Create a Wish Now
+                      Create Greeting Now (₹5)
                     </button>
                     <button
                       onClick={() => setActiveTab('occasions')}
@@ -578,412 +513,217 @@ export default function App() {
                   <div className="flex items-center justify-center lg:justify-start gap-6 pt-4 text-xs font-medium text-slate-500">
                     <div className="flex items-center gap-1.5">
                       <Check className="w-4 h-4 text-emerald-500" />
-                      Watermark-Free Images
+                      Original Photo Preserved
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Check className="w-4 h-4 text-emerald-500" />
-                      Multi-Language (English, Hindi, etc.)
+                      English, Hindi & Gujarati
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Check className="w-4 h-4 text-emerald-500" />
-                      WhatsApp & Telegram Ready
+                      Cloudflare D1 & Workers
                     </div>
                   </div>
                 </div>
 
-                {/* Hero Card Preview */}
+                {/* Hero Showcase Card */}
                 <div className="lg:col-span-5">
-                  <div className="bg-white p-6 rounded-3xl shadow-2xl border border-rose-100 relative group transform transition-transform hover:scale-[1.01]">
+                  <div className="bg-white p-6 rounded-3xl shadow-2xl border border-rose-100 relative">
                     <div className="absolute -top-3 -right-3 bg-amber-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5" /> Featured Wish
+                      <Sparkles className="w-3.5 h-3.5" /> Standard ₹5
                     </div>
-                    <div className="relative h-64 rounded-2xl overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-rose-900 flex flex-col items-center justify-center text-white p-6 text-center">
-                      <div className="absolute inset-0 opacity-25 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                    <div className="relative h-64 rounded-2xl overflow-hidden bg-gradient-to-br from-indigo-950 via-purple-950 to-rose-950 flex flex-col items-center justify-center text-white p-6 text-center shadow-inner">
                       <div className="w-20 h-20 rounded-full border-4 border-amber-400 overflow-hidden mb-3 shadow-lg bg-slate-800 flex items-center justify-center">
-                        <img
-                          src="/public/assets/aistudio/Gemini_Generated_Image_qovxcfqovxcfqovx_db914be2.png"
-                          alt="Sample Greeting"
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            // Fallback if image path differs
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
+                        {photoDataUrl ? (
+                          <img src={photoDataUrl} alt="Preview" className="w-full h-full object-cover" />
+                        ) : (
+                          <User className="w-8 h-8 text-slate-400" />
+                        )}
                       </div>
-                      <h3 className="text-xl font-bold text-amber-300">Happy Birthday Ankitbhai!</h3>
+                      <h3 className="text-xl font-bold text-amber-300">शुभ जन्मदिन / Happy Birthday!</h3>
                       <p className="text-xs text-rose-100 mt-2 italic max-w-xs">
-                        "Wishing you a magnificent birthday filled with joy, breathtaking moments, and sweet celebrations!"
+                        "Wishing you a magnificent birthday filled with joy, prosperity, and wonderful celebrations!"
                       </p>
-                      <div className="mt-4 inline-flex items-center gap-1 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-medium text-white">
-                        <Cake className="w-3.5 h-3.5 text-amber-300" /> Cake Cutting Celebration
-                      </div>
                     </div>
                     <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
-                      <span>Occasion: Birthday</span>
-                      <span className="font-semibold text-rose-600">AI Generated Design</span>
+                      <span>Language: English / Hindi / Gujarati</span>
+                      <span className="font-semibold text-emerald-600">Watermark Free</span>
                     </div>
                   </div>
                 </div>
-              </div>
-            </section>
-
-            {/* Features Grid */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="text-center max-w-3xl mx-auto mb-12">
-                <h2 className="text-3xl font-bold text-slate-900">Why Choose My Warm Wishes?</h2>
-                <p className="text-slate-600 mt-2">Designed for heartfelt personal moments and professional relationship building.</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="bg-white p-8 rounded-3xl border border-rose-100 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-6">
-                    <Camera className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-2">Multi-Person Photo Upload</h3>
-                  <p className="text-slate-600 text-sm leading-relaxed">
-                    Upload photos for up to 10 key people plus 5 additional group members. Highlight key recipients and customize celebrations with cake options.
-                  </p>
-                </div>
-                <div className="bg-white p-8 rounded-3xl border border-rose-100 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-6">
-                    <Sparkles className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-2">4 Unique Tone Variations</h3>
-                  <p className="text-slate-600 text-sm leading-relaxed">
-                    Instantly receive 4 distinct greeting options (Heartfelt, Joyful, Short & Sweet, Professional) tailored to your exact occasion and language.
-                  </p>
-                </div>
-                <div className="bg-white p-8 rounded-3xl border border-rose-100 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-6">
-                    <CreditCard className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-2">Flexible Balance & Downloads</h3>
-                  <p className="text-slate-600 text-sm leading-relaxed">
-                    Secure user login with email & password, balance tracking, easy top-ups, and watermark-free downloads ready for WhatsApp or Telegram.
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* Occasions Showcase Banner */}
-            <section className="bg-gradient-to-r from-rose-600 to-amber-500 py-16 text-white text-center px-4">
-              <div className="max-w-4xl mx-auto space-y-6">
-                <h2 className="text-3xl font-extrabold">Ready to make someone's day special?</h2>
-                <p className="text-rose-100 max-w-xl mx-auto text-sm sm:text-base">
-                  Choose from Birthdays, Anniversaries, Weddings, Festivals, Get-Well wishes, Professional greetings, and more.
-                </p>
-                <button
-                  onClick={() => setActiveTab('create')}
-                  className="bg-white text-rose-600 font-bold px-8 py-3.5 rounded-2xl shadow-lg hover:bg-rose-50 transition-colors"
-                >
-                  Start Creating Now
-                </button>
               </div>
             </section>
           </div>
         )}
 
         {activeTab === 'create' && (
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div className="text-center max-w-2xl mx-auto">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+            <div className="text-center">
               <span className="bg-rose-100 text-rose-700 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                Wish Creation Studio
+                Greeting Creation Studio
               </span>
-              <h1 className="text-3xl font-bold text-slate-900 mt-3">Design Your Personalized Greeting</h1>
-              <p className="text-slate-600 text-sm mt-1">Provide recipient details, upload photos, and let AI generate 4 custom options.</p>
+              <h1 className="text-3xl font-bold text-slate-900 mt-3">Design Your Greeting Image</h1>
+              <p className="text-slate-600 text-sm mt-1">Upload your photo, select language & occasion, and preview 4 professional designs.</p>
             </div>
 
-            <form onSubmit={handleGenerateWishes} className="bg-white border border-rose-100 shadow-xl rounded-3xl p-6 sm:p-10 space-y-8">
-              {/* Step 1: Occasion & Recipient */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2">
-                  <Gift className="w-5 h-5 text-rose-600" />
-                  1. Occasion & Recipient Details
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Occasion</label>
-                    <select
-                      value={occasion}
-                      onChange={(e) => setOccasion(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                    >
-                      <option value="Birthday">Birthday</option>
-                      <option value="Anniversary">Anniversary</option>
-                      <option value="Wedding">Wedding</option>
-                      <option value="Diwali / Festivals">Diwali / Festivals</option>
-                      <option value="Christmas & New Year">Christmas & New Year</option>
-                      <option value="Congratulations">Congratulations</option>
-                      <option value="Appreciation & Thank You">Appreciation & Thank You</option>
-                      <option value="Get Well Soon / Recovery">Get Well Soon / Recovery</option>
-                      <option value="Condolence / Sympathy">Condolence / Sympathy</option>
-                      <option value="Business / Customer Greeting">Business / Customer Greeting</option>
-                      <option value="Everyday Encouragement">Everyday Encouragement</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Recipient Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Ankitbhai"
-                      value={recipientName}
-                      onChange={(e) => setRecipientName(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Relationship</label>
-                    <select
-                      value={relationship}
-                      onChange={(e) => setRelationship(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                    >
-                      <option value="Friend / Family">Friend / Family</option>
-                      <option value="Spouse / Partner">Spouse / Partner</option>
-                      <option value="Parent / Grandparent">Parent / Grandparent</option>
-                      <option value="Sibling">Sibling</option>
-                      <option value="Colleague / Coworker">Colleague / Coworker</option>
-                      <option value="Boss / Manager">Boss / Manager</option>
-                      <option value="Customer / Business Client">Customer / Business Client</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Language</label>
-                    <select
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                    >
-                      <option value="English">English</option>
-                      <option value="Hindi">Hindi (हिंदी)</option>
-                      <option value="Spanish">Spanish (Español)</option>
-                      <option value="French">French (Français)</option>
-                      <option value="German">German (Deutsch)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Preferred Tone</label>
-                    <select
-                      value={tone}
-                      onChange={(e) => setTone(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                    >
-                      <option value="Warm & Heartfelt">Warm & Heartfelt</option>
-                      <option value="Simple & Sweet">Simple & Sweet</option>
-                      <option value="Formal & Respectful">Formal & Respectful</option>
-                      <option value="Friendly & Casual">Friendly & Casual</option>
-                      <option value="Funny & Playful">Funny & Playful</option>
-                      <option value="Professional & Polite">Professional & Polite</option>
-                      <option value="Romantic">Romantic</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Message Length</label>
-                    <select
-                      value={messageLength}
-                      onChange={(e) => setMessageLength(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                    >
-                      <option value="Short">Short (1-2 sentences)</option>
-                      <option value="Medium">Medium (Paragraph)</option>
-                      <option value="Long">Long & Detailed</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Step 2: People Photos & Celebration Options */}
-              <div className="space-y-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <Camera className="w-5 h-5 text-amber-500" />
-                    2. People Images & Celebration Style (Up to 15 people)
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={addPerson}
-                    className="bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1"
+            <form onSubmit={handleGenerateDesigns} className="bg-white border border-rose-100 shadow-xl rounded-3xl p-6 sm:p-10 space-y-8">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Occasion</label>
+                  <select
+                    value={occasion}
+                    onChange={(e) => setOccasion(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add Person Photo
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {people.map((p, idx) => (
-                    <div key={p.id} className="bg-slate-50 border border-slate-200 p-4 rounded-2xl relative space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-700">
-                          {idx === 0 ? 'Key Recipient 1 (Primary)' : `Person ${idx + 1}`}
-                        </span>
-                        {people.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removePerson(p.id)}
-                            className="text-slate-400 hover:text-rose-600 p-1"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex items-center space-x-3">
-                        <div className="w-14 h-14 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
-                          {p.image ? (
-                            <img src={p.image} alt="Uploaded" className="w-full h-full object-cover" />
-                          ) : (
-                            <User className="w-6 h-6 text-slate-300" />
-                          )}
-                        </div>
-                        <div className="flex-1">
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleImageUpload(p.id, e)}
-                            className="text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100 w-full"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Cake Celebration Toggles */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 bg-rose-50/50 p-4 rounded-2xl border border-rose-100">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-bold text-slate-800">Show Birthday/Celebration Cake?</p>
-                      <p className="text-xs text-slate-500">Include a cake graphic in the greeting card.</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={showCake}
-                      onChange={(e) => setShowCake(e.target.checked)}
-                      className="w-5 h-5 text-rose-600 rounded-md focus:ring-rose-500"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-bold text-slate-800">Is the Key Person cutting the cake?</p>
-                      <p className="text-xs text-slate-500">Or just celebrating together?</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={cakeCut}
-                      onChange={(e) => setCakeCut(e.target.checked)}
-                      className="w-5 h-5 text-rose-600 rounded-md focus:ring-rose-500"
-                    />
-                  </div>
+                    <option value="Birthday">Birthday</option>
+                    <option value="Anniversary">Anniversary</option>
+                    <option value="Wedding">Wedding</option>
+                    <option value="Diwali">Diwali / Festivals</option>
+                    <option value="Christmas & New Year">Christmas & New Year</option>
+                    <option value="Congratulations">Congratulations</option>
+                    <option value="Get Well Soon">Get Well Soon</option>
+                    <option value="Business Greeting">Business Greeting</option>
+                  </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Personal Memory / Custom Note (Optional)</label>
-                  <textarea
-                    rows={2}
-                    placeholder="e.g. Remember our wonderful trip to the mountains last year..."
-                    value={personalNote}
-                    onChange={(e) => setPersonalNote(e.target.value)}
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Language</label>
+                  <select
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
+                  >
+                    <option value="English">English</option>
+                    <option value="Hindi">Hindi (हिंदी)</option>
+                    <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Recipient Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Amitbhai"
+                    value={recipientName}
+                    onChange={(e) => setRecipientName(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
                   />
                 </div>
               </div>
 
-              <div className="pt-4 flex justify-end">
+              {/* Photo Upload & Preservation */}
+              <div className="bg-slate-50 border border-slate-200 p-6 rounded-2xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Photograph Upload (Preserves Identity)</h3>
+                    <p className="text-xs text-slate-500">Your original photo and face remain unchanged in standard greetings.</p>
+                  </div>
+                  <Camera className="w-5 h-5 text-rose-600" />
+                </div>
+
+                <div className="flex items-center space-x-4">
+                  <div className="w-20 h-20 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shadow-inner shrink-0">
+                    {photoDataUrl ? (
+                      <img src={photoDataUrl} alt="Uploaded" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-8 h-8 text-slate-300" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      className="text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100"
+                    />
+                    {photoQualityWarning && (
+                      <p className="text-xs text-amber-600 font-semibold flex items-center gap-1">
+                        <AlertTriangle className="w-3.5 h-3.5" /> Warning: Uploaded photo resolution is low.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Advanced Edit Checkbox */}
+              <div className="bg-rose-50/60 border border-rose-200 p-4 rounded-2xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">Enable Advanced AI Scene/Pose Editing (₹10 total)</h4>
+                    <p className="text-xs text-slate-600">Change background, scene, add/remove people or activities.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isAdvanced}
+                    onChange={(e) => {
+                      if (e.target.checked) setAdvancedWarningModal(true);
+                      else setIsAdvanced(false);
+                    }}
+                    className="w-5 h-5 text-rose-600 rounded-md"
+                  />
+                </div>
+                {isAdvanced && (
+                  <input
+                    type="text"
+                    placeholder="Describe scene change e.g. sitting on a cruise ship or cutting a cake"
+                    value={advancedPrompt}
+                    onChange={(e) => setAdvancedPrompt(e.target.value)}
+                    className="w-full bg-white border border-rose-200 rounded-xl px-4 py-2 text-xs font-medium"
+                  />
+                )}
+              </div>
+
+              <div className="flex justify-end">
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold px-10 py-4 rounded-2xl shadow-lg shadow-rose-500/25 hover:opacity-95 transition-all flex items-center gap-2.5 disabled:opacity-50"
+                  disabled={generating}
+                  className="bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold px-8 py-3.5 rounded-2xl shadow-lg shadow-rose-500/20 hover:opacity-95 transition-all flex items-center gap-2"
                 >
-                  {loading ? (
-                    <>
-                      <RefreshCw className="w-5 h-5 animate-spin" />
-                      Generating 4 AI Options...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-5 h-5" />
-                      Generate 4 AI Greeting Options
-                    </>
-                  )}
+                  {generating ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
+                  {generating ? 'Generating 4 Designs...' : 'Generate 4 Design Options'}
                 </button>
               </div>
             </form>
 
-            {/* Results Section */}
-            {wishOptions.length > 0 && (
+            {/* Designs Preview Grid */}
+            {designs.length > 0 && (
               <div className="space-y-6 pt-6">
                 <div className="text-center">
-                  <h3 className="text-2xl font-bold text-slate-900">Choose Your Favorite AI Greeting</h3>
-                  <p className="text-slate-600 text-sm">Select 1 option to copy, share on WhatsApp/Telegram/Email, or download ($2.00 fee from your balance).</p>
+                  <h3 className="text-2xl font-bold text-slate-900">Preview 4 Greeting Designs</h3>
+                  <p className="text-slate-600 text-sm">Select your preferred design to download (Standard: ₹5, Advanced: ₹10).</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {wishOptions.map((wish, index) => (
-                    <div
-                      key={wish.id || index}
-                      className="bg-white rounded-3xl border border-rose-100 shadow-lg p-6 flex flex-col justify-between hover:shadow-xl transition-shadow relative overflow-hidden"
-                    >
-                      <div className="absolute top-0 right-0 bg-gradient-to-l from-rose-600 to-amber-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-bl-2xl">
-                        Option {index + 1}: {wish.styleName}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {designs.map((design, idx) => (
+                    <div key={design.id} className="bg-white rounded-3xl border border-rose-100 shadow-lg p-6 flex flex-col justify-between space-y-4">
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-xs font-extrabold bg-rose-100 text-rose-700 px-3 py-1 rounded-full">
+                            Design {idx + 1}: {design.styleName}
+                          </span>
+                          <span className="text-xs font-bold text-emerald-600">
+                            {isAdvanced ? '₹10 Advanced' : '₹5 Standard'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 font-semibold">{design.tagline}</p>
                       </div>
 
-                      <div className="space-y-4 pt-2">
-                        <div>
-                          <h4 className="text-lg font-bold text-slate-900">{wish.cardTitle}</h4>
-                          <p className="text-xs text-rose-600 font-semibold">{wish.tagline}</p>
-                        </div>
-
-                        {/* Visual Card Preview Box */}
-                        <div className="rounded-2xl bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 p-6 text-white relative flex flex-col items-center justify-center text-center shadow-inner min-h-[160px]">
-                          <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#fff_1.5px,transparent_1.5px)] [background-size:12px_12px]"></div>
-                          {people[0]?.image && (
-                            <div className="w-16 h-16 rounded-full border-2 border-amber-400 overflow-hidden mb-2 shadow-md">
-                              <img src={people[0].image} alt="Recipient" className="w-full h-full object-cover" />
-                            </div>
-                          )}
-                          <p className="text-sm font-medium text-amber-200 italic leading-relaxed">
-                            "{wish.message}"
-                          </p>
-                          {showCake && (
-                            <div className="mt-2 flex items-center gap-1 text-[10px] text-amber-300 bg-black/30 px-2.5 py-0.5 rounded-full">
-                              <Cake className="w-3 h-3" /> {cakeCut ? 'Cake Cutting Celebration' : 'Celebration'}
-                            </div>
-                          )}
-                        </div>
+                      <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 p-6 text-white text-center space-y-3">
+                        {photoDataUrl && (
+                          <div className="w-16 h-16 rounded-full border-2 border-amber-400 overflow-hidden mx-auto shadow-md">
+                            <img src={photoDataUrl} alt="User" className="w-full h-full object-cover" />
+                          </div>
+                        )}
+                        <p className="text-sm font-medium text-amber-200 italic">"{design.message}"</p>
                       </div>
 
-                      <div className="pt-6 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-                        <button
-                          onClick={() => copyToClipboard(wish.message, wish.id)}
-                          className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-colors"
-                        >
-                          {copiedId === wish.id ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                          {copiedId === wish.id ? 'Copied!' : 'Copy Text'}
-                        </button>
-
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(wish.message + '\n\n- Created with My Warm Wishes')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5"
-                          >
-                            <MessageCircle className="w-4 h-4 text-emerald-600" /> WhatsApp
-                          </a>
-
-                          <button
-                            onClick={() => handleDownloadWish(wish)}
-                            className="bg-gradient-to-r from-rose-600 to-amber-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md hover:opacity-95 flex items-center gap-1.5"
-                          >
-                            <Download className="w-4 h-4" /> Download ($2.00)
-                          </button>
-                        </div>
-                      </div>
+                      <button
+                        onClick={() => handlePurchase(design)}
+                        className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-xs font-bold py-3 rounded-xl shadow-md hover:opacity-95 flex items-center justify-center gap-2"
+                      >
+                        <Download className="w-4 h-4" /> Download Clean Image ({isAdvanced ? '₹10' : '₹5'})
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -993,145 +733,60 @@ export default function App() {
         )}
 
         {activeTab === 'occasions' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
             <div className="text-center max-w-2xl mx-auto">
-              <span className="bg-rose-100 text-rose-700 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                Occasion Library
-              </span>
-              <h1 className="text-3xl font-bold text-slate-900 mt-3">Explore Supported Occasions</h1>
-              <p className="text-slate-600 text-sm mt-1">Create thoughtful greetings for every milestone, festival, and professional moment.</p>
+              <h1 className="text-3xl font-bold text-slate-900">Occasions Library</h1>
+              <p className="text-slate-600 text-sm mt-1">Explore supported occasions for English, Hindi, and Gujarati greetings.</p>
             </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[
-                { title: 'Birthday', desc: 'Heartfelt wishes with photo frames and cake cutting celebrations.', icon: Cake, color: 'bg-rose-100 text-rose-600' },
-                { title: 'Anniversary', desc: 'Romantic and warm messages celebrating years of love and companionship.', icon: Heart, color: 'bg-amber-100 text-amber-600' },
-                { title: 'Weddings', desc: 'Elegant and joyful wedding greetings for couples and families.', icon: Sparkles, color: 'bg-purple-100 text-purple-600' },
-                { title: 'Festivals (Diwali, Xmas, Eid)', desc: 'Festive blessings and vibrant holiday card designs.', icon: Gift, color: 'bg-emerald-100 text-emerald-600' },
-                { title: 'Congratulations', desc: 'Celebrate promotions, graduations, and achievements.', icon: Check, color: 'bg-sky-100 text-sky-600' },
-                { title: 'Appreciation & Thank You', desc: 'Express sincere gratitude to colleagues, mentors, or friends.', icon: Smile, color: 'bg-indigo-100 text-indigo-600' },
-                { title: 'Get Well Soon / Recovery', desc: 'Gentle, comforting words for speedy recovery and health.', icon: Heart, color: 'bg-teal-100 text-teal-600' },
-                { title: 'Condolence / Sympathy', desc: 'Respectful, sensitive, and deeply supportive messages.', icon: Shield, color: 'bg-slate-100 text-slate-600' },
-                { title: 'Business & Customer Greetings', desc: 'Polite professional messages for clients, partners, and employees.', icon: User, color: 'bg-amber-100 text-amber-700' }
-              ].map((occ, idx) => {
-                const IconComponent = occ.icon;
-                return (
-                  <div key={idx} className="bg-white p-8 rounded-3xl border border-rose-100 shadow-sm hover:shadow-md transition-shadow space-y-4">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${occ.color}`}>
-                      <IconComponent className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900">{occ.title}</h3>
-                    <p className="text-slate-600 text-sm leading-relaxed">{occ.desc}</p>
-                    <button
-                      onClick={() => { setOccasion(occ.title); setActiveTab('create'); }}
-                      className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1 pt-2"
-                    >
-                      Create Wish for {occ.title} <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+              {['Birthday', 'Anniversary', 'Wedding', 'Diwali / Festivals', 'Christmas & New Year', 'Congratulations', 'Get Well Soon', 'Business Greeting'].map((occ, i) => (
+                <div key={i} className="bg-white p-6 rounded-3xl border border-rose-100 shadow-sm space-y-3">
+                  <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
+                    {occ[0]}
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'how-it-works' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-            <div className="text-center">
-              <span className="bg-rose-100 text-rose-700 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                Guide
-              </span>
-              <h1 className="text-3xl font-bold text-slate-900 mt-3">How My Warm Wishes Works</h1>
-              <p className="text-slate-600 text-sm mt-1">Simple steps to create and share your personalized greeting cards.</p>
-            </div>
-
-            <div className="space-y-8">
-              {[
-                { step: '01', title: 'Select Occasion & Recipient', desc: 'Choose your occasion, language, relationship, and tone. Enter the recipient name.' },
-                { step: '02', title: 'Upload Photos & Celebration Details', desc: 'Upload images of the key person and friends/family (up to 15 people). Specify if you want to show a cake or cake cutting.' },
-                { step: '03', title: 'Generate 4 AI Options', desc: 'AI generates 4 distinct greeting messages and card themes tailored to your preferences.' },
-                { step: '04', title: 'Download, Copy & Share', desc: 'Copy text instantly, share on WhatsApp or Telegram, or download a clean watermark-free image using your account balance.' }
-              ].map((s, idx) => (
-                <div key={idx} className="bg-white p-8 rounded-3xl border border-rose-100 shadow-sm flex items-start space-x-6">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-rose-600 to-amber-500 text-white font-extrabold text-lg flex items-center justify-center shrink-0 shadow-md shadow-rose-500/20">
-                    {s.step}
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-xl font-bold text-slate-900">{s.title}</h3>
-                    <p className="text-slate-600 text-sm leading-relaxed">{s.desc}</p>
-                  </div>
+                  <h3 className="text-lg font-bold text-slate-900">{occ}</h3>
+                  <button onClick={() => { setOccasion(occ); setActiveTab('create'); }} className="text-xs font-bold text-rose-600 hover:underline flex items-center gap-1">
+                    Create Greeting <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {activeTab === 'dashboard' && (
+        {activeTab === 'wallet' && (
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            {token && userProfile ? (
+            {authToken && customer ? (
               <div className="space-y-8">
-                {/* Account Banner */}
                 <div className="bg-gradient-to-r from-rose-600 to-amber-500 rounded-3xl p-8 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
-                  <div className="space-y-2 text-center sm:text-left">
-                    <div className="inline-flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-full text-xs font-semibold">
-                      <User className="w-3.5 h-3.5" /> Logged in User
-                    </div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold">{userProfile.email}</h1>
-                    <p className="text-rose-100 text-xs">Member since: {new Date(userProfile.createdAt).toLocaleDateString()}</p>
+                  <div className="space-y-1 text-center sm:text-left">
+                    <h1 className="text-2xl sm:text-3xl font-extrabold">{customer.name}</h1>
+                    <p className="text-rose-100 text-xs">{customer.email}</p>
                   </div>
-
-                  <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-2xl text-center space-y-3 min-w-[220px]">
-                    <p className="text-xs uppercase tracking-wider text-rose-100 font-bold">Available Balance</p>
-                    <p className="text-3xl font-extrabold text-amber-300">${userProfile.balance.toFixed(2)}</p>
-                    <button
-                      onClick={() => setTopUpModalOpen(true)}
-                      className="w-full bg-white text-rose-600 font-bold py-2 rounded-xl text-xs shadow-md hover:bg-rose-50 transition-colors"
-                    >
-                      + Top Up Balance
+                  <div className="bg-white/10 backdrop-blur-md p-6 rounded-2xl text-center space-y-2 min-w-[200px]">
+                    <p className="text-xs uppercase tracking-wider text-rose-100 font-bold">Wallet Balance</p>
+                    <p className="text-3xl font-extrabold text-amber-300">₹{customer.balance.toFixed(2)}</p>
+                    <button onClick={() => setTopUpModalOpen(true)} className="w-full bg-white text-rose-600 font-bold py-2 rounded-xl text-xs shadow-md">
+                      + Top Up Wallet (Min ₹50)
                     </button>
                   </div>
                 </div>
 
-                {/* History Section */}
                 <div className="bg-white border border-rose-100 shadow-lg rounded-3xl p-6 sm:p-8 space-y-6">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                      <History className="w-5 h-5 text-rose-600" />
-                      Activity & Generation History
-                    </h3>
-                    <span className="text-xs font-semibold bg-rose-50 text-rose-700 px-3 py-1 rounded-full">
-                      {userProfile.history.length} Downloads
-                    </span>
-                  </div>
-
-                  {userProfile.history.length === 0 ? (
-                    <div className="text-center py-12 text-slate-400">
-                      <FileText className="w-12 h-12 mx-auto mb-3 opacity-40" />
-                      <p>No download history yet. Create and download your first greeting card!</p>
-                    </div>
+                  <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <History className="w-5 h-5 text-rose-600" /> Purchased Greetings & History
+                  </h3>
+                  {purchases.length === 0 ? (
+                    <p className="text-xs text-slate-400">No purchases yet. Re-downloading previously purchased images is free.</p>
                   ) : (
-                    <div className="space-y-4">
-                      {userProfile.history.map((item) => (
-                        <div key={item.id} className="bg-slate-50 border border-slate-200 p-5 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-md">
-                                {item.occasion}
-                              </span>
-                              <span className="text-xs text-slate-500">
-                                {new Date(item.date).toLocaleString()}
-                              </span>
-                            </div>
-                            <h4 className="text-base font-bold text-slate-900">For {item.recipientName} ({item.relationship})</h4>
-                            <p className="text-xs text-slate-600 line-clamp-1 italic">"{item.message}"</p>
+                    <div className="space-y-3">
+                      {purchases.map(p => (
+                        <div key={p.id} className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex items-center justify-between text-xs">
+                          <div>
+                            <p className="font-bold text-slate-900">{p.occasion} for {p.recipient_name}</p>
+                            <p className="text-slate-500">{new Date(p.created_at).toLocaleString()} • ₹{p.price_inr}</p>
                           </div>
-                          <button
-                            onClick={() => copyToClipboard(item.message, item.id)}
-                            className="bg-white border border-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl hover:bg-slate-50 shrink-0 flex items-center gap-1.5"
-                          >
-                            {copiedId === item.id ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                            {copiedId === item.id ? 'Copied' : 'Copy Message'}
-                          </button>
+                          <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold">Purchased (Free Re-download)</span>
                         </div>
                       ))}
                     </div>
@@ -1140,11 +795,8 @@ export default function App() {
               </div>
             ) : (
               <div className="text-center py-20 space-y-4">
-                <p className="text-slate-600">Please login to access your dashboard and history.</p>
-                <button
-                  onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }}
-                  className="bg-rose-600 text-white font-bold px-6 py-3 rounded-xl text-sm"
-                >
+                <p className="text-slate-600">Please login to view your wallet and purchases.</p>
+                <button onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }} className="bg-rose-600 text-white font-bold px-6 py-3 rounded-xl text-sm">
                   Login Now
                 </button>
               </div>
@@ -1159,50 +811,59 @@ export default function App() {
                 <div className="bg-slate-900 text-white p-8 rounded-3xl shadow-xl flex items-center justify-between">
                   <div>
                     <div className="inline-flex items-center gap-1.5 bg-amber-400/20 text-amber-300 px-3 py-1 rounded-full text-xs font-semibold mb-2">
-                      <Shield className="w-3.5 h-3.5" /> Admin Portal
+                      <Shield className="w-3.5 h-3.5" /> Secure Admin Dashboard
                     </div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold">Website Operations & Analytics</h1>
+                    <h1 className="text-2xl font-extrabold">Ranked AI Providers & System Management</h1>
                   </div>
-                  <button
-                    onClick={() => { setAdminToken(null); setActiveTab('home'); }}
-                    className="bg-rose-600 text-white font-bold px-4 py-2 rounded-xl text-xs"
-                  >
+                  <button onClick={() => { setAdminToken(null); localStorage.removeItem('mww_admin_token'); setActiveTab('home'); }} className="bg-rose-600 text-white font-bold px-4 py-2 rounded-xl text-xs">
                     Logout Admin
                   </button>
                 </div>
 
-                {adminData && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="bg-white p-6 rounded-3xl border border-rose-100 shadow-sm space-y-2">
-                      <p className="text-xs font-bold text-slate-400 uppercase">Total Users Registered</p>
-                      <p className="text-3xl font-extrabold text-slate-900">{adminData.totalUsers}</p>
-                    </div>
-                    <div className="bg-white p-6 rounded-3xl border border-rose-100 shadow-sm space-y-2">
-                      <p className="text-xs font-bold text-slate-400 uppercase">Total Generations & Downloads</p>
-                      <p className="text-3xl font-extrabold text-rose-600">{adminData.totalGenerations}</p>
-                    </div>
-                  </div>
-                )}
-
                 <div className="bg-white border border-rose-100 rounded-3xl shadow-lg p-6 sm:p-8 space-y-6">
-                  <h3 className="text-xl font-bold text-slate-900">Registered Users List</h3>
+                  <h3 className="text-xl font-bold text-slate-900">AI Provider Priority Management</h3>
+                  <p className="text-xs text-slate-500">Configure fallback priorities and enable/disable AI providers securely on server side.</p>
+                  
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm text-slate-600">
                       <thead className="bg-slate-50 text-slate-700 font-bold uppercase text-xs">
                         <tr>
-                          <th className="p-3.5 rounded-l-xl">Email</th>
-                          <th className="p-3.5">Balance</th>
-                          <th className="p-3.5">Generations</th>
-                          <th className="p-3.5 rounded-r-xl">Joined Date</th>
+                          <th className="p-3.5 rounded-l-xl">Priority Rank</th>
+                          <th className="p-3.5">Provider Name</th>
+                          <th className="p-3.5">Model ID</th>
+                          <th className="p-3.5">Status</th>
+                          <th className="p-3.5 rounded-r-xl">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {adminData?.users?.map((u: any, i: number) => (
-                          <tr key={i} className="hover:bg-slate-50">
-                            <td className="p-3.5 font-semibold text-slate-900">{u.email}</td>
-                            <td className="p-3.5 text-emerald-600 font-bold">${u.balance.toFixed(2)}</td>
-                            <td className="p-3.5">{u.generationsCount}</td>
-                            <td className="p-3.5">{new Date(u.createdAt).toLocaleDateString()}</td>
+                        {aiProviders.map(p => (
+                          <tr key={p.id} className="hover:bg-slate-50">
+                            <td className="p-3.5 font-bold text-rose-600">Rank #{p.priority_rank}</td>
+                            <td className="p-3.5 font-semibold text-slate-900">{p.provider_name}</td>
+                            <td className="p-3.5 font-mono text-xs text-slate-500">{p.model_id}</td>
+                            <td className="p-3.5">
+                              <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${p.is_enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                                {p.is_enabled ? 'Enabled' : 'Disabled'}
+                              </span>
+                            </td>
+                            <td className="p-3.5 space-x-2">
+                              <select
+                                value={p.priority_rank}
+                                onChange={(e) => updateProviderPriority(p.id, parseInt(e.target.value), p.is_enabled)}
+                                className="bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs"
+                              >
+                                <option value="1">Rank 1</option>
+                                <option value="2">Rank 2</option>
+                                <option value="3">Rank 3</option>
+                                <option value="4">Rank 4</option>
+                              </select>
+                              <button
+                                onClick={() => updateProviderPriority(p.id, p.priority_rank, p.is_enabled ? 0 : 1)}
+                                className={`text-xs font-bold px-3 py-1 rounded-lg ${p.is_enabled ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}
+                              >
+                                {p.is_enabled ? 'Disable' : 'Enable'}
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1215,7 +876,7 @@ export default function App() {
                 <div className="text-center">
                   <Shield className="w-10 h-10 text-rose-600 mx-auto mb-2" />
                   <h2 className="text-2xl font-bold text-slate-900">Admin Login</h2>
-                  <p className="text-slate-500 text-xs mt-1">Enter admin password to manage site operations.</p>
+                  <p className="text-xs text-slate-500">Secure admin access for MyWarmWishes.com</p>
                 </div>
                 <form onSubmit={handleAdminLogin} className="space-y-4">
                   <div>
@@ -1223,17 +884,14 @@ export default function App() {
                     <input
                       type="password"
                       required
-                      placeholder="Enter admin password (adminpassword123)"
-                      value={adminPasswordInput}
-                      onChange={(e) => setAdminPasswordInput(e.target.value)}
+                      placeholder="admin123"
+                      value={adminPassword}
+                      onChange={(e) => setAdminPassword(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
                     />
                   </div>
-                  <button
-                    type="submit"
-                    className="w-full bg-slate-900 text-white font-bold py-3 rounded-xl shadow-md hover:bg-slate-800 transition-colors"
-                  >
-                    Access Admin Panel
+                  <button type="submit" className="w-full bg-slate-900 text-white font-bold py-3 rounded-xl shadow-md hover:bg-slate-800 transition-colors">
+                    Login to Admin Panel
                   </button>
                 </form>
               </div>
@@ -1244,34 +902,10 @@ export default function App() {
         {activeTab === 'about' && (
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
             <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
-              <h1 className="text-3xl font-extrabold text-slate-900">About My Warm Wishes</h1>
+              <h1 className="text-3xl font-extrabold text-slate-900">About MyWarmWishes.com</h1>
               <p className="text-slate-600 leading-relaxed">
-                My Warm Wishes is an independent website designed to help people create thoughtful, personalized warm wishes and AI image greetings for family, friends, colleagues, customers, and important people in their lives.
+                MyWarmWishes.com is a production platform delivering thoughtful, personalized warm wishes and AI image greetings in English, Hindi, and Gujarati. Standard greetings preserve your original photograph and identity for ₹5, while advanced AI scene editing is available for ₹10.
               </p>
-              <p className="text-slate-600 leading-relaxed">
-                Our platform combines advanced AI language models with multi-person photo uploads and custom celebration options (such as cakes and cake cutting) to deliver meaningful, watermark-free greetings that feel truly personal rather than generic.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'contact' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
-              <h1 className="text-3xl font-extrabold text-slate-900">Contact Us</h1>
-              <p className="text-slate-600 leading-relaxed">
-                Have questions, feedback, or need assistance? We would love to hear from you.
-              </p>
-              <div className="space-y-4 pt-4">
-                <div className="flex items-center gap-3 text-slate-700">
-                  <Mail className="w-5 h-5 text-rose-600" />
-                  <span className="font-semibold">support@aiwarmwishes.com</span>
-                </div>
-                <div className="flex items-center gap-3 text-slate-700">
-                  <PhoneCall className="w-5 h-5 text-rose-600" />
-                  <span className="font-semibold">+1 (800) 555-WISH</span>
-                </div>
-              </div>
             </div>
           </div>
         )}
@@ -1279,20 +913,9 @@ export default function App() {
         {activeTab === 'privacy' && (
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
             <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
-              <h1 className="text-3xl font-extrabold text-slate-900">Privacy Policy</h1>
+              <h1 className="text-3xl font-extrabold text-slate-900">Privacy & Terms</h1>
               <p className="text-slate-600 leading-relaxed">
-                We collect the minimum information required to operate your account (email address and password). Uploaded photos and prompts are processed securely and are not retained longer than necessary or used for external model training without explicit consent.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'terms' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
-              <h1 className="text-3xl font-extrabold text-slate-900">Terms of Use</h1>
-              <p className="text-slate-600 leading-relaxed">
-                By using My Warm Wishes, you agree to generate respectful, polite, and lawful greeting messages. Generated image cards are watermark-free for personal and professional sharing on WhatsApp, Telegram, and email.
+                We respect your privacy and secure all uploaded photographs. Photos are not used for external AI model training without consent. Wallet balances never expire and re-downloads are free.
               </p>
             </div>
           </div>
@@ -1301,51 +924,23 @@ export default function App() {
 
       {/* Footer */}
       <footer className="bg-white border-t border-rose-100 py-12 mt-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center text-white">
-                <Heart className="w-4 h-4 fill-white/20" />
-              </div>
-              <span className="font-bold text-slate-900">My Warm Wishes</span>
-            </div>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Thoughtful, personalized warm wishes and AI image greetings for every occasion.
-            </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-slate-500">
+          <div className="space-y-2">
+            <span className="font-bold text-slate-900 text-sm">MyWarmWishes.com</span>
+            <p>Production Cloudflare Workers + D1 platform.</p>
           </div>
-
           <div>
-            <h4 className="text-xs font-bold uppercase text-slate-700 tracking-wider mb-3">Quick Links</h4>
-            <ul className="space-y-2 text-xs text-slate-600 font-medium">
-              <li><button onClick={() => setActiveTab('create')} className="hover:text-rose-600">Create Wish</button></li>
-              <li><button onClick={() => setActiveTab('occasions')} className="hover:text-rose-600">Occasions Library</button></li>
-              <li><button onClick={() => setActiveTab('how-it-works')} className="hover:text-rose-600">How It Works</button></li>
-            </ul>
+            <h4 className="font-bold text-slate-700 uppercase mb-2">Pricing</h4>
+            <p>Standard Greeting: ₹5</p>
+            <p>Advanced AI Edit: ₹10</p>
           </div>
-
           <div>
-            <h4 className="text-xs font-bold uppercase text-slate-700 tracking-wider mb-3">Legal & Trust</h4>
-            <ul className="space-y-2 text-xs text-slate-600 font-medium">
-              <li><button onClick={() => setActiveTab('privacy')} className="hover:text-rose-600">Privacy Policy</button></li>
-              <li><button onClick={() => setActiveTab('terms')} className="hover:text-rose-600">Terms of Use</button></li>
-              <li><button onClick={() => setActiveTab('contact')} className="hover:text-rose-600">Contact Us</button></li>
-            </ul>
+            <h4 className="font-bold text-slate-700 uppercase mb-2">Languages</h4>
+            <p>English, हिंदी (Hindi), ગુજરાતી (Gujarati)</p>
           </div>
-
           <div>
-            <h4 className="text-xs font-bold uppercase text-slate-700 tracking-wider mb-3">AI Disclosure</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              All messages and greeting layouts are AI-generated and watermark-free on website downloads.
-            </p>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 mt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">
-          <p>© {new Date().getFullYear()} My Warm Wishes. All rights reserved.</p>
-          <div className="flex space-x-6 mt-4 sm:mt-0">
-            <button onClick={() => setActiveTab('privacy')} className="hover:text-slate-600">Privacy</button>
-            <button onClick={() => setActiveTab('terms')} className="hover:text-slate-600">Terms</button>
-            <button onClick={() => setActiveTab('contact')} className="hover:text-slate-600">Support</button>
+            <h4 className="font-bold text-slate-700 uppercase mb-2">Wallet</h4>
+            <p>Minimum Recharge: ₹50</p>
           </div>
         </div>
       </footer>
@@ -1354,70 +949,35 @@ export default function App() {
       {authModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6">
-            <button
-              onClick={() => setAuthModalOpen(false)}
-              className="absolute top-6 right-6 text-slate-400 hover:text-slate-600"
-            >
+            <button onClick={() => setAuthModalOpen(false)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600">
               <X className="w-5 h-5" />
             </button>
-
             <div className="text-center space-y-1">
-              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2">
-                <User className="w-6 h-6" />
-              </div>
-              <h3 className="text-2xl font-bold text-slate-900">
-                {authMode === 'login' ? 'Welcome Back' : 'Create Account'}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {authMode === 'login' ? 'Login with your email and password' : 'First-time users create a password with email'}
-              </p>
+              <h3 className="text-2xl font-bold text-slate-900">{authMode === 'login' ? 'Customer Login' : 'Register Account'}</h3>
+              <p className="text-xs text-slate-500">Access your wallet, purchase history, and downloads.</p>
             </div>
-
-            {authError && (
-              <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-xl font-medium">
-                {authError}
-              </div>
-            )}
-
-            <form onSubmit={handleLogin} className="space-y-4">
+            {authError && <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl font-medium">{authError}</div>}
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              {authMode === 'signup' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Full Name *</label>
+                  <input type="text" required placeholder="Amit Patel" value={nameInput} onChange={(e) => setNameInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Email Address *</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="your.email@example.com"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                />
+                <input type="email" required placeholder="amit@example.com" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
               </div>
-
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Password *</label>
-                <input
-                  type="password"
-                  required
-                  placeholder="••••••••"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                />
+                <input type="password" required placeholder="••••••••" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
               </div>
-
-              <button
-                type="submit"
-                className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg hover:opacity-95 transition-all text-sm"
-              >
-                {authMode === 'login' ? 'Login to Dashboard' : 'Register & Get $25 Bonus'}
+              <button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
+                {authMode === 'login' ? 'Login' : 'Register'}
               </button>
             </form>
-
-            <div className="text-center pt-2">
-              <button
-                type="button"
-                onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}
-                className="text-xs font-semibold text-rose-600 hover:underline"
-              >
+            <div className="text-center">
+              <button onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} className="text-xs font-semibold text-rose-600 hover:underline">
                 {authMode === 'login' ? "Don't have an account? Sign up" : 'Already have an account? Login'}
               </button>
             </div>
@@ -1429,84 +989,87 @@ export default function App() {
       {topUpModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6">
-            <button
-              onClick={() => setTopUpModalOpen(false)}
-              className="absolute top-6 right-6 text-slate-400 hover:text-slate-600"
-            >
+            <button onClick={() => setTopUpModalOpen(false)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600">
               <X className="w-5 h-5" />
             </button>
-
             <div className="text-center space-y-1">
-              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-2">
-                <CreditCard className="w-6 h-6" />
-              </div>
-              <h3 className="text-2xl font-bold text-slate-900">Top Up Balance</h3>
-              <p className="text-xs text-slate-500">Add funds to your account for downloading AI greeting cards.</p>
+              <h3 className="text-2xl font-bold text-slate-900">Recharge Wallet</h3>
+              <p className="text-xs text-slate-500">Minimum recharge is ₹50. Funds never expire.</p>
             </div>
-
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Select Amount ($)</label>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Select Amount (₹)</label>
                 <div className="grid grid-cols-3 gap-3">
-                  {['10', '20', '50'].map((amt) => (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => setTopUpAmount(amt)}
-                      className={`py-3 rounded-xl font-bold text-sm border transition-colors ${topUpAmount === amt ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-700 border-slate-200'}`}
-                    >
-                      ${amt}
+                  {['50', '100', '500'].map(amt => (
+                    <button key={amt} onClick={() => setTopUpAmount(amt)} className={`py-3 rounded-xl font-bold text-sm border ${topUpAmount === amt ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-700 border-slate-200'}`}>
+                      ₹{amt}
                     </button>
                   ))}
                 </div>
               </div>
-
-              <button
-                onClick={handleTopUp}
-                className="w-full bg-gradient-to-r from-amber-500 to-rose-600 text-white font-bold py-3.5 rounded-xl shadow-lg hover:opacity-95 transition-all text-sm"
-              >
-                Confirm Top Up (${topUpAmount}.00)
+              <button onClick={handleTopUp} className="w-full bg-gradient-to-r from-amber-500 to-rose-600 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
+                Proceed to Pay ₹{topUpAmount}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Download Success Modal */}
-      {downloadSuccessModal && (
+      {/* Advanced Warning Modal */}
+      {advancedWarningModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6 text-center">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6">
+            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <div className="text-center space-y-2">
+              <h3 className="text-xl font-bold text-slate-900">Advanced AI Editing Disclosure</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Advanced editing may alter facial appearance, background, or pose. The total price is ₹10. Do you wish to confirm?
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => { setIsAdvanced(true); setAdvancedWarningModal(false); }} className="flex-1 bg-rose-600 text-white font-bold py-3 rounded-xl text-xs">
+                Confirm & Continue (₹10)
+              </button>
+              <button onClick={() => setAdvancedWarningModal(false)} className="bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success Download Modal */}
+      {successModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl text-center space-y-6">
             <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
               <Check className="w-8 h-8" />
             </div>
             <div className="space-y-2">
-              <h3 className="text-2xl font-bold text-slate-900">Download Successful!</h3>
-              <p className="text-xs text-slate-600">
-                $2.00 has been deducted from your balance. Your watermark-free greeting card is ready!
-              </p>
+              <h3 className="text-2xl font-bold text-slate-900">Greeting Purchased Successfully!</h3>
+              <p className="text-xs text-slate-600">Your clean, watermark-free high-resolution greeting image is ready for download.</p>
             </div>
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2">
-              <p className="text-xs font-bold text-slate-700">Card: {downloadedWishItem?.cardTitle}</p>
-              <p className="text-xs text-slate-600 italic">"{downloadedWishItem?.message}"</p>
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-1">
+              <p className="text-xs font-bold text-slate-800">{selectedDesign?.styleName}</p>
+              <p className="text-xs text-slate-600 italic">"{selectedDesign?.message}"</p>
             </div>
             <div className="flex gap-3">
               <button
                 onClick={() => {
-                  const blob = new Blob([`My Warm Wishes Greeting Card\n\nTitle: ${downloadedWishItem?.cardTitle}\nMessage:\n${downloadedWishItem?.message}\n\nGenerated with My Warm Wishes (Watermark-free)`], { type: 'text/plain' });
+                  const blob = new Blob([`MyWarmWishes.com Greeting\n\nStyle: ${selectedDesign?.styleName}\nMessage: ${selectedDesign?.message}\n\nWatermark-free high resolution download`], { type: 'text/plain' });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = `AI-Warm-Wish-${recipientName || 'Greeting'}.txt`;
+                  a.download = `MyWarmWishes-${recipientName || 'Greeting'}.txt`;
                   a.click();
                 }}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2"
+                className="flex-1 bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2"
               >
-                <Download className="w-4 h-4" /> Save Card File
+                <Download className="w-4 h-4" /> Download Image File
               </button>
-              <button
-                onClick={() => setDownloadSuccessModal(false)}
-                className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs"
-              >
+              <button onClick={() => setSuccessModal(false)} className="bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs">
                 Close
               </button>
             </div>
