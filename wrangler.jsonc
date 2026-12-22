@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "mywarmwishes",
+  "name": "warm-wishes",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "mywarmwishes-db",
-      "database_id": "YOUR_PRODUCTION_D1_DATABASE_ID",
+      "database_id": "49e02b32-02e6-454a-a295-a70b692d1b5a",
       "migrations_dir": "migrations"
     }
   ],
