@@ -9,6 +9,7 @@
     "start": "node server.ts",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "test": "node --test test/app.test.js",
     "cf:dev": "npm run build && npx wrangler@latest dev",
     "cf:deploy": "npm run build && npx wrangler@latest deploy",
     "cf:d1:create": "npx wrangler@latest d1 create mywarmwishes-db",
