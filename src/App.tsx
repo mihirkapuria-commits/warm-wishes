@@ -490,7 +490,7 @@ export default function App() {
                     Turn Your Celebration Moments Into <span className="text-rose-600">Unforgettable AI Greeting Cards</span>
                   </h1>
                   <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                    Express your love in English, Hindi, or Gujarati. Upload your photograph, preserve your identity, select from 4 professional designs, and download clean high-resolution images starting at just ₹5.
+                    Express your love in your language. Upload your photograph, preserve your identity, select from 4 professional designs, and download stunning high-resolution images for your loved ones.
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                     <button
@@ -515,7 +515,7 @@ export default function App() {
                     </div>
                     <div className="flex items-center gap-2">
                       <Check className="w-4 h-4 text-rose-600" />
-                      English, Hindi & Gujarati
+                      In Your Language
                     </div>
                     <div className="flex items-center gap-2">
                       <Check className="w-4 h-4 text-rose-600" />
@@ -544,7 +544,7 @@ export default function App() {
                       </p>
                     </div>
                     <div className="mt-4 flex items-center justify-between text-xs text-slate-600 pt-3 border-t border-slate-100">
-                      <span>Language: English / Hindi / Gujarati</span>
+                      <span>Language: Multi-Language</span>
                       <span className="font-semibold text-rose-600">Watermark Free</span>
                     </div>
                   </div>
@@ -580,6 +580,48 @@ export default function App() {
                   <h3 className="text-lg font-bold text-slate-900">Affordable Pricing</h3>
                   <p className="text-sm text-slate-600 leading-relaxed">Standard greetings cost just ₹5 per download. Unlimited free re-downs for all purchased designs.</p>
                 </div>
+              </div>
+            </section>
+
+            {/* Featured Gifting Occasions Catalog (Archies Inspired) */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+              <div className="flex flex-col sm:flex-row items-center justify-between mb-8">
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Explore Gifting Occasions</h2>
+                  <p className="text-sm text-slate-600 mt-1">Select an occasion to start creating your personalized greeting card.</p>
+                </div>
+                <button
+                  onClick={() => setActiveTab('occasions')}
+                  className="mt-4 sm:mt-0 text-rose-600 font-semibold text-sm hover:underline flex items-center gap-1"
+                >
+                  View All Occasions <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[
+                  { name: 'Birthday', desc: 'Heartfelt birthday wishes & photo cards', bg: 'from-rose-500 to-amber-500' },
+                  { name: 'Anniversary', desc: 'Celebrate years of love & togetherness', bg: 'from-rose-600 to-pink-600' },
+                  { name: 'Wedding', desc: 'Elegant wedding blessings & moments', bg: 'from-amber-500 to-rose-600' },
+                  { name: 'Diwali / Festivals', desc: 'Joyful festive celebrations & greetings', bg: 'from-purple-600 to-rose-600' }
+                ].map((occ, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => { setOccasion(occ.name); setActiveTab('create'); }}
+                    className="group bg-white rounded-2xl border border-slate-100 shadow-sm p-6 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-4"
+                  >
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-tr ${occ.bg} text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:scale-105 transition-transform`}>
+                      {occ.name[0]}
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-base font-bold text-slate-900 group-hover:text-rose-600 transition-colors">{occ.name}</h3>
+                      <p className="text-xs text-slate-500 leading-relaxed">{occ.desc}</p>
+                    </div>
+                    <div className="pt-2 text-xs font-bold text-rose-600 flex items-center gap-1">
+                      Create Now <ArrowRight className="w-3.5 h-3.5" />
+                    </div>
+                  </div>
+                ))}
               </div>
             </section>
 
@@ -998,7 +1040,7 @@ export default function App() {
           </div>
           <div>
             <h4 className="font-bold text-slate-700 uppercase mb-2">Languages</h4>
-            <p>English, हिंदी (Hindi), ગુજરાતી (Gujarati)</p>
+            <p>Multi-Language Support</p>
           </div>
           <div>
             <h4 className="font-bold text-slate-700 uppercase mb-2">Contact & Wallet</h4>
