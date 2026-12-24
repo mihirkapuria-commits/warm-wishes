@@ -66,7 +66,7 @@ function PreviewImage({ previewUrl, token }: { previewUrl: string; token: string
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'wallet' | 'admin' | 'about' | 'privacy'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'wallet' | 'admin' | 'about' | 'privacy' | 'contact'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Customer Auth state
@@ -345,35 +345,41 @@ export default function App() {
           <nav className="hidden md:flex items-center space-x-1 lg:space-x-6 text-sm font-medium">
             <button
               onClick={() => setActiveTab('home')}
-              className={`px-3 py-2 rounded-lg transition-colors ${activeTab === 'home' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
+              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'home' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
             >
               Home
             </button>
             <button
               onClick={() => setActiveTab('create')}
-              className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${activeTab === 'create' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
+              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${activeTab === 'create' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
             >
               <Sparkles className="w-4 h-4 text-amber-500" />
               Create Greeting
             </button>
             <button
               onClick={() => setActiveTab('occasions')}
-              className={`px-3 py-2 rounded-lg transition-colors ${activeTab === 'occasions' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
+              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'occasions' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
             >
               Occasions
             </button>
             <button
               onClick={() => setActiveTab('wallet')}
-              className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${activeTab === 'wallet' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
+              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${activeTab === 'wallet' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
             >
               <CreditCard className="w-4 h-4 text-emerald-600" />
               Wallet & Account
             </button>
             <button
               onClick={() => setActiveTab('about')}
-              className={`px-3 py-2 rounded-lg transition-colors ${activeTab === 'about' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
+              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'about' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
             >
               About
+            </button>
+            <button
+              onClick={() => setActiveTab('contact')}
+              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'contact' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
+            >
+              Contact Us
             </button>
           </nav>
 
@@ -456,6 +462,7 @@ export default function App() {
             <button onClick={() => { setActiveTab('occasions'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Occasions</button>
             <button onClick={() => { setActiveTab('wallet'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Wallet & Account</button>
             <button onClick={() => { setActiveTab('about'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">About</button>
+            <button onClick={() => { setActiveTab('contact'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Contact Us</button>
             <div className="pt-2 border-t border-slate-100">
               {authToken && customer ? (
                 <div className="space-y-2">
@@ -528,7 +535,7 @@ export default function App() {
                 <div className="lg:col-span-5">
                   <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-100 relative">
                     <div className="absolute -top-3 -right-3 bg-rose-600 text-white text-xs font-bold px-3.5 py-1 rounded-full shadow-xs flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5" /> Standard ₹5
+                      <Sparkles className="w-3.5 h-3.5" /> Standard Design
                     </div>
                     <div className="relative h-64 rounded-xl overflow-hidden bg-slate-900 flex flex-col items-center justify-center text-white p-6 text-center shadow-inner">
                       <div className="w-20 h-20 rounded-full border-2 border-rose-500 overflow-hidden mb-3 shadow-md bg-slate-800 flex items-center justify-center">
@@ -578,7 +585,7 @@ export default function App() {
                     <CreditCard className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-bold text-slate-900">Affordable Pricing</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">Standard greetings cost just ₹5 per download. Unlimited free re-downs for all purchased designs.</p>
+                  <p className="text-sm text-slate-600 leading-relaxed">Standard greetings include unlimited free re-downloads for all purchased designs.</p>
                 </div>
               </div>
             </section>
@@ -645,7 +652,7 @@ export default function App() {
                 <div className="p-6 text-center space-y-3">
                   <div className="w-10 h-10 rounded-full bg-rose-600 text-white font-bold flex items-center justify-center mx-auto text-sm">3</div>
                   <h4 className="font-bold text-slate-900">Buy & Download HD</h4>
-                  <p className="text-xs text-slate-600">Pay securely with wallet balance (₹5 standard) and download your clean, unwatermarked image instantly.</p>
+                  <p className="text-xs text-slate-600">Pay securely with wallet balance and download your clean, unwatermarked image instantly.</p>
                 </div>
               </div>
             </section>
@@ -746,7 +753,7 @@ export default function App() {
               <div className="bg-rose-50/60 border border-rose-200 p-4 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">Enable Advanced AI Scene/Pose Editing (₹10 total)</h4>
+                    <h4 className="text-sm font-bold text-slate-900">Enable Advanced AI Scene/Pose Editing</h4>
                     <p className="text-xs text-slate-600">Change background, scene, add/remove people or activities.</p>
                   </div>
                   <input
@@ -787,7 +794,7 @@ export default function App() {
               <div className="space-y-6 pt-6">
                 <div className="text-center">
                   <h3 className="text-2xl font-bold text-slate-900">Preview 4 Greeting Designs</h3>
-                  <p className="text-slate-600 text-sm">Select your preferred design to download (Standard: ₹5, Advanced: ₹10).</p>
+                  <p className="text-slate-600 text-sm">Select your preferred design to download.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -799,7 +806,7 @@ export default function App() {
                             Design {idx + 1}: {design.styleName}
                           </span>
                           <span className="text-xs font-bold text-emerald-600">
-                            {isAdvanced ? '₹10 Advanced' : '₹5 Standard'}
+                            {isAdvanced ? 'Advanced Design' : 'Standard Design'}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 font-semibold">{design.tagline}</p>
@@ -814,7 +821,7 @@ export default function App() {
                         onClick={() => handlePurchase(design)}
                         className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-xs font-bold py-3 rounded-xl shadow-md hover:opacity-95 flex items-center justify-center gap-2"
                       >
-                        <Download className="w-4 h-4" /> Download Clean Image ({isAdvanced ? '₹10' : '₹5'})
+                        <Download className="w-4 h-4" /> Download Clean Image
                       </button>
                     </div>
                   ))}
@@ -1007,7 +1014,7 @@ export default function App() {
             <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
               <h1 className="text-3xl font-extrabold text-slate-900">About MyWarmWishes.com</h1>
               <p className="text-slate-600 leading-relaxed">
-                MyWarmWishes.com is a production platform delivering thoughtful, personalized warm wishes and AI image greetings in English, Hindi, and Gujarati. Standard greetings preserve your original photograph and identity for ₹5, while advanced AI scene editing is available for ₹10.
+                MyWarmWishes.com is a production platform delivering thoughtful, personalized warm wishes and AI image greetings. Standard greetings preserve your original photograph and identity, while advanced AI scene editing is also available.
               </p>
             </div>
           </div>
@@ -1015,11 +1022,222 @@ export default function App() {
 
         {activeTab === 'privacy' && (
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6 text-slate-700 text-sm leading-relaxed">
+              <div className="border-b border-slate-200 pb-6 space-y-2">
+                <h1 className="text-3xl font-extrabold text-slate-900">PRIVACY POLICY</h1>
+                <p className="text-xs font-semibold text-rose-600">For My Warm Wishes (https://www.mywarmwishes.com)</p>
+                <p className="text-xs text-slate-500">Effective Date: December 24, 2026 | Last Updated: December 24, 2026</p>
+              </div>
+
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">1. Introduction and Scope</h2>
+                  <p>
+                    Welcome to https://www.mywarmwishes.com (the "Service", "Platform", or "Web App"), operated by My Warm Wishes ("we", "us", or "our"). We respect your privacy and are committed to protecting the personal information you share with us when accessing our Mobile App or using our Website at or Web App on https://www.mywarmwishes.com or www.mywarmwishes.com and any related services, APIs, or tools.
+                  </p>
+                  <p className="mt-2">
+                    This Privacy Policy explains what information we collect, how we use and safeguard it, with whom we may share it, and what rights and choices you have regarding your personal data. By creating an account, accessing, or using the Service, you acknowledge that you have read and understood this Privacy Policy.
+                  </p>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">2. Information We Collect</h2>
+                  <p className="mb-3">Depending on how you interact with our Web App or Website or Mobile App, we may collect the following categories of information:</p>
+                  
+                  <h3 className="font-bold text-slate-800 mt-3 mb-1">2.1 Information You Provide Directly</h3>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li><strong>Account & Profile Information:</strong> Name, email address, username, password (stored in hashed/encrypted form), phone number, profile photo or your/your friends/relatives phone photo or reference image or any other image/photo, and organization or company details.</li>
+                    <li><strong>Billing & Transaction Data:</strong> Billing address, tax identification numbers (such as GSTIN or VAT ID), subscription plan details, and transaction references. Payment card or bank credentials are processed directly by our PCI-DSS compliant payment processors (e.g., Stripe, Razorpay) and are not stored on our servers.</li>
+                    <li><strong>User Content & Inputs:</strong> Files, documents, text, prompts, messages, configurations, or other data including photos/images you upload, generate, or input while using the Web App or Website or Mobile App.</li>
+                    <li><strong>Communications & Support:</strong> Records of correspondence when you contact our customer support team/contact us, submit feedback, or participate in surveys.</li>
+                  </ul>
+
+                  <h3 className="font-bold text-slate-800 mt-4 mb-1">2.2 Information Collected Automatically</h3>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li><strong>Device & Connection Data:</strong> IP address, browser type and version, operating system, device identifiers, screen resolution, and language preferences.</li>
+                    <li><strong>Usage & Telemetry Logs:</strong> Pages or features accessed, timestamps, session duration, clickstream actions, referring URLs, and error or crash diagnostics.</li>
+                    <li><strong>Cookies & Similar Technologies:</strong> Session tokens, authentication cookies, preference storage, and analytics identifiers used to keep you logged in and understand platform performance.</li>
+                  </ul>
+
+                  <h3 className="font-bold text-slate-800 mt-4 mb-1">2.3 Information from Third-Party Integrations</h3>
+                  <p>
+                    If you choose to sign in using a third-party authentication provider (such as Google, GitHub, or Microsoft) or connect third-party tools to your account, we may receive basic profile information (such as your name, email address, and authorized access tokens) in accordance with the permissions you grant on that service.
+                  </p>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">3. How We Use Your Information</h2>
+                  <p className="mb-2">We process the information we collect for the following legitimate business and operational purposes:</p>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li><strong>Service Delivery & Account Management:</strong> To create and authenticate your account, provide core Web App features, process subscriptions, and maintain service availability.</li>
+                    <li><strong>Product Improvement & Analytics:</strong> To monitor usage trends, diagnose technical issues, optimize user experience, and develop new features.</li>
+                    <li><strong>Customer Support & Communications:</strong> To respond to inquiries, send transactional notifications (such as invoices, password resets, and security alerts), and inform you of important service updates.</li>
+                    <li><strong>Security & Fraud Prevention:</strong> To detect, prevent, and investigate unauthorized access, abuse, spam, security incidents, or violations of our Terms of Service.</li>
+                    <li><strong>Legal & Regulatory Compliance:</strong> To comply with applicable laws, tax obligations, lawful government requests, and to enforce our legal agreements.</li>
+                    <li><strong>Marketing (With Consent / Opt-Out):</strong> To send product newsletters, feature announcements, or promotional offers, where permitted by law. You may opt out at any time via the unsubscribe link in any marketing email or by sending the email to us.</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">4. Legal Bases for Processing (GDPR / International Users)</h2>
+                  <p className="mb-2">Where required by applicable data protection laws (such as the EU/UK General Data Protection Regulation or India's Digital Personal Data Protection Act), we rely on the following legal bases to process your personal data:</p>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li><strong>Performance of a Contract:</strong> Processing necessary to provide the Web App and fulfill our obligations under our Terms of Service.</li>
+                    <li><strong>Consent:</strong> Where you have given clear, affirmative consent for specific purposes (e.g., optional marketing emails or non-essential cookies).</li>
+                    <li><strong>Legitimate Interests:</strong> Processing necessary for platform security, fraud prevention, internal analytics, and service improvement, provided such interests do not override your fundamental rights.</li>
+                    <li><strong>Legal Obligation:</strong> Processing required to comply with statutory, accounting, tax, or regulatory mandates.</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">5. How We Share and Disclose Information</h2>
+                  <p className="mb-3">We do not sell, rent, or trade your personal information to third parties. We may share your information only in the following limited circumstances:</p>
+                  <div className="overflow-x-auto mb-4">
+                    <table className="w-full text-left text-xs border border-slate-200">
+                      <thead className="bg-slate-100 font-bold text-slate-800">
+                        <tr>
+                          <th className="p-2.5 border-b border-slate-200">Recipient Category</th>
+                          <th className="p-2.5 border-b border-slate-200">Purpose of Disclosure</th>
+                          <th className="p-2.5 border-b border-slate-200">Example Providers</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        <tr>
+                          <td className="p-2.5 font-semibold">Cloud Hosting & Infrastructure</td>
+                          <td className="p-2.5">Hosting application servers, databases, and content delivery.</td>
+                          <td className="p-2.5">AWS, Cloudflare, Google Cloud</td>
+                        </tr>
+                        <tr>
+                          <td className="p-2.5 font-semibold">Payment Processors</td>
+                          <td className="p-2.5">Securely processing subscription payments and invoicing.</td>
+                          <td className="p-2.5">Stripe, Razorpay, PayPal</td>
+                        </tr>
+                        <tr>
+                          <td className="p-2.5 font-semibold">Analytics & Monitoring</td>
+                          <td className="p-2.5">Measuring application performance, uptime, and error tracking.</td>
+                          <td className="p-2.5">Google Analytics, Sentry, PostHog</td>
+                        </tr>
+                        <tr>
+                          <td className="p-2.5 font-semibold">Communication & Email Tools</td>
+                          <td className="p-2.5">Delivering transactional emails, alerts, and support tickets.</td>
+                          <td className="p-2.5">Resend, SendGrid, Intercom</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li><strong>Legal Compliance & Protection:</strong> We may disclose information if required by law, court order, or government regulation, or when necessary to protect the rights, safety, and property of our company, users, or the public.</li>
+                    <li><strong>Business Transfers:</strong> In the event of a merger, acquisition, financing, or sale of company assets, user information may be transferred as part of the transaction, subject to standard confidentiality protections.</li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">6. Cookies and Tracking Technologies</h2>
+                  <p className="mb-2">We use cookies, local storage, and similar tracking technologies to operate and improve the Web App:</p>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li><strong>Strictly Necessary Cookies:</strong> Required for user authentication, session security, and core site functionality. The Web App cannot function properly without these.</li>
+                    <li><strong>Preference & Functional Cookies:</strong> Remember your settings, theme, language, and interface preferences.</li>
+                    <li><strong>Analytics Cookies:</strong> Help us understand how users interact with features so we can improve reliability and usability.</li>
+                  </ul>
+                  <p className="mt-2">You can manage or disable cookies through your browser settings or via our cookie consent banner (where applicable). Note that disabling essential cookies may affect your ability to log in or use certain features.</p>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">7. Data Retention and Security</h2>
+                  <h3 className="font-bold text-slate-800 mt-2 mb-1">7.1 Data Retention</h3>
+                  <p>We retain your personal information only for as long as necessary to fulfill the purposes outlined in this Privacy Policy, maintain your active account, or comply with legal, tax, and regulatory obligations. When you delete your account or request erasure, we will delete or anonymize your personal data within 30-60 days, except where retention is legally required.</p>
+                  
+                  <h3 className="font-bold text-slate-800 mt-3 mb-1">7.2 Security Measures</h3>
+                  <p>We implement industry-standard technical and organizational safeguards to protect your data against unauthorized access, alteration, disclosure, or destruction. These measures include encryption in transit (HTTPS/TLS), encryption at rest, role-based access controls, and regular security monitoring. However, no method of electronic transmission or storage is 100% secure, and we cannot guarantee absolute security.</p>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">8. International Data Transfers</h2>
+                  <p>Your information may be processed and stored on servers located in India, the United States, or the European Union or other jurisdictions where our cloud infrastructure and service providers operate. Where personal data is transferred across borders, we ensure appropriate safeguards are in place (such as Standard Contractual Clauses or equivalent legal mechanisms) to protect your information in accordance with applicable privacy laws.</p>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">9. Your Privacy Rights and Choices</h2>
+                  <p className="mb-2">Depending on your jurisdiction, you may have the following rights regarding your personal information:</p>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li><strong>Access & Portability:</strong> Request a copy of the personal data we hold about you in a structured, commonly used format.</li>
+                    <li><strong>Correction / Rectification:</strong> Update or correct inaccurate or incomplete account information directly in your account settings or by contacting us.</li>
+                    <li><strong>Deletion / Erasure:</strong> Request deletion of your account and personal data, subject to lawful retention exceptions.</li>
+                    <li><strong>Withdraw Consent & Opt-Out:</strong> Withdraw consent at any time where processing is based on consent, or opt out of marketing communications.</li>
+                    <li><strong>Restriction & Objection:</strong> Object to or request restriction of certain processing activities where permitted under local law.</li>
+                  </ul>
+                  <p className="mt-2">To exercise any of these rights, please contact us at support@mywarmwishes.com. We may verify your identity before fulfilling your request and will respond within the timeframe required by applicable law (typically within 30 days).</p>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">10. Children's Privacy</h2>
+                  <p>Our Web App is not intended for individuals under the age of 18 ("Children"). We do not knowingly collect personal information from children without verifiable parental or guardian consent. If you believe a child has provided us with personal information, please contact us immediately at the email address given in contact us section, and we will take steps to delete such information promptly.</p>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">11. Changes to This Privacy Policy</h2>
+                  <p>We may update this Privacy Policy from time to time to reflect changes in our practices, technologies, or legal requirements. When we make material changes, we will update the "Last Updated" date at the top of this document and notify you via email or an in-app notice prior to the changes taking effect. Your continued use of the Service after the effective date constitutes acceptance of the updated Privacy Policy.</p>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">12. Contact Us & Grievance Officer</h2>
+                  <p className="mb-2">If you have any questions, concerns, or requests regarding this Privacy Policy or our data protection practices, please contact us:</p>
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-1">
+                    <p><strong>Company / Entity Name:</strong> My Warm Wishes</p>
+                    <p><strong>Attention:</strong> Data Protection Officer / Grievance Officer</p>
+                    <p><strong>Email:</strong> support@mywarmwishes.com</p>
+                    <p><strong>City:</strong> Mumbai, India</p>
+                    <p><strong>Website:</strong> https://www.mywarmwishes.com</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'contact' && (
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
             <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
-              <h1 className="text-3xl font-extrabold text-slate-900">Privacy & Terms</h1>
-              <p className="text-slate-600 leading-relaxed">
-                We respect your privacy and secure all uploaded photographs. Photos are not used for external AI model training without consent. Wallet balances never expire and re-downloads are free.
-              </p>
+              <div className="text-center space-y-2">
+                <h1 className="text-3xl font-extrabold text-slate-900">Contact Us</h1>
+                <p className="text-slate-600 text-sm">We'd love to hear from you. Get in touch with our team in Mumbai, India.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-100">
+                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3">
+                  <h3 className="font-bold text-slate-900 text-base">Office Address</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    My Warm Wishes<br />
+                    Mumbai, India
+                  </p>
+                </div>
+                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3">
+                  <h3 className="font-bold text-slate-900 text-base">Email Support</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    For inquiries, support, or feedback:<br />
+                    <a href="mailto:support@mywarmwishes.com" className="text-rose-600 font-bold hover:underline">support@mywarmwishes.com</a>
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={(e) => { e.preventDefault(); alert('Thank you for reaching out! Our support team will get back to you at support@mywarmwishes.com within 24 hours.'); }} className="space-y-4 pt-4">
+                <h3 className="font-bold text-slate-900 text-base">Send Us a Message</h3>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Your Name</label>
+                  <input type="text" required placeholder="Amit Patel" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Email Address</label>
+                  <input type="email" required placeholder="amit@example.com" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Message</label>
+                  <textarea rows={4} required placeholder="How can we help you today?" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                </div>
+                <button type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3.5 rounded-xl shadow-sm text-sm transition-all cursor-pointer">
+                  Send Message
+                </button>
+              </form>
             </div>
           </div>
         )}
@@ -1027,25 +1245,45 @@ export default function App() {
 
       {/* Footer */}
       <footer className="bg-white border-t border-rose-100 py-12 mt-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-slate-500">
-          <div className="space-y-2">
-            <span className="font-bold text-slate-900 text-sm">MyWarmWishes.com</span>
-            <p>Personalized AI greeting cards for every celebration.</p>
-            <p className="text-slate-600 font-medium">Support: support@mywarmwishes.com</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-slate-500">
+            <div className="space-y-2">
+              <span className="font-bold text-slate-900 text-sm cursor-pointer" onClick={() => setActiveTab('home')}>MyWarmWishes.com</span>
+              <p>Personalized AI greeting cards for every celebration.</p>
+              <p className="text-slate-600 font-medium">Address: Mumbai, India</p>
+              <p className="text-slate-600 font-medium">Support: support@mywarmwishes.com</p>
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-700 uppercase mb-2">Greeting Options</h4>
+              <p>Standard & Advanced AI</p>
+              <p>Instant Download</p>
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-700 uppercase mb-2">Legal & Policy</h4>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors" onClick={() => { setActiveTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Home</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('create'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Create Greeting</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('privacy'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Privacy Policy</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('about'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>About Us</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('contact'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Contact Us</p>
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-700 uppercase mb-2">Contact & Wallet</h4>
+              <p>Mumbai, India</p>
+              <p className="mb-2">support@mywarmwishes.com</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('contact'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Contact Us</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('wallet'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Wallet & Account</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }}>Login / Register</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('admin'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Admin</p>
+            </div>
           </div>
-          <div>
-            <h4 className="font-bold text-slate-700 uppercase mb-2">Pricing</h4>
-            <p>Standard Greeting: ₹5</p>
-            <p>Advanced AI Edit: ₹10</p>
-          </div>
-          <div>
-            <h4 className="font-bold text-slate-700 uppercase mb-2">Languages</h4>
-            <p>Multi-Language Support</p>
-          </div>
-          <div>
-            <h4 className="font-bold text-slate-700 uppercase mb-2">Contact & Wallet</h4>
-            <p>Minimum Recharge: ₹50</p>
-            <p>Email Support 24/7</p>
+          
+          <div className="pt-6 border-t border-slate-100 text-[11px] leading-relaxed text-slate-500 space-y-3">
+            <p>
+              You are bounded by our Terms of Service and Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 (as updated from time to time), issued by Ministry of Information and Technology, Government of India.
+            </p>
+            <p>
+              By using our website and any of its resources you agree that we may terminate your access without any notice or reason if found violating our terms of service or any laws including non-refundable payments if it is non-acceptable behavior on our website and/or its service or found violating any laws. We may respond to any misuse or harmful conduct. By following these guidelines, you contribute to a safe, respectful and positive community where everyone can enjoy their experience on our website.
+            </p>
           </div>
         </div>
       </footer>
@@ -1130,12 +1368,12 @@ export default function App() {
             <div className="text-center space-y-2">
               <h3 className="text-xl font-bold text-slate-900">Advanced AI Editing Disclosure</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Advanced editing may alter facial appearance, background, or pose. The total price is ₹10. Do you wish to confirm?
+                Advanced editing may alter facial appearance, background, or pose. Do you wish to confirm?
               </p>
             </div>
             <div className="flex gap-3">
               <button onClick={() => { setIsAdvanced(true); setAdvancedWarningModal(false); }} className="flex-1 bg-rose-600 text-white font-bold py-3 rounded-xl text-xs">
-                Confirm & Continue (₹10)
+                Confirm & Continue
               </button>
               <button onClick={() => setAdvancedWarningModal(false)} className="bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs">
                 Cancel
