@@ -497,7 +497,7 @@ export default function App() {
                     Turn Your Celebration Moments Into <span className="text-rose-600">Unforgettable AI Greeting Cards</span>
                   </h1>
                   <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                    Express your love in your language. Upload your photograph, preserve your identity, select from 4 professional designs, and download stunning high-resolution images for your loved ones.
+                    Express your love in your language. Upload photograph, preserve identity, select from 4 professional designs, and download stunning high-resolution images for your loved ones.
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                     <button
