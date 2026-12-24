@@ -534,7 +534,7 @@ export default function App() {
                     MyWarmWishes.com Studio
                   </div>
                   <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-900 tracking-tight leading-tight">
-                    Turn Your Celebration Moments Into <span className="text-rose-600">Unforgettable AI Greeting Cards</span>
+                    Turn Your Celebration Moments Into <span className="text-rose-600">Unforgettable AI Greetings</span>
                   </h1>
                   <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
                     Express your love in your language. Upload photograph, preserve identity, select from 4 professional designs, and download stunning high-resolution images for your loved ones.
@@ -610,7 +610,7 @@ export default function App() {
                   <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                     <Sparkles className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900">AI-Powered Greeting Cards</h3>
+                  <h3 className="text-lg font-bold text-slate-900">AI-Powered Greetings</h3>
                   <p className="text-sm text-slate-600 leading-relaxed">Generate 4 distinct professional design options instantly tailored to your recipient and occasion.</p>
                 </div>
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 space-y-4">
@@ -635,7 +635,7 @@ export default function App() {
               <div className="flex flex-col sm:flex-row items-center justify-between mb-8">
                 <div>
                   <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Explore Gifting Occasions</h2>
-                  <p className="text-sm text-slate-600 mt-1">Select an occasion to start creating your personalized greeting card.</p>
+                  <p className="text-sm text-slate-600 mt-1">Select an occasion to start creating your personalized greeting.</p>
                 </div>
                 <button
                   onClick={() => setActiveTab('occasions')}
@@ -647,7 +647,7 @@ export default function App() {
 
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                  { name: 'Birthday', desc: 'Heartfelt birthday wishes & photo cards', bg: 'from-rose-500 to-amber-500' },
+                  { name: 'Birthday', desc: 'Heartfelt birthday wishes & photo greetings', bg: 'from-rose-500 to-amber-500' },
                   { name: 'Anniversary', desc: 'Celebrate years of love & togetherness', bg: 'from-rose-600 to-pink-600' },
                   { name: 'Wedding', desc: 'Elegant wedding blessings & moments', bg: 'from-amber-500 to-rose-600' },
                   { name: 'Diwali / Festivals', desc: 'Joyful festive celebrations & greetings', bg: 'from-purple-600 to-rose-600' }
@@ -1288,15 +1288,15 @@ export default function App() {
               <div className="text-center space-y-2">
                 <span className="text-xs font-bold bg-rose-50 text-rose-600 px-3 py-1 rounded-full uppercase tracking-wider">MyWarmWishes Journal</span>
                 <h1 className="text-3xl font-extrabold text-slate-950">Blog & Celebration Guides</h1>
-                <p className="text-slate-600 text-sm">Discover tips, cultural insights, and ideas for creating unforgettable greeting cards.</p>
+                <p className="text-slate-600 text-sm">Discover tips, cultural insights, and ideas for creating unforgettable greetings.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3 hover:shadow-md transition-shadow">
                   <span className="text-xs font-bold text-rose-600">December 24, 2026</span>
-                  <h3 className="text-lg font-bold text-slate-900">How Personalized AI Greeting Cards Preserve Family Memories & Identity</h3>
+                  <h3 className="text-lg font-bold text-slate-900">How Personalized AI Greetings Preserve Family Memories & Identity</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Explore how preserving your original photograph and face identity in celebration cards brings authenticity and heartfelt emotion to birthdays and anniversaries.
+                    Explore how preserving your original photograph and face identity in celebration greetings brings authenticity and heartfelt emotion to birthdays and anniversaries.
                   </p>
                 </div>
                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3 hover:shadow-md transition-shadow">
@@ -1333,7 +1333,7 @@ export default function App() {
                 <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3">
                   <h3 className="text-base font-bold text-slate-900">2. High-Res Image Downloader</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Download watermark-free 4K resolution greeting cards instantly after purchase with your wallet balance.
+                    Download watermark-free 4K resolution greetings instantly after purchase with your wallet balance.
                   </p>
                   <button onClick={() => setActiveTab('wallet')} className="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
                     Check Wallet & History
@@ -1351,7 +1351,7 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-slate-500">
             <div className="space-y-2">
               <span className="font-bold text-slate-900 text-sm cursor-pointer" onClick={() => setActiveTab('home')}>MyWarmWishes.com</span>
-              <p>Personalized AI greeting cards for every celebration.</p>
+              <p>Personalized AI greetings for every celebration.</p>
               <p className="text-slate-600 font-medium">Address: Mumbai, India</p>
               <p className="text-slate-600 font-medium">Support: support@mywarmwishes.com</p>
             </div>
