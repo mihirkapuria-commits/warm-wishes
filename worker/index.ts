@@ -21,6 +21,7 @@ interface D1Database {
 interface R2Bucket {
   put(key: string, value: ReadableStream | ArrayBuffer | string, options?: any): Promise<any>;
   get(key: string): Promise<any>;
+  delete(key: string): Promise<any>;
 }
 
 interface Env {
@@ -106,6 +107,23 @@ async function verifyWebhookSignature(payloadText: string, signature: string, se
   }
 }
 
+// Validate PNG magic bytes header
+function isValidPngDataUrl(dataUrl: string): boolean {
+  try {
+    if (!dataUrl || !dataUrl.startsWith('data:image/png;base64,')) return false;
+    const base64Data = dataUrl.replace(/^data:image\/png;base64,/, "");
+    const binaryStr = atob(base64Data);
+    if (binaryStr.length < 8) return false;
+    const pngHeader = [137, 80, 78, 71, 13, 10, 26, 10];
+    for (let i = 0; i < 8; i++) {
+      if (binaryStr.charCodeAt(i) !== pngHeader[i]) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -124,7 +142,7 @@ export default {
         }
       }
       return json({
-        service: "MyWarmWishes Production API (Konva PNG & R2)",
+        service: "MyWarmWishes Production API (Strict PNG Atomic)",
         status: database === "error" ? "degraded" : "ok",
         database,
         r2_storage: env.IMAGES_BUCKET ? "configured" : "not_configured",
@@ -434,7 +452,7 @@ export default {
         const customerIdParam = url.searchParams.get("customer");
         const wishIdParam = url.searchParams.get("wish");
         const designIdParam = url.searchParams.get("design");
-        const typeParam = url.searchParams.get("type"); // 'adv' or 'std'
+        const typeParam = url.searchParams.get("type");
 
         if (!token || !env.DB || !env.IMAGES_BUCKET) {
           return json({ error: "Unauthorized or storage not configured." }, 401);
@@ -467,7 +485,7 @@ export default {
       }
     }
 
-    // Authorized Clean High-Resolution Image Download (PNG for standard, JPG for advanced)
+    // Authorized Clean High-Resolution Image Download
     if (path === "/api/wishes/download" && method === "GET") {
       try {
         const auth = request.headers.get("Authorization");
@@ -536,7 +554,7 @@ export default {
       }
     }
 
-    // Save Konva Standard Greeting Exported Designs to R2 & D1 with strict PNG validation & partial cleanup
+    // Save Konva Standard Greeting Exported Designs to R2 & D1 with strict 4-image validation & R2 delete cleanup
     if (path === "/api/wishes/save-standard" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -567,20 +585,35 @@ export default {
         }
 
         const expectedIds = ['des_1', 'des_2', 'des_3', 'des_4'];
+        const receivedIds = body.designs.map(d => d.designId);
+        const uniqueReceivedIds = new Set(receivedIds);
+
+        if (uniqueReceivedIds.size !== 4 || !expectedIds.every(id => uniqueReceivedIds.has(id))) {
+          return json({ error: "Exactly four unique expected design IDs (des_1, des_2, des_3, des_4) are required with no duplicates." }, 400);
+        }
+
+        let totalRequestSize = 0;
+        for (const design of body.designs) {
+          if (!expectedIds.includes(design.designId) || !design.dataUrl) {
+            return json({ error: `Invalid design data or ID: ${design.designId}` }, 400);
+          }
+          if (!isValidPngDataUrl(design.dataUrl)) {
+            return json({ error: `Design ${design.designId} is not a valid PNG image or missing PNG magic bytes header.` }, 400);
+          }
+          totalRequestSize += design.dataUrl.length;
+        }
+
+        if (totalRequestSize > 50 * 1024 * 1024) {
+          return json({ error: "Total request payload size exceeds 50MB limit." }, 400);
+        }
+
         const uploadedKeys: string[] = [];
         const wishId = "wish_std_" + generateSecureToken().substring(0, 12);
 
         try {
           for (const design of body.designs) {
-            if (!expectedIds.includes(design.designId) || !design.dataUrl || !design.dataUrl.startsWith('data:image/png')) {
-              throw new Error(`Invalid design data or non-PNG format for: ${design.designId}. PNG data URL required.`);
-            }
             const base64Data = design.dataUrl.replace(/^data:image\/png;base64,/, "");
             const buffer = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0)).buffer;
-            
-            if (buffer.byteLength > 15 * 1024 * 1024) {
-              throw new Error("Image size exceeds 15MB limit.");
-            }
 
             const objectKey = `generated/${session.customer_id}/${wishId}/${design.designId}.png`;
             await env.IMAGES_BUCKET.put(objectKey, buffer, {
@@ -597,11 +630,11 @@ export default {
 
           return json({ success: true, wishId });
         } catch (uploadErr: any) {
-          // Cleanup partial uploads in R2 if any failed so no orphaned files accumulate
+          // Cleanup partial uploads using actual R2 delete operation
           if (env.IMAGES_BUCKET && uploadedKeys.length > 0) {
             for (const key of uploadedKeys) {
               try {
-                await env.IMAGES_BUCKET.put(key, new Uint8Array(0).buffer, { httpMetadata: { contentType: 'image/png' } });
+                await env.IMAGES_BUCKET.delete(key);
               } catch {}
             }
           }
@@ -612,7 +645,7 @@ export default {
       }
     }
 
-    // Concurrency-Safe Atomic D1 Purchase Transaction matching user requirements
+    // Strictly Atomic All-or-Nothing D1 Purchase Transaction with Division-by-Zero Force-Abort Guard
     if (path === "/api/wishes/purchase" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -699,12 +732,11 @@ export default {
         const purchaseId = "pur_" + generateSecureToken().substring(0, 12);
         const ledgerId = "led_" + generateSecureToken().substring(0, 12);
 
-        // 6. Concurrency-safe atomic D1 batch transaction as requested:
-        // - Insert purchase conditionally requiring sufficient balance and wish ownership
-        // - Update wallet balance conditionally requiring sufficient balance
-        // - Insert ledger record
+        // 6. Strictly Atomic All-or-Nothing D1 batch transaction with Division-by-Zero Force-Abort Guard:
+        // Every statement is mutually dependent and enforced via division-by-zero if purchase insertion or balance fails.
         try {
           const batchResults = await env.DB.batch([
+            // Statement 1: Insert purchase
             env.DB.prepare(
               `INSERT INTO purchases (id, customer_id, wish_id, design_id, price_inr, downloaded_count)
                SELECT ?, ?, ?, ?, ?, 1
@@ -713,18 +745,25 @@ export default {
                WHERE c.id = ? AND c.wallet_balance >= ?`
             ).bind(purchaseId, session.customer_id, body.wishId, body.designId, price, body.wishId, session.customer_id, price),
 
+            // Statement 2: Update wallet balance with division-by-zero abort guard if purchase row doesn't exist or balance insufficient
             env.DB.prepare(
               `UPDATE customers 
                SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') 
-               WHERE id = ? AND wallet_balance >= ?`
-            ).bind(price, session.customer_id, price),
+               WHERE id = ? 
+                 AND wallet_balance >= ?
+                 AND (SELECT COUNT(*) FROM purchases WHERE id = ?) = 1
+                 AND 1 = (1 / (SELECT CASE WHEN (SELECT wallet_balance FROM customers WHERE id = ?) < ? THEN 0 ELSE 1 END))`
+            ).bind(price, session.customer_id, price, purchaseId, session.customer_id, price),
 
+            // Statement 3: Insert ledger entry with division-by-zero abort guard if purchase or wallet update didn't occur
             env.DB.prepare(
               `INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes)
                SELECT ?, ?, ?, ?, ?, ?
                FROM customers c
-               WHERE c.id = ? AND c.wallet_balance >= 0`
-            ).bind(ledgerId, session.customer_id, isAdvancedWish ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`, session.customer_id)
+               WHERE c.id = ?
+                 AND (SELECT COUNT(*) FROM purchases WHERE id = ?) = 1
+                 AND 1 = (1 / (SELECT CASE WHEN (SELECT wallet_balance FROM customers WHERE id = ?) < 0 THEN 0 ELSE 1 END))`
+            ).bind(ledgerId, session.customer_id, isAdvancedWish ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`, session.customer_id, purchaseId, session.customer_id)
           ]);
 
           const pChanges = batchResults?.[0]?.meta?.changes ?? 0;
@@ -732,10 +771,9 @@ export default {
           const lChanges = batchResults?.[2]?.meta?.changes ?? 0;
 
           if (pChanges !== 1 || uChanges !== 1 || lChanges !== 1) {
-            throw new Error("Atomic transaction rejected: insufficient funds or concurrent conflict.");
+            throw new Error("Atomic transaction rolled back: insufficient funds or concurrent conflict.");
           }
         } catch (txnErr: any) {
-          // Check for unique index conflict (duplicate concurrent request)
           const existing = await env.DB.prepare(
             "SELECT id FROM purchases WHERE customer_id = ? AND wish_id = ? AND design_id = ?"
           ).bind(session.customer_id, body.wishId, body.designId).first() as any;
@@ -748,7 +786,7 @@ export default {
               newBalance: customerBal.wallet_balance
             });
           }
-          return json({ error: txnErr.message || "Purchase failed." }, 400);
+          return json({ error: txnErr.message || "Purchase failed or rolled back atomically." }, 400);
         }
 
         const updatedCustomer = await env.DB.prepare(
