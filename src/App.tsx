@@ -968,6 +968,8 @@ export default function App() {
                 initialOccasion={occasion}
                 initialLanguage={language}
                 initialMessage={customGreetingMessage}
+                customerBalance={customer?.balance}
+                onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
               />
             </div>
           </div>
@@ -1460,7 +1462,10 @@ export default function App() {
             </div>
 
             {/* Konva Greeting Designer Engine */}
-            <KonvaGreetingDesigner />
+            <KonvaGreetingDesigner
+              customerBalance={customer?.balance}
+              onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
+            />
           </div>
         )}
       </main>

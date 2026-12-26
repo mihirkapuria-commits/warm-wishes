@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text, Rect, Circle, Group, Line } from 'react-konva';
-import { Sparkles, Download, Layers, AlertTriangle, CreditCard, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Download, Layers, AlertTriangle, CreditCard, CheckCircle2, X } from 'lucide-react';
 import { removeBackground } from '@imgly/background-removal';
 
 interface KonvaGreetingDesignerProps {
@@ -9,6 +9,7 @@ interface KonvaGreetingDesignerProps {
   initialOccasion?: string;
   initialLanguage?: string;
   initialMessage?: string;
+  customerBalance?: number;
   onBalanceUpdate?: (newBalance: number) => void;
 }
 
@@ -18,6 +19,7 @@ export function KonvaGreetingDesigner({
   initialOccasion = 'Birthday',
   initialLanguage = 'English',
   initialMessage = 'May all your dreams come true, good health, happiness and success always.',
+  customerBalance,
   onBalanceUpdate
 }: KonvaGreetingDesignerProps) {
   const [recipient, setRecipient] = useState(initialRecipient);
@@ -42,6 +44,9 @@ export function KonvaGreetingDesigner({
   const [savedWishId, setSavedWishId] = useState<string | null>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
 
+  // Confirmation Modal State
+  const [confirmingDesign, setConfirmingDesign] = useState<{ id: string; stageRef: any; name: string } | null>(null);
+
   // Loaded images for Konva
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
   const [cutoutImg, setCutoutImg] = useState<HTMLImageElement | null>(null);
@@ -54,14 +59,12 @@ export function KonvaGreetingDesigner({
 
   const lastProcessedPhotoRef = useRef<string>('');
 
-  // Destination background images
   const destinationUrls = {
     london: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=1000&auto=format&fit=crop&q=80',
     niagara: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?w=1000&auto=format&fit=crop&q=80',
     statue: 'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=1000&auto=format&fit=crop&q=80'
   };
 
-  // Fetch standard pricing on mount
   useEffect(() => {
     fetch('/api/pricing')
       .then(res => res.json())
@@ -71,11 +74,10 @@ export function KonvaGreetingDesigner({
         }
       })
       .catch(() => {
-        setStandardPrice(5.0); // Default ₹5
+        setStandardPrice(5.0);
       });
   }, []);
 
-  // Sync props if parent changes them
   useEffect(() => {
     if (initialPhotoUrl && initialPhotoUrl !== photoSrc) {
       setPhotoSrc(initialPhotoUrl);
@@ -86,7 +88,6 @@ export function KonvaGreetingDesigner({
     if (initialMessage) setCustomMessage(initialMessage);
   }, [initialPhotoUrl, initialRecipient, initialOccasion, initialLanguage, initialMessage]);
 
-  // Genuine browser-side AI background removal via @imgly/background-removal (runs once per unique photo)
   const runAIBgRemoval = async (imgSrc: string) => {
     if (lastProcessedPhotoRef.current === imgSrc) return;
     lastProcessedPhotoRef.current = imgSrc;
@@ -101,7 +102,7 @@ export function KonvaGreetingDesigner({
       setCutoutSrc(url);
     } catch (err: any) {
       console.warn('AI background removal error:', err);
-      setCutoutError('Background removal extraction failed. Original photograph preserved; please use Option A (Full Photo).');
+      setCutoutError('Background removal extraction failed. Original photograph preserved.');
       setCutoutSrc('');
       if (photoOption === 'destination' || photoOption === 'cutout') {
         setPhotoOption('full');
@@ -117,7 +118,6 @@ export function KonvaGreetingDesigner({
     }
   }, [photoSrc]);
 
-  // Load image objects with crossOrigin anonymous
   useEffect(() => {
     if (photoSrc) {
       const img = new window.Image();
@@ -146,7 +146,6 @@ export function KonvaGreetingDesigner({
     img.onload = () => setDestImg(img);
   }, [destinationBg]);
 
-  // Save all 4 designs to R2 & D1 via authenticated Worker endpoint
   const saveDesignsToCloud = async (): Promise<string | null> => {
     if (savedWishId) return savedWishId;
     const token = localStorage.getItem('mww_token');
@@ -159,10 +158,10 @@ export function KonvaGreetingDesigner({
     setPurchaseError(null);
     try {
       const designsPayload = [
-        { designId: 'des_1', dataUrl: stageRef1.current?.toDataURL({ pixelRatio: 2 }) },
-        { designId: 'des_2', dataUrl: stageRef2.current?.toDataURL({ pixelRatio: 2 }) },
-        { designId: 'des_3', dataUrl: stageRef3.current?.toDataURL({ pixelRatio: 2 }) },
-        { designId: 'des_4', dataUrl: stageRef4.current?.toDataURL({ pixelRatio: 2 }) }
+        { designId: 'des_1', dataUrl: stageRef1.current?.toDataURL({ pixelRatio: 2, mimeType: 'image/png' }) },
+        { designId: 'des_2', dataUrl: stageRef2.current?.toDataURL({ pixelRatio: 2, mimeType: 'image/png' }) },
+        { designId: 'des_3', dataUrl: stageRef3.current?.toDataURL({ pixelRatio: 2, mimeType: 'image/png' }) },
+        { designId: 'des_4', dataUrl: stageRef4.current?.toDataURL({ pixelRatio: 2, mimeType: 'image/png' }) }
       ];
 
       const res = await fetch('/api/wishes/save-standard', {
@@ -185,10 +184,10 @@ export function KonvaGreetingDesigner({
         setSavedWishId(data.wishId);
         return data.wishId;
       } else {
-        setPurchaseError(data.error || 'Failed to save greeting designs to server storage.');
+        setPurchaseError(data.error || 'Failed to save greeting designs.');
         return null;
       }
-    } catch (err: any) {
+    } catch {
       setPurchaseError('Network error saving greeting designs.');
       return null;
     } finally {
@@ -196,13 +195,22 @@ export function KonvaGreetingDesigner({
     }
   };
 
-  // Handle Purchase of a selected design
-  const handlePurchaseDesign = async (designId: string, stageRef: any, designName: string) => {
+  const handlePurchaseClick = (designId: string, stageRef: any, designName: string) => {
     const token = localStorage.getItem('mww_token');
     if (!token) {
       alert('Please log in to purchase greetings.');
       return;
     }
+    setConfirmingDesign({ id: designId, stageRef, name: designName });
+  };
+
+  const executePurchase = async () => {
+    if (!confirmingDesign) return;
+    const { id: designId, name: designName } = confirmingDesign;
+    setConfirmingDesign(null);
+
+    const token = localStorage.getItem('mww_token');
+    if (!token) return;
 
     const wishId = await saveDesignsToCloud();
     if (!wishId) return;
@@ -228,17 +236,15 @@ export function KonvaGreetingDesigner({
         if (onBalanceUpdate && data.newBalance !== undefined) {
           onBalanceUpdate(data.newBalance);
         }
-        // Automatically trigger clean high-resolution download upon purchase
         handleDownload(data.purchaseId, designName);
       } else {
         setPurchaseError(data.error || 'Purchase failed.');
       }
-    } catch (err: any) {
+    } catch {
       setPurchaseError('Purchase network error.');
     }
   };
 
-  // Handle Clean High-Resolution Download (Free re-download for purchased items)
   const handleDownload = async (purchaseId: string, designName: string) => {
     const token = localStorage.getItem('mww_token');
     if (!token) return;
@@ -256,7 +262,7 @@ export function KonvaGreetingDesigner({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `MyWarmWishes-Clean-${recipient}-${designName}.jpg`;
+      a.download = `MyWarmWishes-Clean-${recipient}-${designName}.png`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -264,7 +270,6 @@ export function KonvaGreetingDesigner({
     }
   };
 
-  // Localized title & wishes (English, Hindi, Gujarati)
   const getGreetingText = () => {
     if (language === 'Hindi') {
       if (occasion === 'Birthday') return `शुभ जन्मदिन ${recipient}!`;
@@ -323,7 +328,7 @@ export function KonvaGreetingDesigner({
             <Group>
               <Rect width={400} height={480} fill="#111827" />
               <Text
-                text={processingCutout ? "Processing AI Cutout for Destination..." : "Destination mode requires successful transparent person cutout."}
+                text={processingCutout ? "Processing AI Cutout..." : "Destination mode requires successful transparent person cutout."}
                 x={40}
                 y={200}
                 width={320}
@@ -432,7 +437,6 @@ export function KonvaGreetingDesigner({
           </div>
         </div>
 
-        {/* Photograph Composition Options */}
         <div className="space-y-2">
           <label className="block text-xs font-bold text-slate-700 uppercase">Photograph Composition Mode</label>
           <div className="grid grid-cols-3 gap-2">
@@ -490,7 +494,7 @@ export function KonvaGreetingDesigner({
           )}
 
           {processingCutout && (
-            <p className="text-xs text-amber-600 font-semibold animate-pulse pt-1">Running browser-side AI background removal (Destination option disabled until complete)...</p>
+            <p className="text-xs text-amber-600 font-semibold animate-pulse pt-1">Running browser-side AI background removal...</p>
           )}
           {cutoutError && (
             <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
@@ -507,7 +511,7 @@ export function KonvaGreetingDesigner({
         </div>
       </div>
 
-      {/* 4 Finished Design Previews Grid with Purchase & Download Buttons */}
+      {/* 4 Finished Design Previews Grid */}
       <div className="bg-slate-900 p-6 rounded-3xl shadow-xl space-y-6">
         <div className="flex items-center justify-between text-white text-xs font-medium px-2">
           <span className="flex items-center gap-1.5 text-amber-300 font-bold">
@@ -558,10 +562,10 @@ export function KonvaGreetingDesigner({
                   ) : (
                     <button
                       disabled={savingWish}
-                      onClick={() => handlePurchaseDesign(d.id, d.ref, d.name)}
+                      onClick={() => handlePurchaseClick(d.id, d.ref, d.name)}
                       className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md hover:opacity-95 cursor-pointer"
                     >
-                      <CreditCard className="w-3.5 h-3.5" /> {savingWish ? 'Saving & Processing...' : `Purchase & Download (₹${standardPrice})`}
+                      <CreditCard className="w-3.5 h-3.5" /> {savingWish ? 'Saving...' : `Purchase & Download (₹${standardPrice})`}
                     </button>
                   )}
                 </div>
@@ -570,6 +574,64 @@ export function KonvaGreetingDesigner({
           })}
         </div>
       </div>
+
+      {/* Purchase Confirmation Modal */}
+      {confirmingDesign && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6">
+            <button onClick={() => setConfirmingDesign(null)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600 cursor-pointer">
+              <X className="w-5 h-5" />
+            </button>
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                <CreditCard className="w-6 h-6" />
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900">Confirm Greeting Purchase</h3>
+              <p className="text-xs text-slate-500">Review purchase details before confirming wallet charge.</p>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-500 font-medium">Selected Design:</span>
+                <span className="font-bold text-slate-900">{confirmingDesign.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500 font-medium">Download Price:</span>
+                <span className="font-bold text-rose-600">₹{standardPrice}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500 font-medium">Current Wallet Balance:</span>
+                <span className="font-bold text-slate-900">₹{customerBalance !== undefined ? customerBalance.toFixed(2) : '0.00'}</span>
+              </div>
+              <div className="border-t border-slate-200 pt-2 flex justify-between">
+                <span className="text-slate-700 font-bold">Balance Remaining After:</span>
+                <span className="font-extrabold text-emerald-600">
+                  ₹{customerBalance !== undefined ? (customerBalance - standardPrice).toFixed(2) : '0.00'}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+              Only the selected design will be charged. Re-downloading this design later is completely free.
+            </p>
+
+            <div className="flex gap-3">
+              <button
+                onClick={executePurchase}
+                className="flex-1 bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3 rounded-xl text-xs shadow-md hover:opacity-95 cursor-pointer"
+              >
+                Confirm Purchase (₹{standardPrice})
+              </button>
+              <button
+                onClick={() => setConfirmingDesign(null)}
+                className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-5 rounded-xl text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

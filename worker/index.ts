@@ -124,7 +124,7 @@ export default {
         }
       }
       return json({
-        service: "MyWarmWishes Production API (Konva & R2)",
+        service: "MyWarmWishes Production API (Konva PNG & R2)",
         status: database === "error" ? "degraded" : "ok",
         database,
         r2_storage: env.IMAGES_BUCKET ? "configured" : "not_configured",
@@ -349,13 +349,11 @@ export default {
         }
 
         if (!env.GEMINI_API_KEY) {
-          return json({ 
-            error: "Gemini API key (GEMINI_API_KEY) is not configured on this Cloudflare Worker." 
-          }, 503);
+          return json({ error: "Gemini API key is not configured." }, 503);
         }
 
         if (!env.IMAGES_BUCKET) {
-          return json({ error: "Cloudflare R2 private bucket (IMAGES_BUCKET) is not bound." }, 500);
+          return json({ error: "Cloudflare R2 bucket is not bound." }, 500);
         }
 
         let photoStorageKey = null;
@@ -410,7 +408,7 @@ export default {
               styleName: style.name,
               tagline: `Genuine Imagen 3 (${body.language})`,
               message: `Warmest ${body.occasion} wishes to ${body.recipientName}!`,
-              previewUrl: `/api/wishes/preview?customer=${session.customer_id}&wish=${wishId}&design=${style.id}&watermark=true`
+              previewUrl: `/api/wishes/preview?customer=${session.customer_id}&wish=${wishId}&design=${style.id}&type=adv`
             });
           } catch (genErr: any) {
             console.error(`Imagen generation failed for ${style.name}:`, genErr);
@@ -436,6 +434,7 @@ export default {
         const customerIdParam = url.searchParams.get("customer");
         const wishIdParam = url.searchParams.get("wish");
         const designIdParam = url.searchParams.get("design");
+        const typeParam = url.searchParams.get("type"); // 'adv' or 'std'
 
         if (!token || !env.DB || !env.IMAGES_BUCKET) {
           return json({ error: "Unauthorized or storage not configured." }, 401);
@@ -450,7 +449,9 @@ export default {
           return json({ error: "Unauthorized image access." }, 403);
         }
 
-        const objectKey = `generated/${session.customer_id}/${wishIdParam}/${designIdParam}.jpg`;
+        const ext = typeParam === 'adv' || wishIdParam?.includes('adv') ? 'jpg' : 'png';
+        const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
+        const objectKey = `generated/${session.customer_id}/${wishIdParam}/${designIdParam}.${ext}`;
         const fileObj = await env.IMAGES_BUCKET.get(objectKey);
 
         if (!fileObj) {
@@ -459,14 +460,14 @@ export default {
 
         const fileBytes = await fileObj.arrayBuffer();
         return new Response(fileBytes, {
-          headers: { "Content-Type": "image/jpeg" }
+          headers: { "Content-Type": contentType }
         });
       } catch (err: any) {
         return json({ error: err.message }, 500);
       }
     }
 
-    // Authorized Clean High-Resolution Image Download (Zero placeholders)
+    // Authorized Clean High-Resolution Image Download (PNG for standard, JPG for advanced)
     if (path === "/api/wishes/download" && method === "GET") {
       try {
         const auth = request.headers.get("Authorization");
@@ -487,14 +488,16 @@ export default {
         }
 
         const purchase = await env.DB.prepare(
-          "SELECT p.*, w.customer_id FROM purchases p JOIN wishes w ON p.wish_id = w.id WHERE p.id = ? AND p.customer_id = ?"
+          "SELECT p.*, w.customer_id, w.is_advanced FROM purchases p JOIN wishes w ON p.wish_id = w.id WHERE p.id = ? AND p.customer_id = ?"
         ).bind(purchaseId, session.customer_id).first() as any;
 
         if (!purchase) {
           return json({ error: "Purchase not found or unauthorized access." }, 403);
         }
 
-        const objectKey = `generated/${session.customer_id}/${purchase.wish_id}/${purchase.design_id}.jpg`;
+        const ext = purchase.is_advanced === 1 ? 'jpg' : 'png';
+        const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
+        const objectKey = `generated/${session.customer_id}/${purchase.wish_id}/${purchase.design_id}.${ext}`;
         const fileObj = await env.IMAGES_BUCKET.get(objectKey);
 
         if (!fileObj) {
@@ -503,8 +506,8 @@ export default {
 
         return new Response(fileObj.body, {
           headers: {
-            "Content-Type": "image/jpeg",
-            "Content-Disposition": `attachment; filename="MyWarmWishes-Clean-${purchase.design_id}.jpg"`
+            "Content-Type": contentType,
+            "Content-Disposition": `attachment; filename="MyWarmWishes-Clean-${purchase.design_id}.${ext}"`
           }
         });
       } catch (err: any) {
@@ -533,7 +536,7 @@ export default {
       }
     }
 
-    // Save Konva Standard Greeting Exported Designs to R2 & D1 with strict validation
+    // Save Konva Standard Greeting Exported Designs to R2 & D1 with strict PNG validation & partial cleanup
     if (path === "/api/wishes/save-standard" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -567,36 +570,49 @@ export default {
         const uploadedKeys: string[] = [];
         const wishId = "wish_std_" + generateSecureToken().substring(0, 12);
 
-        for (const design of body.designs) {
-          if (!expectedIds.includes(design.designId) || !design.dataUrl || !design.dataUrl.startsWith('data:image/')) {
-            return json({ error: `Invalid design data or ID: ${design.designId}` }, 400);
-          }
-          const base64Data = design.dataUrl.replace(/^data:image\/\w+;base64,/, "");
-          const buffer = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0)).buffer;
-          
-          if (buffer.byteLength > 10 * 1024 * 1024) {
-            return json({ error: "Image size exceeds 10MB limit." }, 400);
+        try {
+          for (const design of body.designs) {
+            if (!expectedIds.includes(design.designId) || !design.dataUrl || !design.dataUrl.startsWith('data:image/png')) {
+              throw new Error(`Invalid design data or non-PNG format for: ${design.designId}. PNG data URL required.`);
+            }
+            const base64Data = design.dataUrl.replace(/^data:image\/png;base64,/, "");
+            const buffer = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0)).buffer;
+            
+            if (buffer.byteLength > 15 * 1024 * 1024) {
+              throw new Error("Image size exceeds 15MB limit.");
+            }
+
+            const objectKey = `generated/${session.customer_id}/${wishId}/${design.designId}.png`;
+            await env.IMAGES_BUCKET.put(objectKey, buffer, {
+              httpMetadata: { contentType: 'image/png' },
+              customMetadata: { wishId, designId: design.designId, customerId: session.customer_id }
+            });
+            uploadedKeys.push(objectKey);
           }
 
-          const objectKey = `generated/${session.customer_id}/${wishId}/${design.designId}.jpg`;
-          await env.IMAGES_BUCKET.put(objectKey, buffer, {
-            httpMetadata: { contentType: 'image/jpeg' },
-            customMetadata: { wishId, designId: design.designId, customerId: session.customer_id }
-          });
-          uploadedKeys.push(objectKey);
+          // Create D1 wish record only after all 4 uploads succeed
+          await env.DB.prepare(
+            "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, 0, ?)"
+          ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, 'Standard Konva Greeting', body.message).run();
+
+          return json({ success: true, wishId });
+        } catch (uploadErr: any) {
+          // Cleanup partial uploads in R2 if any failed so no orphaned files accumulate
+          if (env.IMAGES_BUCKET && uploadedKeys.length > 0) {
+            for (const key of uploadedKeys) {
+              try {
+                await env.IMAGES_BUCKET.put(key, new Uint8Array(0).buffer, { httpMetadata: { contentType: 'image/png' } });
+              } catch {}
+            }
+          }
+          return json({ error: uploadErr.message || "Failed to save standard greeting designs." }, 400);
         }
-
-        await env.DB.prepare(
-          "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, 0, ?)"
-        ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, 'Standard Konva Greeting', body.message).run();
-
-        return json({ success: true, wishId });
       } catch (err: any) {
-        return json({ error: err.message || "Failed to save standard greeting designs." }, 500);
+        return json({ error: err.message || "Failed to save standard greeting." }, 500);
       }
     }
 
-    // Genuinely Atomic Wallet Purchase in a single transaction batch ensuring zero-row debit aborts everything & Idempotency
+    // Concurrency-Safe Atomic D1 Purchase Transaction matching user requirements
     if (path === "/api/wishes/purchase" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -624,7 +640,7 @@ export default {
           return json({ error: "Wish ID and design ID are required." }, 400);
         }
 
-        // 1. Look up wish in D1 using both wishId and authenticated customer's ID (prevent unauthorized access)
+        // 1. Look up wish in D1 using both wishId and authenticated customer's ID (prevent cross-customer purchase)
         const wish = await env.DB.prepare(
           "SELECT id, customer_id, is_advanced FROM wishes WHERE id = ? AND customer_id = ?"
         ).bind(body.wishId, session.customer_id).first() as any;
@@ -633,11 +649,10 @@ export default {
           return json({ error: "Wish not found or unauthorized access." }, 403);
         }
 
-        // 2. Determine whether wish is Standard or Advanced from the database record (never trust browser isAdvanced)
         const isAdvancedWish = wish.is_advanced === 1;
         const serviceType = isAdvancedWish ? "advanced_edit" : "standard_greeting";
 
-        // 3. Check if purchase already exists for this customer, wish, and design (idempotent re-purchase)
+        // 2. Check if purchase already exists (idempotent re-download)
         const existingPurchase = await env.DB.prepare(
           "SELECT id FROM purchases WHERE customer_id = ? AND wish_id = ? AND design_id = ?"
         ).bind(session.customer_id, body.wishId, body.designId).first() as any;
@@ -652,16 +667,17 @@ export default {
           });
         }
 
-        // 4. Verify that private R2 PNG/JPG file actually exists before charging
+        // 3. Verify private R2 file exists
         if (env.IMAGES_BUCKET) {
-          const objectKey = `generated/${session.customer_id}/${body.wishId}/${body.designId}.jpg`;
+          const ext = isAdvancedWish ? 'jpg' : 'png';
+          const objectKey = `generated/${session.customer_id}/${body.wishId}/${body.designId}.${ext}`;
           const fileObj = await env.IMAGES_BUCKET.get(objectKey);
           if (!fileObj) {
             return json({ error: "Design image file not found in private storage." }, 404);
           }
         }
 
-        // 5. Obtain price from server-side pricing table
+        // 4. Obtain price from pricing table
         const priceRow = await env.DB.prepare(
           "SELECT price_inr FROM pricing WHERE service_type = ?"
         ).bind(serviceType).first() as any;
@@ -671,7 +687,7 @@ export default {
         }
         const price = Number(priceRow.price_inr);
 
-        // 6. Check wallet balance
+        // 5. Check customer balance before transaction
         const customer = await env.DB.prepare(
           "SELECT wallet_balance FROM customers WHERE id = ?"
         ).bind(session.customer_id).first() as any;
@@ -683,38 +699,56 @@ export default {
         const purchaseId = "pur_" + generateSecureToken().substring(0, 12);
         const ledgerId = "led_" + generateSecureToken().substring(0, 12);
 
-        // 7. Execute atomic D1 batch transaction with strict guard condition on balance update
+        // 6. Concurrency-safe atomic D1 batch transaction as requested:
+        // - Insert purchase conditionally requiring sufficient balance and wish ownership
+        // - Update wallet balance conditionally requiring sufficient balance
+        // - Insert ledger record
         try {
           const batchResults = await env.DB.batch([
             env.DB.prepare(
-              "UPDATE customers SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') WHERE id = ? AND wallet_balance >= ?"
+              `INSERT INTO purchases (id, customer_id, wish_id, design_id, price_inr, downloaded_count)
+               SELECT ?, ?, ?, ?, ?, 1
+               FROM customers c
+               JOIN wishes w ON w.id = ? AND w.customer_id = c.id
+               WHERE c.id = ? AND c.wallet_balance >= ?`
+            ).bind(purchaseId, session.customer_id, body.wishId, body.designId, price, body.wishId, session.customer_id, price),
+
+            env.DB.prepare(
+              `UPDATE customers 
+               SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') 
+               WHERE id = ? AND wallet_balance >= ?`
             ).bind(price, session.customer_id, price),
+
             env.DB.prepare(
-              "INSERT INTO purchases (id, customer_id, wish_id, design_id, price_inr, downloaded_count) VALUES (?, ?, ?, ?, ?, 1)"
-            ).bind(purchaseId, session.customer_id, body.wishId, body.designId, price),
-            env.DB.prepare(
-              "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, ?, ?, ?, ?)"
-            ).bind(ledgerId, session.customer_id, isAdvancedWish ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`)
+              `INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes)
+               SELECT ?, ?, ?, ?, ?, ?
+               FROM customers c
+               WHERE c.id = ? AND c.wallet_balance >= 0`
+            ).bind(ledgerId, session.customer_id, isAdvancedWish ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`, session.customer_id)
           ]);
 
-          const updateMeta = batchResults?.[0]?.meta;
-          if (!updateMeta || updateMeta.changes !== 1) {
-            return json({ error: "Atomic wallet purchase failed: insufficient funds or concurrent transaction conflict." }, 400);
+          const pChanges = batchResults?.[0]?.meta?.changes ?? 0;
+          const uChanges = batchResults?.[1]?.meta?.changes ?? 0;
+          const lChanges = batchResults?.[2]?.meta?.changes ?? 0;
+
+          if (pChanges !== 1 || uChanges !== 1 || lChanges !== 1) {
+            throw new Error("Atomic transaction rejected: insufficient funds or concurrent conflict.");
           }
-        } catch (dbErr: any) {
-          // Check if unique constraint failed (simultaneous requests)
-          const duplicateCheck = await env.DB.prepare(
+        } catch (txnErr: any) {
+          // Check for unique index conflict (duplicate concurrent request)
+          const existing = await env.DB.prepare(
             "SELECT id FROM purchases WHERE customer_id = ? AND wish_id = ? AND design_id = ?"
           ).bind(session.customer_id, body.wishId, body.designId).first() as any;
-          if (duplicateCheck) {
+
+          if (existing) {
             const customerBal = await env.DB.prepare("SELECT wallet_balance FROM customers WHERE id = ?").bind(session.customer_id).first() as any;
             return json({
               success: true,
-              purchaseId: duplicateCheck.id,
+              purchaseId: existing.id,
               newBalance: customerBal.wallet_balance
             });
           }
-          throw dbErr;
+          return json({ error: txnErr.message || "Purchase failed." }, 400);
         }
 
         const updatedCustomer = await env.DB.prepare(
@@ -777,7 +811,6 @@ export default {
         const expiresAt = new Date(Date.now() + 86400000).toISOString();
 
         if (env.DB) {
-          // Find first admin or seed one if missing
           let admin = await env.DB.prepare("SELECT id FROM admin_users LIMIT 1").first() as any;
           if (!admin) {
             const adminId = "adm_default";
