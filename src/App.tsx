@@ -96,6 +96,7 @@ export default function App() {
   const [isAdvanced, setIsAdvanced] = useState(false);
   const [advancedPrompt, setAdvancedPrompt] = useState('');
   const [advancedWarningModal, setAdvancedWarningModal] = useState(false);
+  const [customGreetingMessage, setCustomGreetingMessage] = useState('May all your dreams come true, good health, happiness and success always.');
 
   // Generation & Designs
   const [generating, setGenerating] = useState(false);
@@ -754,6 +755,18 @@ export default function App() {
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
                   />
                 </div>
+
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">Customer Greeting Message *</label>
+                  <textarea
+                    rows={2}
+                    required
+                    placeholder="Enter greeting message to display across all 4 design previews"
+                    value={customGreetingMessage}
+                    onChange={(e) => setCustomGreetingMessage(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
+                  />
+                </div>
               </div>
 
               {/* Photo Upload & Preservation */}
@@ -876,7 +889,7 @@ export default function App() {
                 initialRecipient={recipientName || 'Loved One'}
                 initialOccasion={occasion}
                 initialLanguage={language}
-                initialMessage={advancedPrompt || 'May all your dreams come true, good health, happiness and success always.'}
+                initialMessage={customGreetingMessage}
               />
             </div>
           </div>

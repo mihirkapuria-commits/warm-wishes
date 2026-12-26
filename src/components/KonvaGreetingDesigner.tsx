@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text, Rect, Circle, Group, Line } from 'react-konva';
-import { Sparkles, Download, Layers, Check, AlertTriangle, User } from 'lucide-react';
+import { Sparkles, Download, Layers, AlertTriangle } from 'lucide-react';
 import { removeBackground } from '@imgly/background-removal';
 
 interface KonvaGreetingDesignerProps {
@@ -26,7 +26,6 @@ export function KonvaGreetingDesigner({
   const [presentationStyle, setPresentationStyle] = useState<'card' | 'photoOnly'>('card');
   const [customMessage, setCustomMessage] = useState(initialMessage);
   
-  // Use customer uploaded photograph when available; do not use stock sample when customer photo is supplied
   const [photoSrc, setPhotoSrc] = useState<string>(
     initialPhotoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80'
   );
@@ -44,6 +43,8 @@ export function KonvaGreetingDesigner({
   const stageRef3 = useRef<any>(null);
   const stageRef4 = useRef<any>(null);
 
+  const lastProcessedPhotoRef = useRef<string>('');
+
   // Destination background images
   const destinationUrls = {
     london: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=1000&auto=format&fit=crop&q=80',
@@ -53,32 +54,24 @@ export function KonvaGreetingDesigner({
 
   // Sync props if parent changes them
   useEffect(() => {
-    if (initialPhotoUrl) setPhotoSrc(initialPhotoUrl);
+    if (initialPhotoUrl && initialPhotoUrl !== photoSrc) {
+      setPhotoSrc(initialPhotoUrl);
+    }
     if (initialRecipient) setRecipient(initialRecipient);
     if (initialOccasion) setOccasion(initialOccasion);
     if (initialLanguage) setLanguage(initialLanguage);
     if (initialMessage) setCustomMessage(initialMessage);
   }, [initialPhotoUrl, initialRecipient, initialOccasion, initialLanguage, initialMessage]);
 
-  // Handle photo upload
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const res = reader.result as string;
-        setPhotoSrc(res);
-        runAIBgRemoval(res);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  // Genuine browser-side AI background removal via @imgly/background-removal
+  // Genuine browser-side AI background removal via @imgly/background-removal (runs only once per unique photo source)
   const runAIBgRemoval = async (imgSrc: string) => {
+    if (lastProcessedPhotoRef.current === imgSrc) {
+      return;
+    }
+    lastProcessedPhotoRef.current = imgSrc;
     setProcessingCutout(true);
     setCutoutError(null);
-    setCutoutSrc(''); // Clear previous cutout to prevent false state
+    setCutoutSrc('');
     try {
       const blob = await removeBackground(imgSrc, {
         publicPath: 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@latest/dist/'
@@ -87,16 +80,18 @@ export function KonvaGreetingDesigner({
       setCutoutSrc(url);
     } catch (err: any) {
       console.warn('AI background removal error:', err);
-      setCutoutError('Background removal extraction failed. Original photograph preserved; please use Option A (Full Photo) or try another image.');
-      setCutoutSrc(''); // Never treat original photo as successful cutout on failure
+      setCutoutError('Background removal extraction failed. Original photograph preserved; please use Option A (Full Photo).');
+      setCutoutSrc('');
+      if (photoOption === 'destination' || photoOption === 'cutout') {
+        setPhotoOption('full');
+      }
     } finally {
       setProcessingCutout(false);
     }
   };
 
-  // Run bg removal when photoSrc changes
   useEffect(() => {
-    if (photoSrc) {
+    if (photoSrc && lastProcessedPhotoRef.current !== photoSrc) {
       runAIBgRemoval(photoSrc);
     }
   }, [photoSrc]);
@@ -166,6 +161,8 @@ export function KonvaGreetingDesigner({
 
   // Reusable Konva Render Function for any of the 4 Distinct Designs
   const renderDesignContent = (designId: number) => {
+    const isDestinationValid = photoOption === 'destination' && cutoutImg && !processingCutout && !cutoutError;
+
     return (
       <Layer>
         {/* Background Gradients */}
@@ -182,15 +179,14 @@ export function KonvaGreetingDesigner({
           <Rect width={400} height={480} fill="#000000" />
         )}
 
-        {/* Destination Background if Option C selected */}
-        {photoOption === 'destination' && destImg && (
+        {/* Destination Background if Option C selected and valid */}
+        {isDestinationValid && destImg && (
           <KonvaImage image={destImg} width={400} height={480} opacity={0.85} />
         )}
 
         {/* Photograph Composition Layer */}
         {photoOption === 'destination' ? (
-          /* Destination Mode: requires successful person cutout. If cutout failed, display warning text instead of silently showing destination-only */
-          cutoutImg ? (
+          isDestinationValid && cutoutImg ? (
             <Group>
               <Circle x={200} y={200} radius={105} fill="#d97706" shadowBlur={15} shadowColor="black" />
               <KonvaImage
@@ -204,7 +200,18 @@ export function KonvaGreetingDesigner({
             </Group>
           ) : (
             <Group>
-              <Text text="Background cutout required for destination mode.\nPlease switch to Option A (Full Photo)." x={50} y={200} width={300} align="center" fontSize={14} fill="#f87171" fontStyle="bold" />
+              <Rect width={400} height={480} fill="#111827" />
+              <Text
+                text={processingCutout ? "Processing AI Cutout for Destination..." : "Destination mode requires a successful transparent person cutout.\nPlease wait or use Option A (Full Photo)."}
+                x={40}
+                y={190}
+                width={320}
+                align="center"
+                fontSize={13}
+                fill="#f87171"
+                fontStyle="bold"
+                wrap="word"
+              />
             </Group>
           )
         ) : photoOption === 'cutout' ? (
@@ -222,7 +229,7 @@ export function KonvaGreetingDesigner({
           ) : (
             <Group>
               <Rect x={65} y={60} width={270} height={280} cornerRadius={18} fill="#1e293b" />
-              <Text text={processingCutout ? "Processing AI Cutout..." : "Cutout unavailable. Use Option A."} x={75} y={180} width={250} align="center" fontSize={12} fill="#94a3b8" />
+              <Text text={processingCutout ? "Processing AI Cutout..." : "Cutout failed or unavailable. Please use Option A."} x={75} y={170} width={250} align="center" fontSize={12} fill="#f87171" wrap="word" />
             </Group>
           )
         ) : (
@@ -280,6 +287,8 @@ export function KonvaGreetingDesigner({
     );
   };
 
+  const isDestinationEnabled = Boolean(cutoutImg && !processingCutout && !cutoutError);
+
   return (
     <div className="space-y-6">
       <div className="bg-white p-6 rounded-3xl border border-rose-100 shadow-sm space-y-4">
@@ -320,24 +329,38 @@ export function KonvaGreetingDesigner({
               A. Full Photo
             </button>
             <button
+              disabled={!cutoutImg || processingCutout || !!cutoutError}
               onClick={() => setPhotoOption('cutout')}
               className={`py-2 px-2 rounded-xl text-xs font-bold border text-center ${
-                photoOption === 'cutout' ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-700 border-slate-200'
+                !cutoutImg || processingCutout || !!cutoutError
+                  ? 'opacity-50 cursor-not-allowed bg-slate-200 text-slate-400 border-slate-200'
+                  : photoOption === 'cutout'
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-slate-50 text-slate-700 border-slate-200'
               }`}
+              title={!cutoutImg || processingCutout || !!cutoutError ? "Requires successful background cutout" : "AI Person Cutout"}
             >
               B. AI Person Cutout
             </button>
             <button
-              onClick={() => setPhotoOption('destination')}
+              disabled={!isDestinationEnabled}
+              onClick={() => {
+                if (isDestinationEnabled) setPhotoOption('destination');
+              }}
               className={`py-2 px-2 rounded-xl text-xs font-bold border text-center ${
-                photoOption === 'destination' ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-700 border-slate-200'
+                !isDestinationEnabled
+                  ? 'opacity-50 cursor-not-allowed bg-slate-200 text-slate-400 border-slate-200'
+                  : photoOption === 'destination'
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-slate-50 text-slate-700 border-slate-200'
               }`}
+              title={!isDestinationEnabled ? "Disabled while background removal is processing or if it failed. Requires successful transparent cutout." : "Destination Composition"}
             >
               C. Destination
             </button>
           </div>
 
-          {photoOption === 'destination' && (
+          {photoOption === 'destination' && isDestinationEnabled && (
             <div className="pt-2">
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Select Landmark Destination</label>
               <select
@@ -353,7 +376,7 @@ export function KonvaGreetingDesigner({
           )}
 
           {processingCutout && (
-            <p className="text-xs text-amber-600 font-semibold animate-pulse pt-1">Running browser-side AI background removal...</p>
+            <p className="text-xs text-amber-600 font-semibold animate-pulse pt-1">Running browser-side AI background removal (Destination option disabled until complete)...</p>
           )}
           {cutoutError && (
             <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
