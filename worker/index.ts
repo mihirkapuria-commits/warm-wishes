@@ -529,6 +529,81 @@ export default {
       }
     }
 
+    // Public Pricing API endpoint
+    if (path === "/api/pricing" && method === "GET") {
+      try {
+        if (!env.DB) {
+          return json({ success: true, standardPrice: 5.0, advancedPrice: 10.0 });
+        }
+        const rows = await env.DB.prepare("SELECT service_type, price_inr FROM pricing").all();
+        const pricingMap: Record<string, number> = {};
+        for (const row of rows.results as any[]) {
+          pricingMap[row.service_type] = row.price_inr;
+        }
+        return json({
+          success: true,
+          standardPrice: pricingMap['standard_greeting'] ?? 5.0,
+          advancedPrice: pricingMap['advanced_edit'] ?? 10.0
+        });
+      } catch (err: any) {
+        return json({ success: true, standardPrice: 5.0, advancedPrice: 10.0 });
+      }
+    }
+
+    // Save Konva Standard Greeting Exported Designs to R2 & D1
+    if (path === "/api/wishes/save-standard" && method === "POST") {
+      try {
+        const auth = request.headers.get("Authorization");
+        const token = auth && auth.split(" ")[1];
+        if (!token || !env.DB || !env.IMAGES_BUCKET) {
+          return json({ error: "Unauthorized or storage not configured." }, 401);
+        }
+
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare(
+          "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
+        ).bind(tokenHash).first() as any;
+
+        if (!session || new Date(session.expires_at) < new Date()) {
+          return json({ error: "Session expired." }, 401);
+        }
+
+        const body = await request.json() as {
+          occasion: string;
+          language: string;
+          recipientName: string;
+          message: string;
+          designs: Array<{ designId: string; dataUrl: string }>;
+        };
+
+        if (!body.designs || !Array.isArray(body.designs) || body.designs.length === 0) {
+          return json({ error: "No designs provided." }, 400);
+        }
+
+        const wishId = "wish_std_" + generateSecureToken().substring(0, 10);
+
+        for (const design of body.designs) {
+          if (!design.dataUrl) continue;
+          const base64Data = design.dataUrl.replace(/^data:image\/\w+;base64,/, "");
+          const buffer = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0)).buffer;
+          const objectKey = `generated/${session.customer_id}/${wishId}/${design.designId}.jpg`;
+          
+          await env.IMAGES_BUCKET.put(objectKey, buffer, {
+            httpMetadata: { contentType: 'image/jpeg' },
+            customMetadata: { wishId, designId: design.designId, customerId: session.customer_id }
+          });
+        }
+
+        await env.DB.prepare(
+          "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, 0, ?)"
+        ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, 'Standard Konva Greeting', body.message).run();
+
+        return json({ success: true, wishId });
+      } catch (err: any) {
+        return json({ error: err.message }, 500);
+      }
+    }
+
     // Genuinely Atomic Wallet Purchase in a single transaction batch ensuring zero-row debit aborts everything
     if (path === "/api/wishes/purchase" && method === "POST") {
       try {
@@ -692,6 +767,39 @@ export default {
           "UPDATE ai_providers SET priority_rank = ?, is_enabled = ?, updated_at = datetime('now') WHERE id = ?"
         ).bind(body.priority_rank, body.is_enabled, body.id).run();
 
+        return json({ success: true });
+      } catch (err: any) {
+        return json({ error: err.message }, 500);
+      }
+    }
+
+    // Admin Get Pricing (Protected)
+    if (path === "/api/admin/pricing" && method === "GET") {
+      if (!await verifyAdmin(request)) {
+        return json({ error: "Unauthorized admin request." }, 401);
+      }
+      try {
+        if (!env.DB) return json({ pricing: [] });
+        const res = await env.DB.prepare("SELECT service_type, price_inr FROM pricing").all();
+        return json({ success: true, pricing: res.results });
+      } catch (err: any) {
+        return json({ error: err.message }, 500);
+      }
+    }
+
+    // Admin Update Pricing (Protected)
+    if (path === "/api/admin/pricing" && method === "POST") {
+      if (!await verifyAdmin(request)) {
+        return json({ error: "Unauthorized admin request." }, 401);
+      }
+      try {
+        const body = await request.json() as { service_type: string; price_inr: number };
+        if (!env.DB || !body.service_type || body.price_inr === undefined) {
+          return json({ error: "Invalid parameters." }, 400);
+        }
+        await env.DB.prepare(
+          "UPDATE pricing SET price_inr = ?, updated_at = datetime('now') WHERE service_type = ?"
+        ).bind(body.price_inr, body.service_type).run();
         return json({ success: true });
       } catch (err: any) {
         return json({ error: err.message }, 500);

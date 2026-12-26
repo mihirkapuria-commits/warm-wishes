@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text, Rect, Circle, Group, Line } from 'react-konva';
-import { Sparkles, Download, Layers, AlertTriangle } from 'lucide-react';
+import { Sparkles, Download, Layers, AlertTriangle, CreditCard, CheckCircle2 } from 'lucide-react';
 import { removeBackground } from '@imgly/background-removal';
 
 interface KonvaGreetingDesignerProps {
@@ -9,6 +9,7 @@ interface KonvaGreetingDesignerProps {
   initialOccasion?: string;
   initialLanguage?: string;
   initialMessage?: string;
+  onBalanceUpdate?: (newBalance: number) => void;
 }
 
 export function KonvaGreetingDesigner({
@@ -16,7 +17,8 @@ export function KonvaGreetingDesigner({
   initialRecipient = 'Anuja',
   initialOccasion = 'Birthday',
   initialLanguage = 'English',
-  initialMessage = 'May all your dreams come true, good health, happiness and success always.'
+  initialMessage = 'May all your dreams come true, good health, happiness and success always.',
+  onBalanceUpdate
 }: KonvaGreetingDesignerProps) {
   const [recipient, setRecipient] = useState(initialRecipient);
   const [occasion, setOccasion] = useState(initialOccasion);
@@ -32,6 +34,13 @@ export function KonvaGreetingDesigner({
   const [cutoutSrc, setCutoutSrc] = useState<string>('');
   const [processingCutout, setProcessingCutout] = useState(false);
   const [cutoutError, setCutoutError] = useState<string | null>(null);
+
+  // Pricing & Purchases state
+  const [standardPrice, setStandardPrice] = useState<number>(5.0);
+  const [purchasedDesigns, setPurchasedDesigns] = useState<Record<string, string>>({}); // designId -> purchaseId
+  const [savingWish, setSavingWish] = useState(false);
+  const [savedWishId, setSavedWishId] = useState<string | null>(null);
+  const [purchaseError, setPurchaseError] = useState<string | null>(null);
 
   // Loaded images for Konva
   const [photoImg, setPhotoImg] = useState<HTMLImageElement | null>(null);
@@ -52,6 +61,20 @@ export function KonvaGreetingDesigner({
     statue: 'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=1000&auto=format&fit=crop&q=80'
   };
 
+  // Fetch standard pricing on mount
+  useEffect(() => {
+    fetch('/api/pricing')
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.standardPrice !== undefined) {
+          setStandardPrice(Number(data.standardPrice));
+        }
+      })
+      .catch(() => {
+        setStandardPrice(5.0); // Default ₹5
+      });
+  }, []);
+
   // Sync props if parent changes them
   useEffect(() => {
     if (initialPhotoUrl && initialPhotoUrl !== photoSrc) {
@@ -63,11 +86,9 @@ export function KonvaGreetingDesigner({
     if (initialMessage) setCustomMessage(initialMessage);
   }, [initialPhotoUrl, initialRecipient, initialOccasion, initialLanguage, initialMessage]);
 
-  // Genuine browser-side AI background removal via @imgly/background-removal (runs only once per unique photo source)
+  // Genuine browser-side AI background removal via @imgly/background-removal (runs once per unique photo)
   const runAIBgRemoval = async (imgSrc: string) => {
-    if (lastProcessedPhotoRef.current === imgSrc) {
-      return;
-    }
+    if (lastProcessedPhotoRef.current === imgSrc) return;
     lastProcessedPhotoRef.current = imgSrc;
     setProcessingCutout(true);
     setCutoutError(null);
@@ -125,16 +146,121 @@ export function KonvaGreetingDesigner({
     img.onload = () => setDestImg(img);
   }, [destinationBg]);
 
-  // Handle PNG Export for a specific design stage
-  const handleExport = (stageRef: any, designName: string) => {
-    if (stageRef.current) {
-      const dataURL = stageRef.current.toDataURL({ pixelRatio: 2 });
-      const link = document.createElement('a');
-      link.download = `MyWarmWishes-${recipient}-${occasion}-${designName}.png`;
-      link.href = dataURL;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+  // Save all 4 designs to R2 & D1 via authenticated Worker endpoint
+  const saveDesignsToCloud = async (): Promise<string | null> => {
+    if (savedWishId) return savedWishId;
+    const token = localStorage.getItem('mww_token');
+    if (!token) {
+      alert('Please log in or register to purchase greetings.');
+      return null;
+    }
+
+    setSavingWish(true);
+    setPurchaseError(null);
+    try {
+      const designsPayload = [
+        { designId: 'des_1', dataUrl: stageRef1.current?.toDataURL({ pixelRatio: 2 }) },
+        { designId: 'des_2', dataUrl: stageRef2.current?.toDataURL({ pixelRatio: 2 }) },
+        { designId: 'des_3', dataUrl: stageRef3.current?.toDataURL({ pixelRatio: 2 }) },
+        { designId: 'des_4', dataUrl: stageRef4.current?.toDataURL({ pixelRatio: 2 }) }
+      ];
+
+      const res = await fetch('/api/wishes/save-standard', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          occasion,
+          language,
+          recipientName: recipient,
+          message: customMessage,
+          designs: designsPayload
+        })
+      });
+
+      const data = await res.json();
+      if (data.success && data.wishId) {
+        setSavedWishId(data.wishId);
+        return data.wishId;
+      } else {
+        setPurchaseError(data.error || 'Failed to save greeting designs to server storage.');
+        return null;
+      }
+    } catch (err: any) {
+      setPurchaseError('Network error saving greeting designs.');
+      return null;
+    } finally {
+      setSavingWish(false);
+    }
+  };
+
+  // Handle Purchase of a selected design
+  const handlePurchaseDesign = async (designId: string, stageRef: any, designName: string) => {
+    const token = localStorage.getItem('mww_token');
+    if (!token) {
+      alert('Please log in to purchase greetings.');
+      return;
+    }
+
+    const wishId = await saveDesignsToCloud();
+    if (!wishId) return;
+
+    setPurchaseError(null);
+    try {
+      const res = await fetch('/api/wishes/purchase', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          wishId,
+          designId,
+          isAdvanced: false
+        })
+      });
+
+      const data = await res.json();
+      if (data.success && data.purchaseId) {
+        setPurchasedDesigns(prev => ({ ...prev, [designId]: data.purchaseId }));
+        if (onBalanceUpdate && data.newBalance !== undefined) {
+          onBalanceUpdate(data.newBalance);
+        }
+        // Automatically trigger clean high-resolution download upon purchase
+        handleDownload(data.purchaseId, designName);
+      } else {
+        setPurchaseError(data.error || 'Purchase failed.');
+      }
+    } catch (err: any) {
+      setPurchaseError('Purchase network error.');
+    }
+  };
+
+  // Handle Clean High-Resolution Download (Free re-download for purchased items)
+  const handleDownload = async (purchaseId: string, designName: string) => {
+    const token = localStorage.getItem('mww_token');
+    if (!token) return;
+
+    try {
+      const res = await fetch(`/api/wishes/download?purchaseId=${purchaseId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.error || 'Download denied.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MyWarmWishes-Clean-${recipient}-${designName}.jpg`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      alert('Download network error.');
     }
   };
 
@@ -152,20 +278,17 @@ export function KonvaGreetingDesigner({
       if (occasion === 'Wedding') return `લગ્ન મંગલસૂત્ર ${recipient}!`;
       return `શુભેચ્છાઓ ${recipient}!`;
     }
-    // English default
     if (occasion === 'Birthday') return `Happy Birthday ${recipient}!`;
     if (occasion === 'Anniversary') return `Happy Anniversary ${recipient}!`;
     if (occasion === 'Wedding') return `Happy Wedding ${recipient}!`;
     return `Happy ${occasion} ${recipient}!`;
   };
 
-  // Reusable Konva Render Function for any of the 4 Distinct Designs
   const renderDesignContent = (designId: number) => {
     const isDestinationValid = photoOption === 'destination' && cutoutImg && !processingCutout && !cutoutError;
 
     return (
       <Layer>
-        {/* Background Gradients */}
         {designId === 1 && (
           <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#311026', 1, '#150810']} />
         )}
@@ -179,12 +302,10 @@ export function KonvaGreetingDesigner({
           <Rect width={400} height={480} fill="#000000" />
         )}
 
-        {/* Destination Background if Option C selected and valid */}
         {isDestinationValid && destImg && (
           <KonvaImage image={destImg} width={400} height={480} opacity={0.85} />
         )}
 
-        {/* Photograph Composition Layer */}
         {photoOption === 'destination' ? (
           isDestinationValid && cutoutImg ? (
             <Group>
@@ -202,9 +323,9 @@ export function KonvaGreetingDesigner({
             <Group>
               <Rect width={400} height={480} fill="#111827" />
               <Text
-                text={processingCutout ? "Processing AI Cutout for Destination..." : "Destination mode requires a successful transparent person cutout.\nPlease wait or use Option A (Full Photo)."}
+                text={processingCutout ? "Processing AI Cutout for Destination..." : "Destination mode requires successful transparent person cutout."}
                 x={40}
-                y={190}
+                y={200}
                 width={320}
                 align="center"
                 fontSize={13}
@@ -229,11 +350,10 @@ export function KonvaGreetingDesigner({
           ) : (
             <Group>
               <Rect x={65} y={60} width={270} height={280} cornerRadius={18} fill="#1e293b" />
-              <Text text={processingCutout ? "Processing AI Cutout..." : "Cutout failed or unavailable. Please use Option A."} x={75} y={170} width={250} align="center" fontSize={12} fill="#f87171" wrap="word" />
+              <Text text={processingCutout ? "Processing AI Cutout..." : "Cutout failed. Use Option A."} x={75} y={180} width={250} align="center" fontSize={12} fill="#f87171" wrap="word" />
             </Group>
           )
         ) : (
-          /* Option A: Full Original Photograph */
           <Group>
             <Rect x={55} y={50} width={290} height={300} cornerRadius={16} fill="#ffffff" shadowBlur={12} shadowColor="black" />
             {photoImg && (
@@ -248,7 +368,6 @@ export function KonvaGreetingDesigner({
           </Group>
         )}
 
-        {/* Design 1: Royal Baroque Frame & Typography */}
         {designId === 1 && presentationStyle === 'card' && (
           <Group>
             <Rect x={20} y={20} width={360} height={440} stroke="#f59e0b" strokeWidth={2.5} cornerRadius={12} />
@@ -257,7 +376,6 @@ export function KonvaGreetingDesigner({
           </Group>
         )}
 
-        {/* Design 2: Minimalist Floral Frame */}
         {designId === 2 && presentationStyle === 'card' && (
           <Group>
             <Rect x={25} y={25} width={350} height={430} stroke="#db2777" strokeWidth={2} cornerRadius={16} />
@@ -266,7 +384,6 @@ export function KonvaGreetingDesigner({
           </Group>
         )}
 
-        {/* Design 3: Festive Garland & Confetti */}
         {designId === 3 && presentationStyle === 'card' && (
           <Group>
             <Line points={[30, 30, 370, 30]} stroke="#38bdf8" strokeWidth={3} dash={[8, 8]} />
@@ -275,7 +392,6 @@ export function KonvaGreetingDesigner({
           </Group>
         )}
 
-        {/* Design 4: Scenic Vignette Header */}
         {designId === 4 && presentationStyle === 'card' && (
           <Group>
             <Rect x={30} y={30} width={340} height={420} stroke="#10b981" strokeWidth={2} cornerRadius={20} />
@@ -294,7 +410,7 @@ export function KonvaGreetingDesigner({
       <div className="bg-white p-6 rounded-3xl border border-rose-100 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Layers className="w-5 h-5 text-rose-600" /> Konva Greeting Designer (4 Finished Previews)
+            <Layers className="w-5 h-5 text-rose-600" /> Konva Greeting Designer & Secure Purchase Engine
           </h3>
           <div className="flex bg-slate-100 p-1 rounded-xl">
             <button
@@ -338,7 +454,6 @@ export function KonvaGreetingDesigner({
                   ? 'bg-rose-600 text-white border-rose-600'
                   : 'bg-slate-50 text-slate-700 border-slate-200'
               }`}
-              title={!cutoutImg || processingCutout || !!cutoutError ? "Requires successful background cutout" : "AI Person Cutout"}
             >
               B. AI Person Cutout
             </button>
@@ -354,7 +469,6 @@ export function KonvaGreetingDesigner({
                   ? 'bg-rose-600 text-white border-rose-600'
                   : 'bg-slate-50 text-slate-700 border-slate-200'
               }`}
-              title={!isDestinationEnabled ? "Disabled while background removal is processing or if it failed. Requires successful transparent cutout." : "Destination Composition"}
             >
               C. Destination
             </button>
@@ -384,90 +498,76 @@ export function KonvaGreetingDesigner({
               <span>{cutoutError}</span>
             </div>
           )}
+          {purchaseError && (
+            <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{purchaseError}</span>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* 4 Finished Design Previews Grid */}
+      {/* 4 Finished Design Previews Grid with Purchase & Download Buttons */}
       <div className="bg-slate-900 p-6 rounded-3xl shadow-xl space-y-6">
         <div className="flex items-center justify-between text-white text-xs font-medium px-2">
           <span className="flex items-center gap-1.5 text-amber-300 font-bold">
-            <Sparkles className="w-4 h-4" /> 4 Finished Design Previews (Live Render from Customer Workflow)
+            <Sparkles className="w-4 h-4" /> 4 Finished Design Previews (Preview Free • ₹{standardPrice} per Selected Design)
           </span>
           <span className="text-slate-400">Recipient: {recipient} • {language} • {occasion}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Design 1 */}
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 flex flex-col items-center">
-            <div className="flex justify-between items-center w-full">
-              <span className="text-xs font-bold text-amber-400">Design 1: Royal Baroque</span>
-              <button
-                onClick={() => handleExport(stageRef1, 'Design1-RoyalBaroque')}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer"
-              >
-                <Download className="w-3 h-3" /> Download PNG
-              </button>
-            </div>
-            <div className="rounded-xl overflow-hidden border border-slate-700 scale-[0.85] origin-top">
-              <Stage width={400} height={480} ref={stageRef1}>
-                {renderDesignContent(1)}
-              </Stage>
-            </div>
-          </div>
+          {[
+            { id: 'des_1', name: 'Design 1: Royal Baroque', ref: stageRef1 },
+            { id: 'des_2', name: 'Design 2: Minimalist Floral', ref: stageRef2 },
+            { id: 'des_3', name: 'Design 3: Festive Garland', ref: stageRef3 },
+            { id: 'des_4', name: 'Design 4: Scenic Vignette', ref: stageRef4 }
+          ].map(d => {
+            const isPurchased = Boolean(purchasedDesigns[d.id]);
+            const purchaseId = purchasedDesigns[d.id];
 
-          {/* Design 2 */}
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 flex flex-col items-center">
-            <div className="flex justify-between items-center w-full">
-              <span className="text-xs font-bold text-pink-400">Design 2: Minimalist Floral</span>
-              <button
-                onClick={() => handleExport(stageRef2, 'Design2-MinimalistFloral')}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer"
-              >
-                <Download className="w-3 h-3" /> Download PNG
-              </button>
-            </div>
-            <div className="rounded-xl overflow-hidden border border-slate-700 scale-[0.85] origin-top">
-              <Stage width={400} height={480} ref={stageRef2}>
-                {renderDesignContent(2)}
-              </Stage>
-            </div>
-          </div>
+            return (
+              <div key={d.id} className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 flex flex-col items-center">
+                <div className="flex justify-between items-center w-full text-xs">
+                  <span className="font-bold text-amber-400">{d.name}</span>
+                  {isPurchased ? (
+                    <span className="bg-emerald-500/20 text-emerald-400 font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Purchased
+                    </span>
+                  ) : (
+                    <span className="text-slate-400 font-medium">Preview Free (₹{standardPrice})</span>
+                  )}
+                </div>
 
-          {/* Design 3 */}
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 flex flex-col items-center">
-            <div className="flex justify-between items-center w-full">
-              <span className="text-xs font-bold text-sky-400">Design 3: Festive Garland</span>
-              <button
-                onClick={() => handleExport(stageRef3, 'Design3-FestiveGarland')}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer"
-              >
-                <Download className="w-3 h-3" /> Download PNG
-              </button>
-            </div>
-            <div className="rounded-xl overflow-hidden border border-slate-700 scale-[0.85] origin-top">
-              <Stage width={400} height={480} ref={stageRef3}>
-                {renderDesignContent(3)}
-              </Stage>
-            </div>
-          </div>
+                <div className="rounded-xl overflow-hidden border border-slate-700 scale-[0.85] origin-top">
+                  <Stage width={400} height={480} ref={d.ref}>
+                    {renderDesignContent(parseInt(d.id.replace('des_', '')))}
+                  </Stage>
+                </div>
 
-          {/* Design 4 */}
-          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 flex flex-col items-center">
-            <div className="flex justify-between items-center w-full">
-              <span className="text-xs font-bold text-emerald-400">Design 4: Scenic Vignette</span>
-              <button
-                onClick={() => handleExport(stageRef4, 'Design4-ScenicVignette')}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 cursor-pointer"
-              >
-                <Download className="w-3 h-3" /> Download PNG
-              </button>
-            </div>
-            <div className="rounded-xl overflow-hidden border border-slate-700 scale-[0.85] origin-top">
-              <Stage width={400} height={480} ref={stageRef4}>
-                {renderDesignContent(4)}
-              </Stage>
-            </div>
-          </div>
+                <div className="w-full pt-1">
+                  {isPurchased ? (
+                    <div className="flex gap-2 w-full">
+                      <button
+                        onClick={() => handleDownload(purchaseId, d.name)}
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" /> Download Again (Free)
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      disabled={savingWish}
+                      onClick={() => handlePurchaseDesign(d.id, d.ref, d.name)}
+                      className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md hover:opacity-95 cursor-pointer"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" /> {savingWish ? 'Saving & Processing...' : `Purchase & Download (₹${standardPrice})`}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
