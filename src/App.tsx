@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
+import { KonvaGreetingDesigner } from './components/KonvaGreetingDesigner';
 import {
   Heart,
   Sparkles,
@@ -1312,7 +1313,7 @@ export default function App() {
         )}
 
         {activeTab === 'utilities' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
             <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
               <div className="text-center space-y-2">
                 <span className="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full uppercase tracking-wider">MyWarmWishes Toolset</span>
@@ -1341,6 +1342,9 @@ export default function App() {
                 </div>
               </div>
             </div>
+
+            {/* Konva Greeting Designer Engine */}
+            <KonvaGreetingDesigner />
           </div>
         )}
       </main>
