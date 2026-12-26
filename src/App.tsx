@@ -869,6 +869,16 @@ export default function App() {
                 </div>
               </div>
             )}
+            {/* Konva Finished Designs Studio (4 Designs from Customer Request) */}
+            <div className="pt-8 border-t border-rose-100">
+              <KonvaGreetingDesigner
+                initialPhotoUrl={photoDataUrl}
+                initialRecipient={recipientName || 'Loved One'}
+                initialOccasion={occasion}
+                initialLanguage={language}
+                initialMessage={advancedPrompt || 'May all your dreams come true, good health, happiness and success always.'}
+              />
+            </div>
           </div>
         )}
 
