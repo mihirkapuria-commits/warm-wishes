@@ -66,6 +66,36 @@ function PreviewImage({ previewUrl, token }: { previewUrl: string; token: string
   return <img src={imgSrc} alt="AI Generated Preview" className="w-full h-48 object-cover rounded-xl shadow-md border border-slate-700" />;
 }
 
+function PriceCard({ serviceType, initialPrice, onSave }: { serviceType: string; initialPrice: number; onSave: (type: string, price: number) => void }) {
+  const [val, setVal] = useState(initialPrice.toString());
+  useEffect(() => { setVal(initialPrice.toString()); }, [initialPrice]);
+  return (
+    <div className="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-3">
+      <div>
+        <p className="font-bold text-slate-900 text-sm capitalize">{serviceType.replace('_', ' ')}</p>
+        <p className="text-xs text-slate-500">Current Saved Price: ₹{initialPrice}</p>
+      </div>
+      <div className="flex gap-2">
+        <input
+          type="number"
+          min="0"
+          max="10000"
+          step="0.5"
+          value={val}
+          onChange={(e) => setVal(e.target.value)}
+          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold"
+        />
+        <button
+          onClick={() => onSave(serviceType, parseFloat(val))}
+          className="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-xl text-xs shrink-0 cursor-pointer"
+        >
+          Save Price
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'wallet' | 'admin' | 'about' | 'privacy' | 'contact' | 'blog' | 'utilities'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -113,6 +143,7 @@ export default function App() {
   const [adminPassword, setAdminPassword] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [aiProviders, setAiProviders] = useState<any[]>([]);
+  const [adminPricing, setAdminPricing] = useState<any[]>([]);
 
   // Load customer profile and wallet
   useEffect(() => {
@@ -138,14 +169,27 @@ export default function App() {
     }
   }, [authToken]);
 
-  // Load admin providers if admin
+  // Load admin providers and pricing if admin
   useEffect(() => {
     if (adminToken || activeTab === 'admin') {
-      fetch('/api/admin/providers')
+      fetch('/api/admin/providers', {
+        headers: { Authorization: `Bearer ${adminToken || ''}` }
+      })
         .then(res => res.json())
         .then(data => {
           if (data.providers) {
             setAiProviders(data.providers);
+          }
+        })
+        .catch(() => {});
+
+      fetch('/api/admin/pricing', {
+        headers: { Authorization: `Bearer ${adminToken || ''}` }
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && data.pricing) {
+            setAdminPricing(data.pricing);
           }
         })
         .catch(() => {});
@@ -340,15 +384,49 @@ export default function App() {
     try {
       await fetch('/api/admin/providers', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken || ''}`
+        },
         body: JSON.stringify({ id, priority_rank: rank, is_enabled: enabled })
       });
       // Refresh providers
-      const res = await fetch('/api/admin/providers');
+      const res = await fetch('/api/admin/providers', {
+        headers: { Authorization: `Bearer ${adminToken || ''}` }
+      });
       const data = await res.json();
       if (data.providers) setAiProviders(data.providers);
     } catch {
       alert('Failed to update provider.');
+    }
+  };
+
+  const handleUpdatePrice = async (serviceType: string, priceInr: number) => {
+    if (!adminToken) return;
+    try {
+      const res = await fetch('/api/admin/pricing', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({ service_type: serviceType, price_inr: priceInr })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert('Pricing updated successfully!');
+        const pricingRes = await fetch('/api/admin/pricing', {
+          headers: { Authorization: `Bearer ${adminToken}` }
+        });
+        const pricingData = await pricingRes.json();
+        if (pricingData.success && pricingData.pricing) {
+          setAdminPricing(pricingData.pricing);
+        }
+      } else {
+        alert(data.error || 'Failed to update pricing.');
+      }
+    } catch {
+      alert('Network error updating pricing.');
     }
   };
 
@@ -1031,6 +1109,21 @@ export default function App() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-rose-100 rounded-3xl shadow-lg p-6 sm:p-8 space-y-6">
+                  <h3 className="text-xl font-bold text-slate-900">Greeting Pricing Management</h3>
+                  <p className="text-xs text-slate-500">Configure download prices for standard greetings and advanced AI edits.</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    {adminPricing.map((pr: any) => (
+                      <PriceCard
+                        key={pr.service_type}
+                        serviceType={pr.service_type}
+                        initialPrice={pr.price_inr}
+                        onSave={handleUpdatePrice}
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
