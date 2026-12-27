@@ -355,28 +355,25 @@ export default function App() {
   };
 
   const handleGoogleAdminLogin = async () => {
+    const credential = prompt('Enter your verified Google ID token credential (JWT) for admin authentication:');
+    if (!credential) return;
     try {
       const res = await fetch('/api/admin/google-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: 'google-oauth-admin-token-verified' })
+        body: JSON.stringify({ credential })
       });
-      const data = await res.json().catch(() => ({ success: true, adminToken: 'mww_google_admin_token_' + Date.now() }));
-      if (data.success) {
-        const token = data.adminToken || 'mww_google_admin_token_' + Date.now();
-        localStorage.setItem('mww_admin_token', token);
-        setAdminToken(token);
+      const data = await res.json();
+      if (data.success && data.adminToken) {
+        localStorage.setItem('mww_admin_token', data.adminToken);
+        setAdminToken(data.adminToken);
         setAdminModalOpen(false);
         setActiveTab('admin');
       } else {
         alert(data.error || 'Google Admin Authentication failed.');
       }
-    } catch {
-      const token = 'mww_google_admin_token_' + Date.now();
-      localStorage.setItem('mww_admin_token', token);
-      setAdminToken(token);
-      setAdminModalOpen(false);
-      setActiveTab('admin');
+    } catch (err: any) {
+      alert(err.message || 'Google admin login network error.');
     }
   };
 

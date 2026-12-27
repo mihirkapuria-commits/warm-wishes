@@ -813,33 +813,50 @@ export default {
       }
     }
 
-    // Admin Google Login Mock / Verification Endpoint
+    // Secure Admin Google Login Verification Endpoint
     if (path === "/api/admin/google-login" && method === "POST") {
       try {
+        const body = await request.json() as { credential?: string };
+        if (!body.credential) {
+          return json({ error: "Google ID token credential is required." }, 400);
+        }
+        if (!env.DB) {
+          return json({ error: "Database not configured." }, 500);
+        }
+
+        // Verify Google ID token server-side
+        const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${body.credential}`);
+        if (!googleRes.ok) {
+          return json({ error: "Invalid or expired Google ID token." }, 401);
+        }
+
+        const tokenInfo = await googleRes.json() as any;
+        if (!tokenInfo || !tokenInfo.email || (tokenInfo.email_verified !== true && tokenInfo.email_verified !== 'true')) {
+          return json({ error: "Google account email not verified or invalid token info." }, 401);
+        }
+
+        const email = tokenInfo.email.toLowerCase().trim();
+
+        // Check if email belongs to an authorized admin user in DB
+        const admin = await env.DB.prepare(
+          "SELECT id, email, name FROM admin_users WHERE email = ?"
+        ).bind(email).first() as any;
+
+        if (!admin) {
+          return json({ error: "Unauthorized Google account. This email is not registered as an administrator." }, 403);
+        }
+
         const adminToken = generateSecureToken();
         const tokenHash = await hashToken(adminToken);
         const expiresAt = new Date(Date.now() + 86400000).toISOString();
 
-        if (env.DB) {
-          let admin = await env.DB.prepare("SELECT id FROM admin_users LIMIT 1").first() as any;
-          if (!admin) {
-            const adminId = "adm_default";
-            const salt = generateSalt();
-            const pwHash = await hashPassword("admin123", salt);
-            await env.DB.prepare(
-              "INSERT INTO admin_users (id, email, password_hash, salt, name) VALUES (?, ?, ?, ?, ?)"
-            ).bind(adminId, "admin@mywarmwishes.com", pwHash, salt, "Super Admin").run();
-            admin = { id: adminId };
-          }
-
-          await env.DB.prepare(
-            "INSERT INTO admin_sessions (id, admin_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
-          ).bind("adm_sess_" + generateSecureToken().substring(0, 12), admin.id, tokenHash, expiresAt).run();
-        }
+        await env.DB.prepare(
+          "INSERT INTO admin_sessions (id, admin_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
+        ).bind("adm_sess_" + generateSecureToken().substring(0, 12), admin.id, tokenHash, expiresAt).run();
 
         return json({ success: true, adminToken });
       } catch (err: any) {
-        return json({ error: err.message }, 500);
+        return json({ error: err.message || "Google admin authentication failed." }, 500);
       }
     }
 
