@@ -142,7 +142,7 @@ export default {
         }
       }
       return json({
-        service: "MyWarmWishes Production API (Strict PNG Atomic)",
+        service: "MyWarmWishes Production API (Native D1 CHECK/UNIQUE Rollback)",
         status: database === "error" ? "degraded" : "ok",
         database,
         r2_storage: env.IMAGES_BUCKET ? "configured" : "not_configured",
@@ -630,7 +630,6 @@ export default {
 
           return json({ success: true, wishId });
         } catch (uploadErr: any) {
-          // Cleanup partial uploads using actual R2 delete operation
           if (env.IMAGES_BUCKET && uploadedKeys.length > 0) {
             for (const key of uploadedKeys) {
               try {
@@ -645,7 +644,7 @@ export default {
       }
     }
 
-    // Strictly Atomic All-or-Nothing D1 Purchase Transaction with Division-by-Zero Force-Abort Guard
+    // Strictly Atomic All-or-Nothing D1 Purchase Transaction via Native SQLite Constraints (`CHECK` and `UNIQUE`)
     if (path === "/api/wishes/purchase" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -720,60 +719,33 @@ export default {
         }
         const price = Number(priceRow.price_inr);
 
-        // 5. Check customer balance before transaction
-        const customer = await env.DB.prepare(
-          "SELECT wallet_balance FROM customers WHERE id = ?"
-        ).bind(session.customer_id).first() as any;
-
-        if (!customer || customer.wallet_balance < price) {
-          return json({ error: `Insufficient wallet balance. Required: ₹${price}, Available: ₹${customer?.wallet_balance || 0}.` }, 400);
-        }
-
         const purchaseId = "pur_" + generateSecureToken().substring(0, 12);
         const ledgerId = "led_" + generateSecureToken().substring(0, 12);
 
-        // 6. Strictly Atomic All-or-Nothing D1 batch transaction with Division-by-Zero Force-Abort Guard:
-        // Every statement is mutually dependent and enforced via division-by-zero if purchase insertion or balance fails.
+        // 5. Strictly Atomic All-or-Nothing D1 batch transaction relying on native SQLite constraints:
+        // - Statement 1: Insert purchase. If duplicate (customer_id, wish_id, design_id), UNIQUE constraint violation rolls back the batch.
+        // - Statement 2: Update customer wallet balance (`wallet_balance = wallet_balance - ?`). If balance drops below 0, the table `CHECK (wallet_balance >= 0.0)` constraint fails with a native constraint exception, guaranteeing D1 rolls back the entire batch transaction automatically.
+        // - Statement 3: Insert ledger entry. If any failure occurs, entire batch rolls back.
         try {
-          const batchResults = await env.DB.batch([
-            // Statement 1: Insert purchase
+          await env.DB.batch([
             env.DB.prepare(
               `INSERT INTO purchases (id, customer_id, wish_id, design_id, price_inr, downloaded_count)
-               SELECT ?, ?, ?, ?, ?, 1
-               FROM customers c
-               JOIN wishes w ON w.id = ? AND w.customer_id = c.id
-               WHERE c.id = ? AND c.wallet_balance >= ?`
-            ).bind(purchaseId, session.customer_id, body.wishId, body.designId, price, body.wishId, session.customer_id, price),
+               VALUES (?, ?, ?, ?, ?, 1)`
+            ).bind(purchaseId, session.customer_id, body.wishId, body.designId, price),
 
-            // Statement 2: Update wallet balance with division-by-zero abort guard if purchase row doesn't exist or balance insufficient
             env.DB.prepare(
               `UPDATE customers 
                SET wallet_balance = wallet_balance - ?, updated_at = datetime('now') 
-               WHERE id = ? 
-                 AND wallet_balance >= ?
-                 AND (SELECT COUNT(*) FROM purchases WHERE id = ?) = 1
-                 AND 1 = (1 / (SELECT CASE WHEN (SELECT wallet_balance FROM customers WHERE id = ?) < ? THEN 0 ELSE 1 END))`
-            ).bind(price, session.customer_id, price, purchaseId, session.customer_id, price),
+               WHERE id = ?`
+            ).bind(price, session.customer_id),
 
-            // Statement 3: Insert ledger entry with division-by-zero abort guard if purchase or wallet update didn't occur
             env.DB.prepare(
               `INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes)
-               SELECT ?, ?, ?, ?, ?, ?
-               FROM customers c
-               WHERE c.id = ?
-                 AND (SELECT COUNT(*) FROM purchases WHERE id = ?) = 1
-                 AND 1 = (1 / (SELECT CASE WHEN (SELECT wallet_balance FROM customers WHERE id = ?) < 0 THEN 0 ELSE 1 END))`
-            ).bind(ledgerId, session.customer_id, isAdvancedWish ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`, session.customer_id, purchaseId, session.customer_id)
+               VALUES (?, ?, ?, ?, ?, ?)`
+            ).bind(ledgerId, session.customer_id, isAdvancedWish ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`)
           ]);
-
-          const pChanges = batchResults?.[0]?.meta?.changes ?? 0;
-          const uChanges = batchResults?.[1]?.meta?.changes ?? 0;
-          const lChanges = batchResults?.[2]?.meta?.changes ?? 0;
-
-          if (pChanges !== 1 || uChanges !== 1 || lChanges !== 1) {
-            throw new Error("Atomic transaction rolled back: insufficient funds or concurrent conflict.");
-          }
         } catch (txnErr: any) {
+          // Check if unique constraint failed (simultaneous duplicate purchase request)
           const existing = await env.DB.prepare(
             "SELECT id FROM purchases WHERE customer_id = ? AND wish_id = ? AND design_id = ?"
           ).bind(session.customer_id, body.wishId, body.designId).first() as any;
@@ -786,7 +758,7 @@ export default {
               newBalance: customerBal.wallet_balance
             });
           }
-          return json({ error: txnErr.message || "Purchase failed or rolled back atomically." }, 400);
+          return json({ error: txnErr.message || "Purchase transaction failed or rolled back due to insufficient balance / constraint violation." }, 400);
         }
 
         const updatedCustomer = await env.DB.prepare(
