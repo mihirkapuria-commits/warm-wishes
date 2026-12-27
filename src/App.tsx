@@ -355,10 +355,14 @@ export default function App() {
   };
 
   const handleGoogleAdminLogin = () => {
-    const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string) || '1018412187431-placeholder.apps.googleusercontent.com';
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
+    if (!clientId || !clientId.trim()) {
+      alert('VITE_GOOGLE_CLIENT_ID configuration is missing. Please configure your Google OAuth Client ID.');
+      return;
+    }
     if ((window as any).google && (window as any).google.accounts && (window as any).google.accounts.id) {
       (window as any).google.accounts.id.initialize({
-        client_id: clientId,
+        client_id: clientId.trim(),
         callback: async (response: any) => {
           if (response && response.credential) {
             await submitGoogleCredential(response.credential);
@@ -367,7 +371,7 @@ export default function App() {
       });
       (window as any).google.accounts.id.prompt((notification: any) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          alert('Google Sign-In prompt was not displayed or was dismissed. Please try again.');
+          alert('Google Sign-In prompt was not displayed or was dismissed. Please ensure popups are enabled.');
         }
       });
     } else {
