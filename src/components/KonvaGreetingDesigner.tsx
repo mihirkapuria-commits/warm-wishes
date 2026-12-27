@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text, Rect, Circle, Group, Line } from 'react-konva';
-import { Sparkles, Download, Layers, AlertTriangle, CreditCard, CheckCircle2, X } from 'lucide-react';
+import { Sparkles, Download, Layers, AlertTriangle, CreditCard, CheckCircle2, X, Camera, User, Check, ArrowRight } from 'lucide-react';
 import { removeBackground } from '@imgly/background-removal';
 
 interface KonvaGreetingDesignerProps {
@@ -22,20 +22,27 @@ export function KonvaGreetingDesigner({
   customerBalance,
   onBalanceUpdate
 }: KonvaGreetingDesignerProps) {
+  // Step 1: Occasion & Recipient State
   const [recipient, setRecipient] = useState(initialRecipient);
   const [occasion, setOccasion] = useState(initialOccasion);
+  const [relationship, setRelationship] = useState('Friend / Family');
   const [language, setLanguage] = useState(initialLanguage);
+  const [customMessage, setCustomMessage] = useState(initialMessage);
+
+  // Step 2: Photograph Upload State
+  const [photoSrc, setPhotoSrc] = useState<string | null>(initialPhotoUrl || null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoQualityWarning, setPhotoQualityWarning] = useState(false);
+
+  // Step 3: Photograph Presentation Mode
   const [photoOption, setPhotoOption] = useState<'full' | 'cutout' | 'destination'>('full');
   const [destinationBg, setDestinationBg] = useState<'london' | 'niagara' | 'statue'>('london');
-  const [presentationStyle, setPresentationStyle] = useState<'card' | 'photoOnly'>('card');
-  const [customMessage, setCustomMessage] = useState(initialMessage);
-  
-  const [photoSrc, setPhotoSrc] = useState<string>(
-    initialPhotoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80'
-  );
   const [cutoutSrc, setCutoutSrc] = useState<string>('');
   const [processingCutout, setProcessingCutout] = useState(false);
   const [cutoutError, setCutoutError] = useState<string | null>(null);
+
+  // Step 4: Greeting Presentation Style
+  const [presentationStyle, setPresentationStyle] = useState<'card' | 'photoOnly'>('card');
 
   // Pricing & Purchases state
   const [standardPrice, setStandardPrice] = useState<number>(5.0);
@@ -88,6 +95,36 @@ export function KonvaGreetingDesigner({
     if (initialMessage) setCustomMessage(initialMessage);
   }, [initialPhotoUrl, initialRecipient, initialOccasion, initialLanguage, initialMessage]);
 
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Please upload a valid image file (JPEG, PNG, WebP).');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setPhotoError('File size exceeds 10MB limit. Please choose a smaller image.');
+      return;
+    }
+    if (file.size < 15000) {
+      setPhotoQualityWarning(true);
+    } else {
+      setPhotoQualityWarning(false);
+    }
+
+    setPhotoError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      setPhotoSrc(result);
+    };
+    reader.onerror = () => {
+      setPhotoError('Failed to read image file. Please try another photograph.');
+    };
+    reader.readAsDataURL(file);
+  };
+
   const runAIBgRemoval = async (imgSrc: string) => {
     if (lastProcessedPhotoRef.current === imgSrc) return;
     lastProcessedPhotoRef.current = imgSrc;
@@ -101,7 +138,7 @@ export function KonvaGreetingDesigner({
       const url = URL.createObjectURL(blob);
       setCutoutSrc(url);
     } catch (err: any) {
-      console.warn('AI background removal error:', err);
+      console.warn('Background removal extraction error:', err);
       setCutoutError('Background removal extraction failed. Original photograph preserved.');
       setCutoutSrc('');
       if (photoOption === 'destination' || photoOption === 'cutout') {
@@ -124,6 +161,9 @@ export function KonvaGreetingDesigner({
       img.crossOrigin = 'anonymous';
       img.src = photoSrc;
       img.onload = () => setPhotoImg(img);
+      img.onerror = () => setPhotoError('Failed to load image into canvas preview.');
+    } else {
+      setPhotoImg(null);
     }
   }, [photoSrc]);
 
@@ -262,7 +302,7 @@ export function KonvaGreetingDesigner({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `MyWarmWishes-Clean-${recipient}-${designName}.png`;
+      a.download = `MyWarmWishes-Clean-${recipient || 'Greeting'}-${designName}.png`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -272,21 +312,21 @@ export function KonvaGreetingDesigner({
 
   const getGreetingText = () => {
     if (language === 'Hindi') {
-      if (occasion === 'Birthday') return `शुभ जन्मदिन ${recipient}!`;
-      if (occasion === 'Anniversary') return `शुभ विवाह वर्षगांठ ${recipient}!`;
-      if (occasion === 'Wedding') return `विवाह की हार्दिक शुभकामनाएं ${recipient}!`;
-      return `उत्सव की हार्दिक शुभकामनाएं ${recipient}!`;
+      if (occasion === 'Birthday') return `शुभ जन्मदिन ${recipient || 'प्रिय'}!`;
+      if (occasion === 'Anniversary') return `शुभ विवाह वर्षगांठ ${recipient || 'प्रिय'}!`;
+      if (occasion === 'Wedding') return `विवाह की हार्दिक शुभकामनाएं ${recipient || 'प्रिय'}!`;
+      return `उत्सव की हार्दिक शुभकामनाएं ${recipient || 'प्रिय'}!`;
     }
     if (language === 'Gujarati') {
-      if (occasion === 'Birthday') return `શુભ જન્મદિન ${recipient}!`;
-      if (occasion === 'Anniversary') return `લગ્નસરાની શુભકામનાઓ ${recipient}!`;
-      if (occasion === 'Wedding') return `લગ્ન મંગલસૂત્ર ${recipient}!`;
-      return `શુભેચ્છાઓ ${recipient}!`;
+      if (occasion === 'Birthday') return `શુભ જન્મદિન ${recipient || 'પ્રિય'}!`;
+      if (occasion === 'Anniversary') return `લગ્નસરાની શુભકામનાઓ ${recipient || 'પ્રિય'}!`;
+      if (occasion === 'Wedding') return `લગ્ન મંગલસૂત્ર ${recipient || 'પ્રિય'}!`;
+      return `શુભેચ્છાઓ ${recipient || 'પ્રિય'}!`;
     }
-    if (occasion === 'Birthday') return `Happy Birthday ${recipient}!`;
-    if (occasion === 'Anniversary') return `Happy Anniversary ${recipient}!`;
-    if (occasion === 'Wedding') return `Happy Wedding ${recipient}!`;
-    return `Happy ${occasion} ${recipient}!`;
+    if (occasion === 'Birthday') return `Happy Birthday ${recipient || 'Dear'}!`;
+    if (occasion === 'Anniversary') return `Happy Anniversary ${recipient || 'Dear'}!`;
+    if (occasion === 'Wedding') return `Happy Wedding ${recipient || 'Dear'}!`;
+    return `Happy ${occasion} ${recipient || 'Dear'}!`;
   };
 
   const renderDesignContent = (designId: number) => {
@@ -295,13 +335,13 @@ export function KonvaGreetingDesigner({
     return (
       <Layer>
         {designId === 1 && (
-          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#311026', 1, '#150810']} />
+          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#452B3F', 1, '#2D1B29']} />
         )}
         {designId === 2 && (
-          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#fdfbfb', 1, '#ebedee']} />
+          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#FAF7F2', 1, '#F3E7E5']} />
         )}
         {designId === 3 && (
-          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#0f172a', 1, '#1e1b4b']} />
+          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#333039', 1, '#1A181D']} />
         )}
         {designId === 4 && (
           <Rect width={400} height={480} fill="#000000" />
@@ -314,7 +354,7 @@ export function KonvaGreetingDesigner({
         {photoOption === 'destination' ? (
           isDestinationValid && cutoutImg ? (
             <Group>
-              <Circle x={200} y={200} radius={105} fill="#d97706" shadowBlur={15} shadowColor="black" />
+              <Circle x={200} y={200} radius={105} fill="#C6A56B" shadowBlur={15} shadowColor="black" />
               <KonvaImage
                 image={cutoutImg}
                 x={105}
@@ -355,13 +395,13 @@ export function KonvaGreetingDesigner({
           ) : (
             <Group>
               <Rect x={65} y={60} width={270} height={280} cornerRadius={18} fill="#1e293b" />
-              <Text text={processingCutout ? "Processing AI Cutout..." : "Cutout failed. Use Option A."} x={75} y={180} width={250} align="center" fontSize={12} fill="#f87171" wrap="word" />
+              <Text text={processingCutout ? "Processing AI Cutout..." : "Cutout failed. Use Full Photo mode."} x={75} y={180} width={250} align="center" fontSize={12} fill="#f87171" wrap="word" />
             </Group>
           )
         ) : (
           <Group>
             <Rect x={55} y={50} width={290} height={300} cornerRadius={16} fill="#ffffff" shadowBlur={12} shadowColor="black" />
-            {photoImg && (
+            {photoImg ? (
               <KonvaImage
                 image={photoImg}
                 x={65}
@@ -369,39 +409,44 @@ export function KonvaGreetingDesigner({
                 width={270}
                 height={280}
               />
+            ) : (
+              <Group>
+                <Rect x={65} y={60} width={270} height={280} fill="#FAF7F2" cornerRadius={16} />
+                <Text text="Please upload a photograph in Step 2" x={75} y={180} width={250} align="center" fontSize={12} fill="#C98791" fontStyle="bold" wrap="word" />
+              </Group>
             )}
           </Group>
         )}
 
         {designId === 1 && presentationStyle === 'card' && (
           <Group>
-            <Rect x={20} y={20} width={360} height={440} stroke="#f59e0b" strokeWidth={2.5} cornerRadius={12} />
-            <Text text={getGreetingText()} x={25} y={380} width={350} align="center" fontSize={22} fill="#fef08a" fontStyle="bold" fontFamily="serif" wrap="word" />
-            <Text text={`"${customMessage}"`} x={30} y={420} width={340} align="center" fontSize={11} fill="#fde047" fontStyle="italic" wrap="word" />
+            <Rect x={20} y={20} width={360} height={440} stroke="#C6A56B" strokeWidth={2.5} cornerRadius={12} />
+            <Text text={getGreetingText()} x={25} y={380} width={350} align="center" fontSize={22} fill="#FAF7F2" fontStyle="bold" fontFamily="serif" wrap="word" />
+            <Text text={`"${customMessage}"`} x={30} y={420} width={340} align="center" fontSize={11} fill="#C6A56B" fontStyle="italic" wrap="word" />
           </Group>
         )}
 
         {designId === 2 && presentationStyle === 'card' && (
           <Group>
-            <Rect x={25} y={25} width={350} height={430} stroke="#db2777" strokeWidth={2} cornerRadius={16} />
-            <Text text={getGreetingText()} x={30} y={375} width={340} align="center" fontSize={21} fill="#be185d" fontStyle="bold" fontFamily="sans-serif" wrap="word" />
-            <Text text={`"${customMessage}"`} x={35} y={415} width={330} align="center" fontSize={11} fill="#831843" wrap="word" />
+            <Rect x={25} y={25} width={350} height={430} stroke="#C98791" strokeWidth={2} cornerRadius={16} />
+            <Text text={getGreetingText()} x={30} y={375} width={340} align="center" fontSize={21} fill="#452B3F" fontStyle="bold" fontFamily="sans-serif" wrap="word" />
+            <Text text={`"${customMessage}"`} x={35} y={415} width={330} align="center" fontSize={11} fill="#333039" wrap="word" />
           </Group>
         )}
 
         {designId === 3 && presentationStyle === 'card' && (
           <Group>
-            <Line points={[30, 30, 370, 30]} stroke="#38bdf8" strokeWidth={3} dash={[8, 8]} />
-            <Text text={getGreetingText()} x={30} y={375} width={340} align="center" fontSize={22} fill="#38bdf8" fontStyle="bold" wrap="word" />
-            <Text text={`"${customMessage}"`} x={35} y={415} width={330} align="center" fontSize={11} fill="#e2e8f0" wrap="word" />
+            <Line points={[30, 30, 370, 30]} stroke="#C6A56B" strokeWidth={3} dash={[8, 8]} />
+            <Text text={getGreetingText()} x={30} y={375} width={340} align="center" fontSize={22} fill="#C6A56B" fontStyle="bold" wrap="word" />
+            <Text text={`"${customMessage}"`} x={35} y={415} width={330} align="center" fontSize={11} fill="#FAF7F2" wrap="word" />
           </Group>
         )}
 
         {designId === 4 && presentationStyle === 'card' && (
           <Group>
-            <Rect x={30} y={30} width={340} height={420} stroke="#10b981" strokeWidth={2} cornerRadius={20} />
-            <Text text={getGreetingText()} x={35} y={375} width={330} align="center" fontSize={21} fill="#34d399" fontStyle="bold" wrap="word" />
-            <Text text={`"${customMessage}"`} x={40} y={415} width={320} align="center" fontSize={11} fill="#a7f3d0" wrap="word" />
+            <Rect x={30} y={30} width={340} height={420} stroke="#C98791" strokeWidth={2} cornerRadius={20} />
+            <Text text={getGreetingText()} x={35} y={375} width={330} align="center" fontSize={21} fill="#FAF7F2" fontStyle="bold" wrap="word" />
+            <Text text={`"${customMessage}"`} x={40} y={415} width={320} align="center" fontSize={11} fill="#C6A56B" wrap="word" />
           </Group>
         )}
       </Layer>
@@ -411,116 +456,259 @@ export function KonvaGreetingDesigner({
   const isDestinationEnabled = Boolean(cutoutImg && !processingCutout && !cutoutError);
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white p-6 rounded-3xl border border-rose-100 shadow-sm space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Layers className="w-5 h-5 text-rose-600" /> Konva Greeting Designer & Secure Purchase Engine
-          </h3>
-          <div className="flex bg-slate-100 p-1 rounded-xl">
-            <button
-              onClick={() => setPresentationStyle('card')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                presentationStyle === 'card' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              Card Style
-            </button>
-            <button
-              onClick={() => setPresentationStyle('photoOnly')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                presentationStyle === 'photoOnly' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              Photo Only
-            </button>
-          </div>
+    <div className="max-w-5xl mx-auto space-y-10 font-inter text-[#333039]">
+      {/* Studio Header */}
+      <div className="text-center space-y-3 bg-white p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm">
+        <span className="inline-flex items-center gap-1.5 bg-[#F3E7E5] text-[#452B3F] px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#C98791]/30">
+          <Sparkles className="w-4 h-4 text-[#C6A56B]" /> Standard Greeting Studio
+        </span>
+        <h1 className="text-3xl sm:text-4xl font-playfair font-bold text-[#452B3F]">Create Your Personalized Greeting</h1>
+        <p className="text-sm text-[#333039]/70 max-w-xl mx-auto">Follow the simple steps below to upload your photograph, customise your message, and preview 4 professional designs.</p>
+      </div>
+
+      {/* Step 1: Occasion and Recipient */}
+      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm space-y-6">
+        <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
+          <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">1</div>
+          <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Occasion and Recipient Details</h3>
         </div>
 
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-700 uppercase">Photograph Composition Mode</label>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              onClick={() => setPhotoOption('full')}
-              className={`py-2 px-2 rounded-xl text-xs font-bold border text-center ${
-                photoOption === 'full' ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-700 border-slate-200'
-              }`}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div>
+            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Occasion</label>
+            <select
+              value={occasion}
+              onChange={(e) => setOccasion(e.target.value)}
+              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
             >
-              A. Full Photo
-            </button>
-            <button
-              disabled={!cutoutImg || processingCutout || !!cutoutError}
-              onClick={() => setPhotoOption('cutout')}
-              className={`py-2 px-2 rounded-xl text-xs font-bold border text-center ${
-                !cutoutImg || processingCutout || !!cutoutError
-                  ? 'opacity-50 cursor-not-allowed bg-slate-200 text-slate-400 border-slate-200'
-                  : photoOption === 'cutout'
-                  ? 'bg-rose-600 text-white border-rose-600'
-                  : 'bg-slate-50 text-slate-700 border-slate-200'
-              }`}
-            >
-              B. AI Person Cutout
-            </button>
-            <button
-              disabled={!isDestinationEnabled}
-              onClick={() => {
-                if (isDestinationEnabled) setPhotoOption('destination');
-              }}
-              className={`py-2 px-2 rounded-xl text-xs font-bold border text-center ${
-                !isDestinationEnabled
-                  ? 'opacity-50 cursor-not-allowed bg-slate-200 text-slate-400 border-slate-200'
-                  : photoOption === 'destination'
-                  ? 'bg-rose-600 text-white border-rose-600'
-                  : 'bg-slate-50 text-slate-700 border-slate-200'
-              }`}
-            >
-              C. Destination
-            </button>
+              <option value="Birthday">Birthday</option>
+              <option value="Anniversary">Anniversary</option>
+              <option value="Wedding">Wedding</option>
+              <option value="Diwali">Diwali / Festivals</option>
+              <option value="Christmas & New Year">Christmas & New Year</option>
+              <option value="Congratulations">Congratulations</option>
+              <option value="Get Well Soon">Get Well Soon</option>
+              <option value="Business Greeting">Business Greeting</option>
+            </select>
           </div>
 
-          {photoOption === 'destination' && isDestinationEnabled && (
-            <div className="pt-2">
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Select Landmark Destination</label>
-              <select
-                value={destinationBg}
-                onChange={(e: any) => setDestinationBg(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold"
-              >
-                <option value="london">London Bridge / Big Ben</option>
-                <option value="niagara">Niagara Falls</option>
-                <option value="statue">Statue of Liberty</option>
-              </select>
-            </div>
-          )}
+          <div>
+            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Language</label>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
+            >
+              <option value="English">English</option>
+              <option value="Hindi">Hindi (हिंदी)</option>
+              <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+            </select>
+          </div>
 
-          {processingCutout && (
-            <p className="text-xs text-amber-600 font-semibold animate-pulse pt-1">Running browser-side AI background removal...</p>
-          )}
-          {cutoutError && (
-            <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{cutoutError}</span>
-            </div>
-          )}
-          {purchaseError && (
-            <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{purchaseError}</span>
-            </div>
-          )}
+          <div>
+            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Recipient Name *</label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Amitbhai"
+              value={recipient}
+              onChange={(e) => setRecipient(e.target.value)}
+              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
+            />
+          </div>
+
+          <div className="sm:col-span-3">
+            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Custom Greeting Message *</label>
+            <textarea
+              rows={2}
+              required
+              placeholder="Enter greeting message to display across all 4 design previews"
+              value={customMessage}
+              onChange={(e) => setCustomMessage(e.target.value)}
+              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
+            />
+          </div>
         </div>
       </div>
 
-      {/* 4 Finished Design Previews Grid */}
-      <div className="bg-slate-900 p-6 rounded-3xl shadow-xl space-y-6">
-        <div className="flex items-center justify-between text-white text-xs font-medium px-2">
-          <span className="flex items-center gap-1.5 text-amber-300 font-bold">
-            <Sparkles className="w-4 h-4" /> 4 Finished Design Previews (Preview Free • ₹{standardPrice} per Selected Design)
-          </span>
-          <span className="text-slate-400">Recipient: {recipient} • {language} • {occasion}</span>
+      {/* Step 2: Upload Photograph */}
+      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm space-y-6">
+        <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
+          <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">2</div>
+          <div>
+            <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Upload Photograph</h3>
+            <p className="text-xs text-[#333039]/70">Your original photograph and face identity are preserved in standard mode without paid AI generation.</p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="flex flex-col sm:flex-row items-center gap-6">
+          <div className="w-28 h-28 rounded-2xl bg-[#FAF7F2] border border-[#C6A56B]/30 flex items-center justify-center overflow-hidden shadow-inner shrink-0 relative">
+            {photoSrc ? (
+              <img src={photoSrc} alt="Customer Upload" className="w-full h-full object-cover" />
+            ) : (
+              <User className="w-10 h-10 text-[#C98791]" />
+            )}
+          </div>
+
+          <div className="flex-1 space-y-3 w-full">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoUpload}
+              className="text-xs text-[#333039] file:mr-4 file:py-2.5 file:px-5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#452B3F] file:text-[#FAF7F2] hover:file:bg-[#333039] cursor-pointer"
+            />
+            {photoSrc ? (
+              <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" /> Photograph uploaded successfully and loaded into canvas.
+              </p>
+            ) : (
+              <p className="text-xs text-amber-700 font-semibold flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4" /> Please upload your photograph to begin designing.
+              </p>
+            )}
+            {photoQualityWarning && (
+              <p className="text-xs text-amber-600 font-semibold flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5" /> Warning: Uploaded photo resolution is low.
+              </p>
+            )}
+            {photoError && (
+              <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{photoError}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Step 3: Choose Photograph Presentation Mode */}
+      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm space-y-6">
+        <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
+          <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">3</div>
+          <div>
+            <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Choose Photograph Presentation Mode</h3>
+            <p className="text-xs text-[#333039]/70">Select full photo, AI person cutout, or destination background compositing.</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <button
+            onClick={() => setPhotoOption('full')}
+            className={`p-4 rounded-2xl border text-left space-y-1 transition-all cursor-pointer ${
+              photoOption === 'full' ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-md' : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30 hover:border-[#C6A56B]'
+            }`}
+          >
+            <p className="font-bold text-sm">A. Full Original Photo</p>
+            <p className={`text-xs ${photoOption === 'full' ? 'text-[#FAF7F2]/80' : 'text-[#333039]/70'}`}>Keeps your complete original photograph intact.</p>
+          </button>
+
+          <button
+            disabled={!cutoutImg || processingCutout || !!cutoutError}
+            onClick={() => setPhotoOption('cutout')}
+            className={`p-4 rounded-2xl border text-left space-y-1 transition-all ${
+              !cutoutImg || processingCutout || !!cutoutError
+                ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
+                : photoOption === 'cutout'
+                ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-md cursor-pointer'
+                : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30 hover:border-[#C6A56B] cursor-pointer'
+            }`}
+          >
+            <p className="font-bold text-sm">B. AI Person Cutout</p>
+            <p className="text-xs opacity-80">Removes background cleanly using browser AI.</p>
+          </button>
+
+          <button
+            disabled={!isDestinationEnabled}
+            onClick={() => {
+              if (isDestinationEnabled) setPhotoOption('destination');
+            }}
+            className={`p-4 rounded-2xl border text-left space-y-1 transition-all ${
+              !isDestinationEnabled
+                ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
+                : photoOption === 'destination'
+                ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-md cursor-pointer'
+                : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30 hover:border-[#C6A56B] cursor-pointer'
+            }`}
+          >
+            <p className="font-bold text-sm">C. Destination Background</p>
+            <p className="text-xs opacity-80">Composites cutout onto landmark scenes.</p>
+          </button>
+        </div>
+
+        {photoOption === 'destination' && isDestinationEnabled && (
+          <div className="pt-2">
+            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1">Select Landmark Destination</label>
+            <select
+              value={destinationBg}
+              onChange={(e: any) => setDestinationBg(e.target.value)}
+              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-xs font-semibold"
+            >
+              <option value="london">London Bridge / Big Ben</option>
+              <option value="niagara">Niagara Falls</option>
+              <option value="statue">Statue of Liberty</option>
+            </select>
+          </div>
+        )}
+
+        {processingCutout && (
+          <p className="text-xs text-[#C6A56B] font-semibold animate-pulse pt-1">Running browser-side AI background removal...</p>
+        )}
+        {cutoutError && (
+          <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{cutoutError}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Step 4: Choose Greeting Presentation Style */}
+      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm space-y-6">
+        <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
+          <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">4</div>
+          <div>
+            <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Choose Greeting Presentation Style</h3>
+            <p className="text-xs text-[#333039]/70">Select card style with decorative borders and text or clean photo-only composition.</p>
+          </div>
+        </div>
+
+        <div className="flex gap-4">
+          <button
+            onClick={() => setPresentationStyle('card')}
+            className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              presentationStyle === 'card' ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-sm' : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30'
+            }`}
+          >
+            Card Style (Text & Borders)
+          </button>
+          <button
+            onClick={() => setPresentationStyle('photoOnly')}
+            className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              presentationStyle === 'photoOnly' ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-sm' : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30'
+            }`}
+          >
+            Photo-Only Composition
+          </button>
+        </div>
+      </div>
+
+      {/* Step 5: Preview 4 Distinct Designs & Purchase */}
+      <div className="bg-[#333039] p-8 rounded-3xl shadow-xl space-y-8">
+        <div className="flex items-center justify-between text-[#FAF7F2] text-xs font-medium px-2 border-b border-white/10 pb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-[#C6A56B] text-white font-bold flex items-center justify-center text-xs">5</div>
+            <span className="text-amber-300 font-bold text-sm">Preview 4 Distinct Design Options (Preview Free • ₹{standardPrice} per Selected Design)</span>
+          </div>
+          <span className="text-slate-300 font-medium">Recipient: {recipient || 'Dear'} • {language} • {occasion}</span>
+        </div>
+
+        {purchaseError && (
+          <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{purchaseError}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {[
             { id: 'des_1', name: 'Design 1: Royal Baroque', ref: stageRef1 },
             { id: 'des_2', name: 'Design 2: Minimalist Floral', ref: stageRef2 },
@@ -531,19 +719,19 @@ export function KonvaGreetingDesigner({
             const purchaseId = purchasedDesigns[d.id];
 
             return (
-              <div key={d.id} className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3 flex flex-col items-center">
+              <div key={d.id} className="bg-[#1A181D] p-6 rounded-3xl border border-white/10 space-y-4 flex flex-col items-center shadow-lg">
                 <div className="flex justify-between items-center w-full text-xs">
-                  <span className="font-bold text-amber-400">{d.name}</span>
+                  <span className="font-bold text-amber-300 text-sm font-playfair">{d.name}</span>
                   {isPurchased ? (
-                    <span className="bg-emerald-500/20 text-emerald-400 font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <span className="bg-emerald-500/20 text-emerald-400 font-bold px-3 py-1 rounded-full flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Purchased
                     </span>
                   ) : (
-                    <span className="text-slate-400 font-medium">Preview Free (₹{standardPrice})</span>
+                    <span className="text-slate-300 font-medium bg-white/5 px-3 py-1 rounded-full">Preview Free (₹{standardPrice})</span>
                   )}
                 </div>
 
-                <div className="rounded-xl overflow-hidden border border-slate-700 scale-[0.85] origin-top">
+                <div className="rounded-2xl overflow-hidden border border-white/10 bg-black shadow-inner scale-[0.88] origin-top">
                   <Stage width={400} height={480} ref={d.ref}>
                     {renderDesignContent(parseInt(d.id.replace('des_', '')))}
                   </Stage>
@@ -551,21 +739,19 @@ export function KonvaGreetingDesigner({
 
                 <div className="w-full pt-1">
                   {isPurchased ? (
-                    <div className="flex gap-2 w-full">
-                      <button
-                        onClick={() => handleDownload(purchaseId, d.name)}
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Download className="w-3.5 h-3.5" /> Download Again (Free)
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => handleDownload(purchaseId, d.name)}
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all"
+                    >
+                      <Download className="w-4 h-4" /> Download Again (Free)
+                    </button>
                   ) : (
                     <button
                       disabled={savingWish}
                       onClick={() => handlePurchaseClick(d.id, d.ref, d.name)}
-                      className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md hover:opacity-95 cursor-pointer"
+                      className="w-full bg-gradient-to-r from-[#C98791] to-[#C6A56B] text-[#FAF7F2] font-bold py-3.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-95 cursor-pointer transition-all"
                     >
-                      <CreditCard className="w-3.5 h-3.5" /> {savingWish ? 'Saving...' : `Purchase & Download (₹${standardPrice})`}
+                      <CreditCard className="w-4 h-4" /> {savingWish ? 'Saving...' : `Purchase & Download (₹${standardPrice})`}
                     </button>
                   )}
                 </div>
