@@ -624,48 +624,48 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-grow">
         {activeTab === 'home' && (
-          <div className="space-y-16 pb-24 bg-slate-50/50">
+          <div className="space-y-20 pb-28 bg-[#FAF7F2] text-[#333039] font-inter">
             {/* Hero Section */}
-            <section className="relative overflow-hidden pt-12 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+            <section className="relative overflow-hidden pt-16 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-                  <div className="inline-flex items-center gap-2 bg-rose-50 text-rose-600 px-4 py-2 rounded-full text-xs font-bold tracking-wide uppercase border border-rose-100">
-                    <Sparkles className="w-4 h-4 text-rose-600" />
-                    MyWarmWishes.com Studio
+                <div className="lg:col-span-7 space-y-8 text-center lg:text-left">
+                  <div className="inline-flex items-center gap-2 bg-[#F3E7E5] text-[#452B3F] px-4 py-2 rounded-full text-xs font-semibold tracking-wide uppercase border border-[#C98791]/30">
+                    <Sparkles className="w-4 h-4 text-[#C6A56B]" />
+                    A little warmth. A lasting wish.
                   </div>
-                  <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-900 tracking-tight leading-tight">
-                    Turn Your Celebration Moments Into <span className="text-rose-600">Unforgettable AI Greetings</span>
+                  <h1 className="text-4xl sm:text-5xl lg:text-6xl font-playfair font-bold text-[#452B3F] tracking-tight leading-tight">
+                    Turn Your Celebration Moments Into <span className="text-[#C98791] italic">Unforgettable Warm Wishes</span>
                   </h1>
-                  <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                    Express your love in your language. Upload photograph, preserve identity, select from 4 professional designs, and download stunning high-resolution images for your loved ones.
+                  <p className="text-base sm:text-lg text-[#333039]/80 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-inter">
+                    Express your love in English, Hindi, or Gujarati. Upload your photograph, preserve your personal identity, select from 4 professional designs, and download stunning high-resolution greetings for your loved ones.
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                     <button
                       onClick={() => setActiveTab('create')}
-                      className="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-8 py-3.5 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto bg-[#452B3F] hover:bg-[#333039] text-[#FAF7F2] text-sm font-semibold px-8 py-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4" />
+                      <Sparkles className="w-4 h-4 text-[#C6A56B]" />
                       Create Your Greeting
                     </button>
                     <button
                       onClick={() => setActiveTab('occasions')}
-                      className="w-full sm:w-auto bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 text-sm font-semibold px-8 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto bg-white hover:bg-[#F3E7E5]/50 border border-[#C6A56B]/40 text-[#452B3F] text-sm font-semibold px-8 py-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                     >
                       Explore Occasions
-                      <ArrowRight className="w-4 h-4 text-slate-600" />
+                      <ArrowRight className="w-4 h-4 text-[#C6A56B]" />
                     </button>
                   </div>
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 pt-4 text-xs font-medium text-slate-600">
+                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 pt-4 text-xs font-medium text-[#333039]/70">
                     <div className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-rose-600" />
+                      <Check className="w-4 h-4 text-[#C6A56B]" />
                       Original Photo Preserved
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-rose-600" />
-                      In Your Language
+                      <Check className="w-4 h-4 text-[#C6A56B]" />
+                      Multi-Language Support
                     </div>
                     <div className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-rose-600" />
+                      <Check className="w-4 h-4 text-[#C6A56B]" />
                       Instant HD Download
                     </div>
                   </div>
@@ -673,26 +673,26 @@ export default function App() {
 
                 {/* Hero Showcase Card */}
                 <div className="lg:col-span-5">
-                  <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-100 relative">
-                    <div className="absolute -top-3 -right-3 bg-rose-600 text-white text-xs font-bold px-3.5 py-1 rounded-full shadow-xs flex items-center gap-1">
+                  <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-xl border border-[#C6A56B]/20 relative">
+                    <div className="absolute -top-3 -right-3 bg-[#C6A56B] text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-md flex items-center gap-1.5 uppercase tracking-wider">
                       <Sparkles className="w-3.5 h-3.5" /> Sample AI Image
                     </div>
-                    <div className="relative h-72 rounded-xl overflow-hidden bg-slate-900 shadow-inner flex flex-col justify-end">
+                    <div className="relative h-80 rounded-2xl overflow-hidden bg-slate-900 shadow-inner flex flex-col justify-end">
                       <img src="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png" alt="Sample AI Greeting Card - Happy Birthday Angel" className="absolute inset-0 w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
-                      <div className="relative z-10 p-5 space-y-1.5">
-                        <span className="inline-block bg-amber-500 text-white font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
-                          Sample AI Image
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
+                      <div className="relative z-10 p-6 space-y-2">
+                        <span className="inline-block bg-[#C98791] text-white font-bold text-[10px] px-3 py-1 rounded-full uppercase tracking-widest shadow-sm">
+                          Featured Greeting
                         </span>
-                        <h3 className="text-lg font-extrabold text-white">Happy Birthday Angel!</h3>
-                        <p className="text-xs text-slate-200 italic">
+                        <h3 className="text-xl font-playfair font-bold text-white">Happy Birthday Angel!</h3>
+                        <p className="text-xs text-slate-200 italic font-cormorant leading-relaxed">
                           "May all your dreams come true, and may every day bring you happiness, good health and love."
                         </p>
                       </div>
                     </div>
-                    <div className="mt-4 flex items-center justify-between text-xs text-slate-600 pt-3 border-t border-slate-100">
-                      <span>Featured Greeting</span>
-                      <span className="font-semibold text-rose-600">Sample AI Image Showcase</span>
+                    <div className="mt-4 flex items-center justify-between text-xs text-[#333039]/70 pt-3 border-t border-[#F3E7E5]">
+                      <span className="font-medium">MyWarmWishes Standard & AI Studio</span>
+                      <span className="font-bold text-[#452B3F]">Verified Sample</span>
                     </div>
                   </div>
                 </div>
@@ -701,45 +701,46 @@ export default function App() {
 
             {/* Benefits Section */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-              <div className="text-center max-w-2xl mx-auto mb-12 space-y-3">
-                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Why Choose MyWarmWishes</h2>
-                <p className="text-sm text-slate-600">Built with modern AI technology and designed for heartfelt personal connections.</p>
+              <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
+                <span className="text-xs font-bold tracking-widest text-[#C6A56B] uppercase">Why Choose Us</span>
+                <h2 className="text-3xl sm:text-4xl font-playfair font-bold text-[#452B3F]">Crafted with Warmth and Care</h2>
+                <p className="text-sm text-[#333039]/70">Designed for heartfelt personal connections and professional warmth.</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                    <Sparkles className="w-6 h-6" />
+                <div className="bg-white rounded-3xl border border-[#C6A56B]/20 shadow-warm p-8 space-y-4 transition-transform hover:-translate-y-1">
+                  <div className="w-14 h-14 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center shadow-inner">
+                    <Sparkles className="w-7 h-7 text-[#C6A56B]" />
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900">AI-Powered Greetings</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">Generate 4 distinct professional design options instantly tailored to your recipient and occasion.</p>
+                  <h3 className="text-xl font-playfair font-bold text-[#452B3F]">4 Distinct AI Previews</h3>
+                  <p className="text-sm text-[#333039]/70 leading-relaxed font-inter">Generate four unique professional design choices instantly tailored to your recipient, language, and occasion.</p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                    <User className="w-6 h-6" />
+                <div className="bg-white rounded-3xl border border-[#C6A56B]/20 shadow-warm p-8 space-y-4 transition-transform hover:-translate-y-1">
+                  <div className="w-14 h-14 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center shadow-inner">
+                    <User className="w-7 h-7 text-[#C6A56B]" />
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900">Identity Preservation</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">Your uploaded photographs and facial identity are preserved with care in standard mode greetings.</p>
+                  <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Facial Identity Preserved</h3>
+                  <p className="text-sm text-[#333039]/70 leading-relaxed font-inter">Your original photographs and family facial identity are preserved with care and authenticity in standard mode.</p>
                 </div>
-                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8 space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                    <CreditCard className="w-6 h-6" />
+                <div className="bg-white rounded-3xl border border-[#C6A56B]/20 shadow-warm p-8 space-y-4 transition-transform hover:-translate-y-1">
+                  <div className="w-14 h-14 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center shadow-inner">
+                    <CreditCard className="w-7 h-7 text-[#C6A56B]" />
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900">Affordable Pricing</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">Standard greetings include unlimited free re-downloads for all purchased designs.</p>
+                  <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Free Re-downloads</h3>
+                  <p className="text-sm text-[#333039]/70 leading-relaxed font-inter">Pay once via your secure wallet and enjoy unlimited free re-downloads for all your purchased greeting designs.</p>
                 </div>
               </div>
             </section>
 
-            {/* Featured Gifting Occasions Catalog (Archies Inspired) */}
+            {/* Featured Gifting Occasions Catalog */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-              <div className="flex flex-col sm:flex-row items-center justify-between mb-8">
+              <div className="flex flex-col sm:flex-row items-center justify-between mb-10">
                 <div>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Explore Gifting Occasions</h2>
-                  <p className="text-sm text-slate-600 mt-1">Select an occasion to start creating your personalized greeting.</p>
+                  <span className="text-xs font-bold tracking-widest text-[#C6A56B] uppercase">Occasions & Celebrations</span>
+                  <h2 className="text-3xl font-playfair font-bold text-[#452B3F] mt-1">Explore Gifting Occasions</h2>
                 </div>
                 <button
                   onClick={() => setActiveTab('occasions')}
-                  className="mt-4 sm:mt-0 text-rose-600 font-semibold text-sm hover:underline flex items-center gap-1"
+                  className="mt-4 sm:mt-0 text-[#452B3F] font-bold text-sm hover:text-[#C6A56B] transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   View All Occasions <ArrowRight className="w-4 h-4" />
                 </button>
@@ -747,25 +748,25 @@ export default function App() {
 
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                  { name: 'Birthday', desc: 'Heartfelt birthday wishes & photo greetings', bg: 'from-rose-500 to-amber-500' },
-                  { name: 'Anniversary', desc: 'Celebrate years of love & togetherness', bg: 'from-rose-600 to-pink-600' },
-                  { name: 'Wedding', desc: 'Elegant wedding blessings & moments', bg: 'from-amber-500 to-rose-600' },
-                  { name: 'Diwali / Festivals', desc: 'Joyful festive celebrations & greetings', bg: 'from-purple-600 to-rose-600' }
+                  { name: 'Birthday', desc: 'Heartfelt birthday wishes & photo greetings', bg: 'from-[#C98791] to-[#C6A56B]' },
+                  { name: 'Anniversary', desc: 'Celebrate years of love & togetherness', bg: 'from-[#452B3F] to-[#C98791]' },
+                  { name: 'Wedding', desc: 'Elegant wedding blessings & moments', bg: 'from-[#C6A56B] to-[#452B3F]' },
+                  { name: 'Diwali / Festivals', desc: 'Joyful festive celebrations & greetings', bg: 'from-[#452B3F] to-[#C6A56B]' }
                 ].map((occ, idx) => (
                   <div
                     key={idx}
                     onClick={() => { setOccasion(occ.name); setActiveTab('create'); }}
-                    className="group bg-white rounded-2xl border border-slate-100 shadow-sm p-6 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-4"
+                    className="group bg-white rounded-3xl border border-[#C6A56B]/20 shadow-warm p-6 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between space-y-4"
                   >
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-tr ${occ.bg} text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:scale-105 transition-transform`}>
+                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${occ.bg} text-white flex items-center justify-center font-bold text-lg shadow-md group-hover:scale-105 transition-transform`}>
                       {occ.name[0]}
                     </div>
                     <div className="space-y-1">
-                      <h3 className="text-base font-bold text-slate-900 group-hover:text-rose-600 transition-colors">{occ.name}</h3>
-                      <p className="text-xs text-slate-500 leading-relaxed">{occ.desc}</p>
+                      <h3 className="text-base font-playfair font-bold text-[#452B3F] group-hover:text-[#C6A56B] transition-colors">{occ.name}</h3>
+                      <p className="text-xs text-[#333039]/70 leading-relaxed">{occ.desc}</p>
                     </div>
-                    <div className="pt-2 text-xs font-bold text-rose-600 flex items-center gap-1">
-                      Create Now <ArrowRight className="w-3.5 h-3.5" />
+                    <div className="pt-2 text-xs font-bold text-[#452B3F] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                      Create Now <ArrowRight className="w-3.5 h-3.5 text-[#C6A56B]" />
                     </div>
                   </div>
                 ))}
@@ -773,26 +774,27 @@ export default function App() {
             </section>
 
             {/* Proof / How It Works Section */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 bg-white rounded-3xl border border-slate-100 shadow-sm">
-              <div className="text-center max-w-2xl mx-auto mb-12 space-y-3">
-                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">How It Works in 3 Simple Steps</h2>
-                <p className="text-sm text-slate-600">Create and buy your greeting image in under a minute.</p>
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 bg-white rounded-3xl border border-[#C6A56B]/20 shadow-warm">
+              <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
+                <span className="text-xs font-bold tracking-widest text-[#C6A56B] uppercase">Simple Process</span>
+                <h2 className="text-3xl font-playfair font-bold text-[#452B3F]">How It Works in 3 Simple Steps</h2>
+                <p className="text-sm text-[#333039]/70">Create and download your personalized warm wish in under a minute.</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="p-6 text-center space-y-3">
-                  <div className="w-10 h-10 rounded-full bg-rose-600 text-white font-bold flex items-center justify-center mx-auto text-sm">1</div>
-                  <h4 className="font-bold text-slate-900">Upload & Select Occasion</h4>
-                  <p className="text-xs text-slate-600">Choose your occasion (Birthday, Anniversary, etc.), language, and upload your photograph.</p>
+                <div className="p-8 text-center space-y-4 bg-[#FAF7F2] rounded-2xl border border-[#F3E7E5]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#452B3F] text-white font-playfair font-bold flex items-center justify-center mx-auto text-base shadow-md">1</div>
+                  <h4 className="font-playfair font-bold text-[#452B3F] text-lg">Upload & Select Occasion</h4>
+                  <p className="text-xs text-[#333039]/70 leading-relaxed font-inter">Choose your occasion (Birthday, Anniversary, etc.), language (English, Hindi, Gujarati), and upload your photo.</p>
                 </div>
-                <div className="p-6 text-center space-y-3">
-                  <div className="w-10 h-10 rounded-full bg-rose-600 text-white font-bold flex items-center justify-center mx-auto text-sm">2</div>
-                  <h4 className="font-bold text-slate-900">Preview 4 AI Designs</h4>
-                  <p className="text-xs text-slate-600">Review watermarked preview options tailored specially for your recipient.</p>
+                <div className="p-8 text-center space-y-4 bg-[#FAF7F2] rounded-2xl border border-[#F3E7E5]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#452B3F] text-white font-playfair font-bold flex items-center justify-center mx-auto text-base shadow-md">2</div>
+                  <h4 className="font-playfair font-bold text-[#452B3F] text-lg">Preview 4 AI Designs</h4>
+                  <p className="text-xs text-[#333039]/70 leading-relaxed font-inter">Review four distinct professional greeting designs crafted specially for your recipient instantly.</p>
                 </div>
-                <div className="p-6 text-center space-y-3">
-                  <div className="w-10 h-10 rounded-full bg-rose-600 text-white font-bold flex items-center justify-center mx-auto text-sm">3</div>
-                  <h4 className="font-bold text-slate-900">Buy & Download HD</h4>
-                  <p className="text-xs text-slate-600">Pay securely with wallet balance and download your clean, unwatermarked image instantly.</p>
+                <div className="p-8 text-center space-y-4 bg-[#FAF7F2] rounded-2xl border border-[#F3E7E5]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#452B3F] text-white font-playfair font-bold flex items-center justify-center mx-auto text-base shadow-md">3</div>
+                  <h4 className="font-playfair font-bold text-[#452B3F] text-lg">Buy & Instant HD Download</h4>
+                  <p className="text-xs text-[#333039]/70 leading-relaxed font-inter">Securely purchase with wallet balance (₹5) and download your clean, high-resolution image instantly.</p>
                 </div>
               </div>
             </section>
