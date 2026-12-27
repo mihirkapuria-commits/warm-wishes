@@ -936,6 +936,50 @@ export default {
       }
     }
 
+    // Read-Only Admin Schema Verification from sqlite_master
+    if (path === "/api/admin/schema-check" && method === "GET") {
+      if (!await verifyAdmin(request)) {
+        return json({ error: "Unauthorized admin request." }, 401);
+      }
+      try {
+        if (!env.DB) return json({ error: "Database not configured." }, 500);
+
+        const customersRow = await env.DB.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='customers'").first() as any;
+        const indexesRes = await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type='index'").all();
+        const tablesRes = await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type='table'").all();
+
+        const customersSql = customersRow?.sql || '';
+        const hasWalletCheck = customersSql.includes('CHECK (wallet_balance >= 0.0)') || customersSql.includes('CHECK(wallet_balance >= 0.0)') || customersSql.includes('wallet_balance >= 0');
+
+        const indexes = indexesRes.results as any[];
+        const uniqueIdx = indexes.find(idx => idx.name === 'idx_purchases_customer_wish_design');
+        const hasUniqueIndex = Boolean(uniqueIdx && uniqueIdx.sql && uniqueIdx.sql.toUpperCase().includes('UNIQUE'));
+
+        const tables = tablesRes.results as any[];
+        const purchasesTable = tables.find(t => t.name === 'purchases');
+        const ledgerTable = tables.find(t => t.name === 'wallet_ledger');
+
+        const hasPurchasesFk = Boolean(purchasesTable?.sql && purchasesTable.sql.includes('FOREIGN KEY'));
+        const hasLedgerFk = Boolean(ledgerTable?.sql && ledgerTable.sql.includes('FOREIGN KEY'));
+
+        return json({
+          database_name: "mywarmwishes-db",
+          database_id: "49e02b32-02e6-454a-a295-a70b692d1b5a",
+          customers_create_table_sql: customersSql,
+          checks: {
+            wallet_balance_check_present: hasWalletCheck,
+            idx_purchases_customer_wish_design_is_unique: hasUniqueIndex,
+            purchases_foreign_keys_present: hasPurchasesFk,
+            wallet_ledger_foreign_keys_present: hasLedgerFk
+          },
+          all_indexes: indexes,
+          all_tables: tables.map(t => ({ name: t.name, sql: t.sql }))
+        });
+      } catch (err: any) {
+        return json({ error: err.message }, 500);
+      }
+    }
+
     // Fallback to static assets
     return env.ASSETS.fetch(request);
   }
