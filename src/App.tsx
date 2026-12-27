@@ -711,8 +711,8 @@ export default function App() {
                   <div className="w-14 h-14 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center shadow-inner">
                     <Sparkles className="w-7 h-7 text-[#C6A56B]" />
                   </div>
-                  <h3 className="text-xl font-playfair font-bold text-[#452B3F]">4 Distinct AI Previews</h3>
-                  <p className="text-sm text-[#333039]/70 leading-relaxed font-inter">Generate four unique professional design choices instantly tailored to your recipient, language, and occasion.</p>
+                  <h3 className="text-xl font-playfair font-bold text-[#452B3F]">4 Professional Designs</h3>
+                  <p className="text-sm text-[#333039]/70 leading-relaxed font-inter">Explore four unique design styles crafted instantly via our browser-based Konva design engine without paid AI image APIs.</p>
                 </div>
                 <div className="bg-white rounded-3xl border border-[#C6A56B]/20 shadow-warm p-8 space-y-4 transition-transform hover:-translate-y-1">
                   <div className="w-14 h-14 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center shadow-inner">
@@ -727,6 +727,49 @@ export default function App() {
                   </div>
                   <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Free Re-downloads</h3>
                   <p className="text-sm text-[#333039]/70 leading-relaxed font-inter">Pay once via your secure wallet and enjoy unlimited free re-downloads for all your purchased greeting designs.</p>
+                </div>
+              </div>
+            </section>
+
+            {/* Standard Greeting vs Advanced AI Greeting Comparison Section */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+              <div className="bg-white rounded-3xl border border-[#C6A56B]/20 shadow-warm p-8 sm:p-12 space-y-8">
+                <div className="text-center max-w-2xl mx-auto space-y-3">
+                  <span className="text-xs font-bold tracking-widest text-[#C6A56B] uppercase">Mode Comparison</span>
+                  <h2 className="text-3xl font-playfair font-bold text-[#452B3F]">Standard Greeting vs Advanced AI Greeting</h2>
+                  <p className="text-sm text-[#333039]/70">Choose the perfect greeting experience to match your creative needs.</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* Standard Greeting Box */}
+                  <div className="bg-[#FAF7F2] p-8 rounded-2xl border border-[#C98791]/30 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xl font-playfair font-bold text-[#452B3F]">1. Standard Greeting</h3>
+                      <span className="bg-[#C6A56B] text-white text-xs font-bold px-3 py-1 rounded-full">Most Popular</span>
+                    </div>
+                    <ul className="space-y-2.5 text-xs text-[#333039]/80">
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Uses our browser-based Konva design engine.</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Does not use paid AI image-generation APIs.</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Preserves the customer's original photograph.</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Offers four different greeting designs.</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Charges only the applicable purchase/download price.</li>
+                    </ul>
+                  </div>
+
+                  {/* Advanced AI Greeting Box */}
+                  <div className="bg-[#FAF7F2] p-8 rounded-2xl border border-[#C98791]/30 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xl font-playfair font-bold text-[#452B3F]">2. Advanced AI Greeting</h3>
+                      <span className="bg-[#452B3F] text-[#FAF7F2] text-xs font-bold px-3 py-1 rounded-full">Creative AI</span>
+                    </div>
+                    <ul className="space-y-2.5 text-xs text-[#333039]/80">
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Uses AI image-generation providers.</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Has a separate generation package charge.</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Clearly displays the generation cost before customer confirmation.</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Download charges are separate.</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#C6A56B]" /> Failed generations automatically restore allocated INR wallet amount.</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </section>
@@ -788,8 +831,8 @@ export default function App() {
                 </div>
                 <div className="p-8 text-center space-y-4 bg-[#FAF7F2] rounded-2xl border border-[#F3E7E5]">
                   <div className="w-12 h-12 rounded-2xl bg-[#452B3F] text-white font-playfair font-bold flex items-center justify-center mx-auto text-base shadow-md">2</div>
-                  <h4 className="font-playfair font-bold text-[#452B3F] text-lg">Preview 4 AI Designs</h4>
-                  <p className="text-xs text-[#333039]/70 leading-relaxed font-inter">Review four distinct professional greeting designs crafted specially for your recipient instantly.</p>
+                  <h4 className="font-playfair font-bold text-[#452B3F] text-lg">Preview 4 Design Styles</h4>
+                  <p className="text-xs text-[#333039]/70 leading-relaxed font-inter">Review four distinct professional greeting designs crafted specially for your recipient via our browser-based Konva engine.</p>
                 </div>
                 <div className="p-8 text-center space-y-4 bg-[#FAF7F2] rounded-2xl border border-[#F3E7E5]">
                   <div className="w-12 h-12 rounded-2xl bg-[#452B3F] text-white font-playfair font-bold flex items-center justify-center mx-auto text-base shadow-md">3</div>
