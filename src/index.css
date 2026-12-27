@@ -1,1 +1,46 @@
 @import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #FAF7F2;
+    color: #333039;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Playfair Display', serif;
+  }
+}
+
+.font-playfair {
+  font-family: 'Playfair Display', serif;
+}
+
+.font-inter {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.font-cormorant {
+  font-family: 'Cormorant Garamond', serif;
+}
+
+/* Custom design tokens and utilities */
+.bg-warm-ivory { background-color: #FAF7F2; }
+.bg-deep-plum { background-color: #452B3F; }
+.bg-muted-rose { background-color: #C98791; }
+.bg-champagne-gold { background-color: #C6A56B; }
+.bg-soft-blush { background-color: #F3E7E5; }
+.bg-charcoal { background-color: #333039; }
+
+.text-deep-plum { color: #452B3F; }
+.text-muted-rose { color: #C98791; }
+.text-champagne-gold { color: #C6A56B; }
+.text-charcoal { color: #333039; }
+
+.border-champagne-gold { border-color: #C6A56B; }
+.border-muted-rose { border-color: #C98791; }
+.border-soft-blush { border-color: #F3E7E5; }
+
+.shadow-warm {
+  box-shadow: 0 10px 30px -5px rgba(69, 43, 63, 0.08);
+}
