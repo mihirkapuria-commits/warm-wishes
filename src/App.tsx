@@ -847,6 +847,7 @@ export default function App() {
         {activeTab === 'create' && (
           <div className="py-12 bg-[#FAF7F2] min-h-screen">
             <KonvaGreetingDesigner
+              initialOccasion={occasion}
               customerBalance={customer?.balance}
               onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
             />

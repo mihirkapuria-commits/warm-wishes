@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text, Rect, Circle, Group, Line } from 'react-konva';
-import { Sparkles, Download, Layers, AlertTriangle, CreditCard, CheckCircle2, X, Camera, User, Check, ArrowRight } from 'lucide-react';
+import { Sparkles, Download, Layers, AlertTriangle, CreditCard, CheckCircle2, X, Camera, User, Check, RefreshCw } from 'lucide-react';
 import { removeBackground } from '@imgly/background-removal';
 
 interface KonvaGreetingDesignerProps {
@@ -72,6 +72,11 @@ export function KonvaGreetingDesigner({
     statue: 'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=1000&auto=format&fit=crop&q=80'
   };
 
+  // Requirement 4: Prevent stale saved designs whenever any input changes
+  useEffect(() => {
+    setSavedWishId(null);
+  }, [recipient, occasion, relationship, language, customMessage, photoSrc, photoOption, destinationBg, presentationStyle]);
+
   useEffect(() => {
     fetch('/api/pricing')
       .then(res => res.json())
@@ -99,12 +104,14 @@ export function KonvaGreetingDesigner({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setPhotoError('Please upload a valid image file (JPEG, PNG, WebP).');
+    // Validate supported formats (JPEG, PNG, WebP) and size limit (10MB)
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+    if (!validTypes.includes(file.type.toLowerCase())) {
+      setPhotoError('Unsupported image format. Please upload a JPEG, PNG, or WebP photograph.');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setPhotoError('File size exceeds 10MB limit. Please choose a smaller image.');
+      setPhotoError('File size exceeds the 10 MB limit. Please choose a smaller photograph.');
       return;
     }
     if (file.size < 15000) {
@@ -117,10 +124,16 @@ export function KonvaGreetingDesigner({
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result as string;
+      // Revoke previous cutout URL if any
+      if (cutoutSrc) {
+        URL.revokeObjectURL(cutoutSrc);
+        setCutoutSrc('');
+      }
+      lastProcessedPhotoRef.current = '';
       setPhotoSrc(result);
     };
     reader.onerror = () => {
-      setPhotoError('Failed to read image file. Please try another photograph.');
+      setPhotoError('Failed to read image file. The file may be malformed or corrupted.');
     };
     reader.readAsDataURL(file);
   };
@@ -130,6 +143,9 @@ export function KonvaGreetingDesigner({
     lastProcessedPhotoRef.current = imgSrc;
     setProcessingCutout(true);
     setCutoutError(null);
+    if (cutoutSrc) {
+      URL.revokeObjectURL(cutoutSrc);
+    }
     setCutoutSrc('');
     try {
       const blob = await removeBackground(imgSrc, {
@@ -139,7 +155,7 @@ export function KonvaGreetingDesigner({
       setCutoutSrc(url);
     } catch (err: any) {
       console.warn('Background removal extraction error:', err);
-      setCutoutError('Background removal extraction failed. Original photograph preserved.');
+      setCutoutError('Background removal extraction failed. You can retry or use Full Photo mode.');
       setCutoutSrc('');
       if (photoOption === 'destination' || photoOption === 'cutout') {
         setPhotoOption('full');
@@ -147,6 +163,12 @@ export function KonvaGreetingDesigner({
     } finally {
       setProcessingCutout(false);
     }
+  };
+
+  const handleRetryCutout = () => {
+    if (!photoSrc) return;
+    lastProcessedPhotoRef.current = '';
+    runAIBgRemoval(photoSrc);
   };
 
   useEffect(() => {
@@ -160,8 +182,14 @@ export function KonvaGreetingDesigner({
       const img = new window.Image();
       img.crossOrigin = 'anonymous';
       img.src = photoSrc;
-      img.onload = () => setPhotoImg(img);
-      img.onerror = () => setPhotoError('Failed to load image into canvas preview.');
+      img.onload = () => {
+        setPhotoImg(img);
+        setPhotoError(null);
+      };
+      img.onerror = () => {
+        setPhotoError('Image decoding failed. The file could not be rendered.');
+        setPhotoImg(null);
+      };
     } else {
       setPhotoImg(null);
     }
@@ -185,6 +213,15 @@ export function KonvaGreetingDesigner({
     img.src = url;
     img.onload = () => setDestImg(img);
   }, [destinationBg]);
+
+  // Cleanup object URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (cutoutSrc) {
+        URL.revokeObjectURL(cutoutSrc);
+      }
+    };
+  }, [cutoutSrc]);
 
   const saveDesignsToCloud = async (): Promise<string | null> => {
     if (savedWishId) return savedWishId;
@@ -215,6 +252,7 @@ export function KonvaGreetingDesigner({
           language,
           recipientName: recipient,
           message: customMessage,
+          relationship, // Client-side workflow metadata inclusion
           designs: designsPayload
         })
       });
@@ -236,6 +274,11 @@ export function KonvaGreetingDesigner({
   };
 
   const handlePurchaseClick = (designId: string, stageRef: any, designName: string) => {
+    if (!photoSrc || !photoImg) {
+      alert('A valid photograph is required to purchase a Standard Greeting.');
+      setPurchaseError('Valid photograph required before purchase.');
+      return;
+    }
     const token = localStorage.getItem('mww_token');
     if (!token) {
       alert('Please log in to purchase greetings.');
@@ -311,6 +354,7 @@ export function KonvaGreetingDesigner({
   };
 
   const getGreetingText = () => {
+    const relPrefix = relationship ? `(${relationship}) ` : '';
     if (language === 'Hindi') {
       if (occasion === 'Birthday') return `शुभ जन्मदिन ${recipient || 'प्रिय'}!`;
       if (occasion === 'Anniversary') return `शुभ विवाह वर्षगांठ ${recipient || 'प्रिय'}!`;
@@ -454,9 +498,10 @@ export function KonvaGreetingDesigner({
   };
 
   const isDestinationEnabled = Boolean(cutoutImg && !processingCutout && !cutoutError);
+  const hasValidPhoto = Boolean(photoSrc && photoImg);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10 font-inter text-[#333039]">
+    <div className="max-w-5xl mx-auto space-y-10 font-inter text-[#333039] px-4 sm:px-6">
       {/* Studio Header */}
       <div className="text-center space-y-3 bg-white p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm">
         <span className="inline-flex items-center gap-1.5 bg-[#F3E7E5] text-[#452B3F] px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#C98791]/30">
@@ -473,7 +518,7 @@ export function KonvaGreetingDesigner({
           <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Occasion and Recipient Details</h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div>
             <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Occasion</label>
             <select
@@ -484,7 +529,7 @@ export function KonvaGreetingDesigner({
               <option value="Birthday">Birthday</option>
               <option value="Anniversary">Anniversary</option>
               <option value="Wedding">Wedding</option>
-              <option value="Diwali">Diwali / Festivals</option>
+              <option value="Diwali / Festivals">Diwali / Festivals</option>
               <option value="Christmas & New Year">Christmas & New Year</option>
               <option value="Congratulations">Congratulations</option>
               <option value="Get Well Soon">Get Well Soon</option>
@@ -517,7 +562,18 @@ export function KonvaGreetingDesigner({
             />
           </div>
 
-          <div className="sm:col-span-3">
+          <div>
+            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Relationship</label>
+            <input
+              type="text"
+              placeholder="e.g. Friend, Family, Spouse"
+              value={relationship}
+              onChange={(e) => setRelationship(e.target.value)}
+              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
+            />
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-4">
             <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Custom Greeting Message *</label>
             <textarea
               rows={2}
@@ -537,7 +593,7 @@ export function KonvaGreetingDesigner({
           <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">2</div>
           <div>
             <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Upload Photograph</h3>
-            <p className="text-xs text-[#333039]/70">Your original photograph and face identity are preserved in standard mode without paid AI generation.</p>
+            <p className="text-xs text-[#333039]/70">Required for Standard Greeting purchase. Supported formats: JPEG, PNG, WebP (Max 10MB).</p>
           </div>
         </div>
 
@@ -553,17 +609,17 @@ export function KonvaGreetingDesigner({
           <div className="flex-1 space-y-3 w-full">
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/jpg"
               onChange={handlePhotoUpload}
               className="text-xs text-[#333039] file:mr-4 file:py-2.5 file:px-5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#452B3F] file:text-[#FAF7F2] hover:file:bg-[#333039] cursor-pointer"
             />
-            {photoSrc ? (
+            {hasValidPhoto ? (
               <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" /> Photograph uploaded successfully and loaded into canvas.
+                <CheckCircle2 className="w-4 h-4" /> Valid photograph uploaded and successfully verified.
               </p>
             ) : (
               <p className="text-xs text-amber-700 font-semibold flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4" /> Please upload your photograph to begin designing.
+                <AlertTriangle className="w-4 h-4" /> A valid uploaded photograph is required before purchase.
               </p>
             )}
             {photoQualityWarning && (
@@ -654,9 +710,17 @@ export function KonvaGreetingDesigner({
           <p className="text-xs text-[#C6A56B] font-semibold animate-pulse pt-1">Running browser-side AI background removal...</p>
         )}
         {cutoutError && (
-          <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{cutoutError}</span>
+          <div className="bg-rose-50 text-rose-700 text-xs p-4 rounded-2xl border border-rose-200 space-y-2">
+            <div className="flex items-center gap-2 font-medium">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{cutoutError}</span>
+            </div>
+            <button
+              onClick={handleRetryCutout}
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Retry Background Removal
+            </button>
           </div>
         )}
       </div>
@@ -700,6 +764,13 @@ export function KonvaGreetingDesigner({
           </div>
           <span className="text-slate-300 font-medium">Recipient: {recipient || 'Dear'} • {language} • {occasion}</span>
         </div>
+
+        {!hasValidPhoto && (
+          <div className="bg-amber-500/20 text-amber-200 text-xs p-4 rounded-2xl border border-amber-500/30 font-semibold flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>Please upload a valid photograph in Step 2 to enable purchasing Standard Greetings.</span>
+          </div>
+        )}
 
         {purchaseError && (
           <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
@@ -747,11 +818,15 @@ export function KonvaGreetingDesigner({
                     </button>
                   ) : (
                     <button
-                      disabled={savingWish}
+                      disabled={savingWish || !hasValidPhoto}
                       onClick={() => handlePurchaseClick(d.id, d.ref, d.name)}
-                      className="w-full bg-gradient-to-r from-[#C98791] to-[#C6A56B] text-[#FAF7F2] font-bold py-3.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-95 cursor-pointer transition-all"
+                      className={`w-full font-bold py-3.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all ${
+                        !hasValidPhoto
+                          ? 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-60'
+                          : 'bg-gradient-to-r from-[#C98791] to-[#C6A56B] text-[#FAF7F2] hover:opacity-95 cursor-pointer'
+                      }`}
                     >
-                      <CreditCard className="w-4 h-4" /> {savingWish ? 'Saving...' : `Purchase & Download (₹${standardPrice})`}
+                      <CreditCard className="w-4 h-4" /> {savingWish ? 'Saving...' : !hasValidPhoto ? 'Upload Photo to Purchase' : `Purchase & Download (₹${standardPrice})`}
                     </button>
                   )}
                 </div>
