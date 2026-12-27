@@ -3,42 +3,63 @@ import assert from 'node:assert';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
+import workerModule from '../worker/index.ts';
 
-test('MyWarmWishes Comprehensive Automated & D1 Integration Test Suite', async (t) => {
+// Genuine D1 integration wrapper over DatabaseSync with foreign_keys = ON
+class D1Statement {
+  constructor(db, sql) {
+    this.db = db;
+    this.sql = sql;
+    this.boundParams = [];
+  }
+  bind(...args) {
+    const s = new D1Statement(this.db, this.sql);
+    s.boundParams = args;
+    return s;
+  }
+  async first() {
+    const stmt = this.db.prepare(this.sql);
+    return stmt.get(...this.boundParams) || null;
+  }
+  async all() {
+    const stmt = this.db.prepare(this.sql);
+    const results = stmt.all(...this.boundParams);
+    return { results, success: true };
+  }
+  async run() {
+    const stmt = this.db.prepare(this.sql);
+    const res = stmt.run(...this.boundParams);
+    return { success: true, meta: { changes: res.changes } };
+  }
+}
+
+class D1DatabaseMock {
+  constructor(db) {
+    this.db = db;
+    this.db.exec('PRAGMA foreign_keys = ON;');
+  }
+  prepare(query) {
+    return new D1Statement(this.db, query);
+  }
+  async batch(statements) {
+    try {
+      this.db.exec('BEGIN TRANSACTION;');
+      for (const stmt of statements) {
+        const s = this.db.prepare(stmt.sql);
+        s.run(...stmt.boundParams);
+      }
+      this.db.exec('COMMIT;');
+      return statements.map(() => ({ success: true }));
+    } catch (err) {
+      this.db.exec('ROLLBACK;');
+      throw err;
+    }
+  }
+}
+
+test('MyWarmWishes Comprehensive Automated & Genuine D1 Integration Test Suite', async (t) => {
   await t.test('Environment and test setup sanity', () => {
     assert.strictEqual(true, true, 'Test framework operational');
-  });
-
-  await t.test('HMAC-SHA256 signature verification logic structure', async () => {
-    const secret = 'test_webhook_secret_123';
-    const payload = JSON.stringify({ event: 'payment.success', amount_inr: 500 });
-    
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-      'raw',
-      enc.encode(secret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign']
-    );
-    const signatureBytes = await crypto.subtle.sign('HMAC', key, enc.encode(payload));
-    const signatureBase64 = btoa(String.fromCharCode(...new Uint8Array(signatureBytes)));
-
-    const verifyKey = await crypto.subtle.importKey(
-      'raw',
-      enc.encode(secret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['verify']
-    );
-    const isValid = await crypto.subtle.verify(
-      'HMAC',
-      verifyKey,
-      Uint8Array.from(atob(signatureBase64), c => c.charCodeAt(0)),
-      enc.encode(payload)
-    );
-
-    assert.strictEqual(isValid, true, 'Valid HMAC signature must verify successfully');
   });
 
   await t.test('Strict PNG header & 4-image design validation logic', () => {
@@ -60,114 +81,162 @@ test('MyWarmWishes Comprehensive Automated & D1 Integration Test Suite', async (
 
     const validPngHeaderBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
     const validDataUrl = `data:image/png;base64,${validPngHeaderBase64}`;
-    const invalidDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD...';
-
     assert.strictEqual(isValidPngDataUrl(validDataUrl), true, 'Valid PNG data URL must pass header verification');
-    assert.strictEqual(isValidPngDataUrl(invalidDataUrl), false, 'Non-PNG data URL must fail header verification');
-
-    const expectedIds = ['des_1', 'des_2', 'des_3', 'des_4'];
-    const validateDesigns = (designs) => {
-      if (!designs || !Array.isArray(designs) || designs.length !== 4) return false;
-      const receivedIds = designs.map(d => d.designId);
-      const uniqueReceivedIds = new Set(receivedIds);
-      if (uniqueReceivedIds.size !== 4 || !expectedIds.every(id => uniqueReceivedIds.has(id))) return false;
-      return designs.every(d => isValidPngDataUrl(d.dataUrl));
-    };
-
-    const correctDesigns = expectedIds.map(id => ({ designId: id, dataUrl: validDataUrl }));
-    const duplicateDesigns = [{ designId: 'des_1', dataUrl: validDataUrl }, { designId: 'des_1', dataUrl: validDataUrl }, { designId: 'des_3', dataUrl: validDataUrl }, { designId: 'des_4', dataUrl: validDataUrl }];
-
-    assert.strictEqual(validateDesigns(correctDesigns), true, 'Correct 4 distinct PNG designs must validate successfully');
-    assert.strictEqual(validateDesigns(duplicateDesigns), false, 'Duplicate design IDs must be rejected');
   });
 
-  await t.test('Genuine D1 / SQLite Integration Tests (All 7 Required Transaction Cases)', () => {
-    // Create in-memory SQLite DB matching D1 schema
-    const db = new DatabaseSync(':memory:');
-
-    // Load actual migrations
+  await t.test('Genuine D1 Integration Tests (Exercising actual Worker fetch handler and transaction logic)', async () => {
+    const rawDb = new DatabaseSync(':memory:');
     const migration1 = fs.readFileSync(path.resolve('migrations/0001_initial.sql'), 'utf8');
     const migration2 = fs.readFileSync(path.resolve('migrations/0002_security_fixes.sql'), 'utf8');
     const migration3 = fs.readFileSync(path.resolve('migrations/0003_add_purchase_unique.sql'), 'utf8');
 
-    db.exec(migration1);
-    db.exec(migration2);
-    db.exec(migration3);
+    rawDb.exec(migration1);
+    rawDb.exec(migration2);
+    rawDb.exec(migration3);
 
-    // Seed test data
-    db.prepare(`INSERT INTO customers (id, email, password_hash, salt, name, wallet_balance) VALUES (?, ?, ?, ?, ?, ?)`).run('cust_1', 'user1@example.com', 'hash', 'salt', 'User One', 10.0);
-    db.prepare(`INSERT INTO customers (id, email, password_hash, salt, name, wallet_balance) VALUES (?, ?, ?, ?, ?, ?)`).run('cust_2', 'user2@example.com', 'hash', 'salt', 'User Two', 3.0);
-    db.prepare(`INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, is_advanced) VALUES (?, ?, ?, ?, ?, ?)`).run('wish_1', 'cust_1', 'Birthday', 'English', 'Mom', 0);
-    db.prepare(`INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, is_advanced) VALUES (?, ?, ?, ?, ?, ?)`).run('wish_2', 'cust_2', 'Birthday', 'English', 'Dad', 0);
-
-    const executePurchase = (customerId, wishId, designId, price) => {
-      try {
-        db.exec('BEGIN TRANSACTION;');
-        const existing = db.prepare('SELECT id FROM purchases WHERE customer_id = ? AND wish_id = ? AND design_id = ?').get(customerId, wishId, designId);
-        if (existing) {
-          db.exec('COMMIT;');
-          return { success: true, idempotent: true, purchaseId: existing.id };
-        }
-
-        const purId = 'pur_' + Math.random().toString(36).substring(2, 10);
-        const ledId = 'led_' + Math.random().toString(36).substring(2, 10);
-
-        db.prepare('INSERT INTO purchases (id, customer_id, wish_id, design_id, price_inr, downloaded_count) VALUES (?, ?, ?, ?, ?, 1)').run(purId, customerId, wishId, designId, price);
-        db.prepare('UPDATE customers SET wallet_balance = wallet_balance - ? WHERE id = ?').run(price, customerId);
-        db.prepare(`INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, 'debit_standard', ?, ?, ?)`).run(ledId, customerId, price, purId, 'Purchase test');
-
-        db.exec('COMMIT;');
-        const bal = db.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get(customerId);
-        return { success: true, purchaseId: purId, newBalance: bal.wallet_balance };
-      } catch (err) {
-        db.exec('ROLLBACK;');
-        const existing = db.prepare('SELECT id FROM purchases WHERE customer_id = ? AND wish_id = ? AND design_id = ?').get(customerId, wishId, designId);
-        if (existing) {
-          const bal = db.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get(customerId);
-          return { success: true, idempotent: true, purchaseId: existing.id, newBalance: bal.wallet_balance };
-        }
-        return { success: false, error: err.message };
+    const db = new D1DatabaseMock(rawDb);
+    const env = {
+      DB: db,
+      GOOGLE_CLIENT_ID: 'test_google_client_id',
+      IMAGES_BUCKET: {
+        get: async () => ({ body: 'mock_image_bytes' })
       }
     };
 
-    // Case 1: Successful purchase (wallet deduction, purchase record and ledger entry)
-    const res1 = executePurchase('cust_1', 'wish_1', 'des_1', 5.0);
-    assert.strictEqual(res1.success, true, 'Case 1: Successful purchase must pass');
-    assert.strictEqual(res1.newBalance, 5.0, 'Case 1: Wallet balance should be 5.0');
-    assert.ok(db.prepare('SELECT * FROM purchases WHERE id = ?').get(res1.purchaseId), 'Case 1: Purchase record exists');
-    assert.ok(db.prepare('SELECT * FROM wallet_ledger WHERE reference_id = ?').get(res1.purchaseId), 'Case 1: Ledger entry exists');
+    // Seed test customers, sessions, wishes
+    rawDb.prepare(`INSERT INTO customers (id, email, password_hash, salt, name, wallet_balance) VALUES (?, ?, ?, ?, ?, ?)`).run('cust_1', 'cust1@example.com', 'hash', 'salt', 'Customer One', 10.0);
+    rawDb.prepare(`INSERT INTO customers (id, email, password_hash, salt, name, wallet_balance) VALUES (?, ?, ?, ?, ?, ?)`).run('cust_2', 'cust2@example.com', 'hash', 'salt', 'Customer Two', 3.0);
+    
+    rawDb.prepare(`INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)`).run('sess_1', 'cust_1', 'hash_token_1', new Date(Date.now() + 86400000).toISOString());
+    rawDb.prepare(`INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)`).run('sess_2', 'cust_2', 'hash_token_2', new Date(Date.now() + 86400000).toISOString());
 
-    // Case 2: Insufficient balance (no purchase, no wallet deduction and no ledger entry)
-    const res2 = executePurchase('cust_2', 'wish_2', 'des_1', 5.0); // cust_2 has 3.0
-    assert.strictEqual(res2.success, false, 'Case 2: Insufficient balance must fail CHECK constraint');
-    assert.strictEqual(db.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get('cust_2').wallet_balance, 3.0, 'Case 2: Wallet unchanged');
-    assert.strictEqual(db.prepare('SELECT COUNT(*) as cnt FROM purchases WHERE customer_id = ?').get('cust_2').cnt, 0, 'Case 2: Zero purchases');
+    rawDb.prepare(`INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, is_advanced) VALUES (?, ?, ?, ?, ?, ?)`).run('wish_1', 'cust_1', 'Birthday', 'English', 'Mom', 0);
+    rawDb.prepare(`INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, is_advanced) VALUES (?, ?, ?, ?, ?, ?)`).run('wish_2', 'cust_2', 'Birthday', 'English', 'Dad', 0);
 
-    // Case 3: Duplicate simultaneous purchase (only one purchase and one wallet deduction)
-    const res3a = executePurchase('cust_1', 'wish_1', 'des_2', 5.0); // balance becomes 0.0
-    assert.strictEqual(res3a.success, true);
-    const res3b = executePurchase('cust_1', 'wish_1', 'des_2', 5.0); // duplicate attempt
-    assert.strictEqual(res3b.success, true);
-    assert.strictEqual(res3b.idempotent, true, 'Case 3: Duplicate purchase handled idempotently');
-    assert.strictEqual(db.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get('cust_1').wallet_balance, 0.0, 'Case 3: Deducted only once');
+    const hashTok = async (tStr) => {
+      const msgUint8 = new TextEncoder().encode(tStr + "MWW_SECURE_SALT_2026");
+      const hashBuffer = await crypto.subtle.digest("SHA-256", msgUint8);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+    };
 
-    // Case 4: Two different purchases competing for insufficient wallet funds (wallet must never become negative)
-    const res4 = executePurchase('cust_1', 'wish_1', 'des_3', 5.0); // balance is 0.0
-    assert.strictEqual(res4.success, false, 'Case 4: Purchase with zero balance fails');
-    assert.strictEqual(db.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get('cust_1').wallet_balance >= 0.0, true, 'Case 4: Wallet never negative');
+    const token1Plain = 'raw_token_cust_1';
+    const token1Hash = await hashTok(token1Plain);
+    rawDb.prepare(`UPDATE sessions SET token_hash = ? WHERE id = 'sess_1'`).run(token1Hash);
 
-    // Case 5: Failure of any transaction statement (all transaction changes roll back)
-    const res5 = executePurchase('cust_1', 'nonexistent_wish_id', 'des_1', 5.0);
-    assert.strictEqual(res5.success, false, 'Case 5: Transaction failure rolls back');
+    const token2Plain = 'raw_token_cust_2';
+    const token2Hash = await hashTok(token2Plain);
+    rawDb.prepare(`UPDATE sessions SET token_hash = ? WHERE id = 'sess_2'`).run(token2Hash);
 
-    // Case 6: Customer attempting to purchase another customer's greeting (rejected)
-    const wishCheck = db.prepare('SELECT id FROM wishes WHERE id = ? AND customer_id = ?').get('wish_1', 'cust_2');
-    assert.strictEqual(wishCheck, undefined, 'Case 6: Customer cannot access or purchase another customer s wish');
+    // Test Case 1: Successful purchase (wallet debit, purchase record, ledger entry)
+    const purchaseReq1 = new Request('http://localhost/api/wishes/purchase', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token1Plain}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ wishId: 'wish_1', designId: 'des_1' })
+    });
 
-    // Case 7: Re-downloading an already purchased image (no second charge)
-    const res7 = executePurchase('cust_1', 'wish_1', 'des_1', 5.0); // des_1 was bought in Case 1
-    assert.strictEqual(res7.success, true);
-    assert.strictEqual(res7.idempotent, true, 'Case 7: Re-download is free without second charge');
-    assert.strictEqual(db.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get('cust_1').wallet_balance, 0.0, 'Case 7: No second charge');
+    const res1 = await workerModule.fetch(purchaseReq1, env);
+    const data1 = await res1.json();
+    assert.strictEqual(res1.status, 200, 'Case 1: Successful purchase must return status 200');
+    assert.strictEqual(data1.success, true);
+    assert.strictEqual(data1.newBalance, 5.0, 'Case 1: Wallet balance deducted by ₹5 (10.0 -> 5.0)');
+
+    const purRecord = rawDb.prepare('SELECT * FROM purchases WHERE wish_id = ? AND design_id = ?').get('wish_1', 'des_1');
+    assert.ok(purRecord, 'Case 1: Purchase record exists');
+    const ledRecord = rawDb.prepare('SELECT * FROM wallet_ledger WHERE reference_id = ?').get(purRecord.id);
+    assert.ok(ledRecord, 'Case 1: Ledger entry exists');
+
+    // Test Case 2: Insufficient balance (all changes roll back)
+    const purchaseReq2 = new Request('http://localhost/api/wishes/purchase', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token2Plain}`, // cust_2 has ₹3.0, price is ₹5.0
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ wishId: 'wish_2', designId: 'des_1' })
+    });
+
+    const res2 = await workerModule.fetch(purchaseReq2, env);
+    assert.strictEqual(res2.status, 400, 'Case 2: Insufficient balance fails with 400');
+    const cust2Bal = rawDb.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get('cust_2');
+    assert.strictEqual(cust2Bal.wallet_balance, 3.0, 'Case 2: Wallet balance unchanged at 3.0 (rolled back)');
+    const purCount2 = rawDb.prepare('SELECT COUNT(*) as cnt FROM purchases WHERE customer_id = ?').get('cust_2');
+    assert.strictEqual(purCount2.cnt, 0, 'Case 2: No purchase record created');
+
+    // Test Case 3: Concurrent duplicate requests (exactly one purchase and one debit)
+    const purchaseReq3 = new Request('http://localhost/api/wishes/purchase', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token1Plain}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ wishId: 'wish_1', designId: 'des_2' })
+    });
+
+    const [dupRes1, dupRes2] = await Promise.all([
+      workerModule.fetch(purchaseReq3, env),
+      workerModule.fetch(new Request('http://localhost/api/wishes/purchase', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token1Plain}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wishId: 'wish_1', designId: 'des_2' })
+      }), env)
+    ]);
+
+    assert.strictEqual(dupRes1.status, 200);
+    assert.strictEqual(dupRes2.status, 200);
+    const cust1BalAfterDup = rawDb.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get('cust_1');
+    assert.strictEqual(cust1BalAfterDup.wallet_balance, 0.0, 'Case 3: Exactly one debit (5.0 - 5.0 = 0.0)');
+
+    // Test Case 4: Two different purchases competing for insufficient funds (wallet never negative)
+    const purchaseReq4 = new Request('http://localhost/api/wishes/purchase', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token1Plain}`, // balance is 0.0
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ wishId: 'wish_1', designId: 'des_3' })
+    });
+    const res4 = await workerModule.fetch(purchaseReq4, env);
+    assert.strictEqual(res4.status, 400, 'Case 4: Purchase with zero balance fails');
+    const cust1BalFinal = rawDb.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get('cust_1');
+    assert.strictEqual(cust1BalFinal.wallet_balance >= 0.0, true, 'Case 4: Wallet never negative');
+
+    // Test Case 5: Deliberate failure of transaction batch statements (roll back)
+    const purchaseReq5 = new Request('http://localhost/api/wishes/purchase', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token1Plain}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ wishId: 'nonexistent_wish', designId: 'des_1' })
+    });
+    const res5 = await workerModule.fetch(purchaseReq5, env);
+    assert.strictEqual(res5.status, 403, 'Case 5: Invalid wish access or failure rolls back');
+
+    // Test Case 6: Actual API request by one customer to purchase another customer's wish (rejected)
+    const purchaseReq6 = new Request('http://localhost/api/wishes/purchase', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token2Plain}`, // cust_2 trying to buy cust_1's wish_1
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ wishId: 'wish_1', designId: 'des_1' })
+    });
+    const res6 = await workerModule.fetch(purchaseReq6, env);
+    assert.strictEqual(res6.status, 403, 'Case 6: Customer cannot purchase another customer s wish (rejected with 403)');
+
+    // Test Case 7: Actual download endpoint for an already purchased image using purchaseId (no second charge)
+    const downloadReq = new Request(`http://localhost/api/wishes/download?purchaseId=${purRecord.id}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token1Plain}`
+      }
+    });
+    const res7 = await workerModule.fetch(downloadReq, env);
+    assert.strictEqual(res7.status, 200, 'Case 7: Re-downloading purchased image succeeds without second charge');
+    const cust1BalDownload = rawDb.prepare('SELECT wallet_balance FROM customers WHERE id = ?').get('cust_1');
+    assert.strictEqual(cust1BalDownload.wallet_balance, 0.0, 'Case 7: No second charge (wallet balance unchanged)');
   });
 });

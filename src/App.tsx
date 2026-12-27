@@ -355,9 +355,10 @@ export default function App() {
   };
 
   const handleGoogleAdminLogin = () => {
+    const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string) || '1018412187431-placeholder.apps.googleusercontent.com';
     if ((window as any).google && (window as any).google.accounts && (window as any).google.accounts.id) {
       (window as any).google.accounts.id.initialize({
-        client_id: 'mywarmwishes-admin-client.apps.googleusercontent.com',
+        client_id: clientId,
         callback: async (response: any) => {
           if (response && response.credential) {
             await submitGoogleCredential(response.credential);
@@ -366,18 +367,12 @@ export default function App() {
       });
       (window as any).google.accounts.id.prompt((notification: any) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          fallbackGooglePrompt();
+          alert('Google Sign-In prompt was not displayed or was dismissed. Please try again.');
         }
       });
     } else {
-      fallbackGooglePrompt();
+      alert('Google Identity Services script is loading or blocked. Please refresh and try again.');
     }
-  };
-
-  const fallbackGooglePrompt = async () => {
-    const credential = prompt('Enter your Google ID token credential (JWT) for admin authentication:');
-    if (!credential) return;
-    await submitGoogleCredential(credential);
   };
 
   const submitGoogleCredential = async (credential: string) => {

@@ -848,12 +848,14 @@ export default {
           return json({ error: "Google ID token has expired." }, 401);
         }
 
-        // Check Audience (aud) against configured GOOGLE_CLIENT_ID or expected client ID
-        const expectedClientId = env.GOOGLE_CLIENT_ID || body.clientId;
-        if (expectedClientId) {
-          if (!tokenInfo.aud || tokenInfo.aud !== expectedClientId) {
-            return json({ error: "Invalid Google token audience (aud mismatch)." }, 401);
-          }
+        // Check mandatory server-side GOOGLE_CLIENT_ID configuration
+        if (!env.GOOGLE_CLIENT_ID || typeof env.GOOGLE_CLIENT_ID !== 'string' || !env.GOOGLE_CLIENT_ID.trim()) {
+          return json({ error: "Server Google OAuth Client ID is not configured." }, 500);
+        }
+
+        // Strict Audience (aud) validation against server-side env only (never trust body.clientId)
+        if (!tokenInfo.aud || tokenInfo.aud !== env.GOOGLE_CLIENT_ID.trim()) {
+          return json({ error: "Invalid Google token audience (aud mismatch)." }, 401);
         }
 
         const email = tokenInfo.email.toLowerCase().trim();
