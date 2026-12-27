@@ -658,15 +658,15 @@ export default function App() {
                       <Sparkles className="w-3.5 h-3.5" /> Sample AI Image
                     </div>
                     <div className="relative h-72 rounded-xl overflow-hidden bg-slate-900 shadow-inner flex flex-col justify-end">
-                      <img src="/assets/aistudio/24.12.2.2026_Increase_AI_image_text_size_7b711487_179e6fb5.png" alt="Sample AI Greeting Card - Happy Birthday Anuja" className="absolute inset-0 w-full h-full object-cover" />
+                      <img src="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png" alt="Sample AI Greeting Card - Happy Birthday Angel" className="absolute inset-0 w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
                       <div className="relative z-10 p-5 space-y-1.5">
                         <span className="inline-block bg-amber-500 text-white font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
                           Sample AI Image
                         </span>
-                        <h3 className="text-lg font-extrabold text-white">Happy Birthday Anuja!</h3>
+                        <h3 className="text-lg font-extrabold text-white">Happy Birthday Angel!</h3>
                         <p className="text-xs text-slate-200 italic">
-                          "May all your dreams come true, good health, happiness and success always."
+                          "May all your dreams come true, and may every day bring you happiness, good health and love."
                         </p>
                       </div>
                     </div>
