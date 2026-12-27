@@ -30,6 +30,7 @@ interface Env {
   IMAGES_BUCKET?: R2Bucket;
   GEMINI_API_KEY?: string;
   PAYMENT_WEBHOOK_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;
 }
 
 function json(data: unknown, status = 200): Response {
@@ -816,7 +817,7 @@ export default {
     // Secure Admin Google Login Verification Endpoint
     if (path === "/api/admin/google-login" && method === "POST") {
       try {
-        const body = await request.json() as { credential?: string };
+        const body = await request.json() as { credential?: string; clientId?: string };
         if (!body.credential) {
           return json({ error: "Google ID token credential is required." }, 400);
         }
@@ -824,7 +825,7 @@ export default {
           return json({ error: "Database not configured." }, 500);
         }
 
-        // Verify Google ID token server-side
+        // Verify Google ID token server-side via Google tokeninfo endpoint
         const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${body.credential}`);
         if (!googleRes.ok) {
           return json({ error: "Invalid or expired Google ID token." }, 401);
@@ -833,6 +834,26 @@ export default {
         const tokenInfo = await googleRes.json() as any;
         if (!tokenInfo || !tokenInfo.email || (tokenInfo.email_verified !== true && tokenInfo.email_verified !== 'true')) {
           return json({ error: "Google account email not verified or invalid token info." }, 401);
+        }
+
+        // Check Issuer
+        const iss = tokenInfo.iss;
+        if (!iss || (iss !== 'https://accounts.google.com' && iss !== 'accounts.google.com')) {
+          return json({ error: "Invalid Google token issuer." }, 401);
+        }
+
+        // Check Expiry
+        const exp = Number(tokenInfo.exp);
+        if (!exp || Date.now() >= exp * 1000) {
+          return json({ error: "Google ID token has expired." }, 401);
+        }
+
+        // Check Audience (aud) against configured GOOGLE_CLIENT_ID or expected client ID
+        const expectedClientId = env.GOOGLE_CLIENT_ID || body.clientId;
+        if (expectedClientId) {
+          if (!tokenInfo.aud || tokenInfo.aud !== expectedClientId) {
+            return json({ error: "Invalid Google token audience (aud mismatch)." }, 401);
+          }
         }
 
         const email = tokenInfo.email.toLowerCase().trim();
@@ -854,7 +875,7 @@ export default {
           "INSERT INTO admin_sessions (id, admin_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
         ).bind("adm_sess_" + generateSecureToken().substring(0, 12), admin.id, tokenHash, expiresAt).run();
 
-        return json({ success: true, adminToken });
+        return json({ success: true, adminToken, email: admin.email });
       } catch (err: any) {
         return json({ error: err.message || "Google admin authentication failed." }, 500);
       }
