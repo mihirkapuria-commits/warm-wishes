@@ -391,10 +391,10 @@ export function KonvaGreetingDesigner({
   const getGujaratiRelationship = (r: string) => {
     const lower = r.toLowerCase();
     if (lower.includes('friend') || lower.includes('family') || lower.includes('મિત્ર')) return 'મિત્ર';
-    if (lower.includes('spouse') || lower.includes('partner') || lower.includes('husband') || lower.includes('wife')) return 'જીવનસાથી';
-    if (lower.includes('colleague') || lower.includes('professional')) return 'सहકર્મી';
-    if (lower.includes('mother') || lower.includes('father') || lower.includes('parent')) return 'આદરણીય';
-    if (lower.includes('brother') || lower.includes('sister') || lower.includes('sibling')) return 'પ્રિય';
+    if (lower.includes('spouse') || lower.includes('partner') || lower.includes('husband') || lower.includes('wife') || lower.includes('જીવનસાથી')) return 'જીવનસાથી';
+    if (lower.includes('colleague') || lower.includes('professional') || lower.includes('सहकर्मी') || lower.includes('સહકર્મી')) return 'સહકર્મી';
+    if (lower.includes('mother') || lower.includes('father') || lower.includes('parent') || lower.includes('elder') || lower.includes('આદરણીય')) return 'આદરણીય';
+    if (lower.includes('brother') || lower.includes('sister') || lower.includes('sibling') || lower.includes('dear') || lower.includes('પ્રિય')) return 'પ્રિય';
     return '';
   };
 
@@ -409,10 +409,10 @@ export function KonvaGreetingDesigner({
     }
     if (language === 'Gujarati') {
       const gujRel = getGujaratiRelationship(rel);
-      if (occasion === 'Birthday') return gujRel ? `મારા વ્હાલા ${gujRel} ${recipient || 'પ્રિય'} ને જન્મદિન મુબારક!` : `શુભ જન્મદિન ${recipient || 'પ્રિય'}!`;
-      if (occasion === 'Anniversary') return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને લગ્નસરાની હાર્દિક શુભકામનાઓ!` : `શુભકામનાઓ ${recipient || 'પ્રિય'}!`;
-      if (occasion === 'Wedding') return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને લગ્ન મંગલસૂત્ર!` : `લગ્ન શુભકામનાઓ ${recipient || 'પ્રિય'}!`;
-      return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને હાર્દિક શુભેચ્છાઓ!` : `શુભેચ્છાઓ ${recipient || 'પ્રિય'}!`;
+      if (occasion === 'Birthday') return gujRel ? `મારા વ્હાલા ${gujRel} ${recipient || 'પ્રિય'} ને જન્મદિનની હાર્દિક શુભેચ્છાઓ!` : `જન્મદિવસની હાર્દિક શુભેચ્છાઓ, ${recipient || 'પ્રિય'}!`;
+      if (occasion === 'Anniversary') return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને લગ્નસરાની હાર્દિક શુભકામનાઓ!` : `લગ્નસરાની હાર્દિક શુભકામનાઓ, ${recipient || 'પ્રિય'}!`;
+      if (occasion === 'Wedding') return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને લગ્નજીવનની હાર્દિક શુભકામનાઓ!` : `લગ્નજીવનની હાર્દિક શુભકામનાઓ, ${recipient || 'પ્રિય'}!`;
+      return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને ${occasion} ની હાર્દિક શુભેચ્છાઓ!` : `${occasion} ની હાર્દિક શુભેચ્છાઓ, ${recipient || 'પ્રિય'}!`;
     }
     // English
     if (occasion === 'Birthday') return rel ? `Happy Birthday to my dearest ${rel}, ${recipient || 'Dear'}!` : `Happy Birthday ${recipient || 'Dear'}!`;
