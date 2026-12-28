@@ -51,7 +51,7 @@ export function KonvaGreetingDesigner({
   const [savedWishId, setSavedWishId] = useState<string | null>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
 
-  // Requirement 3: Design revision counter to prevent stale save responses
+  // Design revision counter to prevent stale save responses and protect pending purchase edits
   const designRevisionRef = useRef(0);
 
   // Confirmation Modal State
@@ -75,7 +75,7 @@ export function KonvaGreetingDesigner({
     statue: 'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=1000&auto=format&fit=crop&q=80'
   };
 
-  // Requirement 2 & 3: Whenever design inputs change, increment revision and invalidate savedWishId
+  // Whenever design inputs change, increment revision and invalidate savedWishId
   useEffect(() => {
     designRevisionRef.current += 1;
     setSavedWishId(null);
@@ -224,7 +224,7 @@ export function KonvaGreetingDesigner({
     };
   }, [cutoutSrc]);
 
-  // Requirement 3: Prevent stale save responses with design revision check
+  // Prevent stale save responses with design revision check
   const saveDesignsToCloud = async (): Promise<string | null> => {
     const requestRevision = designRevisionRef.current;
     if (savedWishId) return savedWishId;
@@ -260,7 +260,6 @@ export function KonvaGreetingDesigner({
         })
       });
 
-      // Discard stale response if revision changed while awaiting
       if (designRevisionRef.current !== requestRevision) {
         return null;
       }
@@ -304,6 +303,7 @@ export function KonvaGreetingDesigner({
     setConfirmingDesign({ id: designId, stageRef, name: designName });
   };
 
+  // Requirement 2: Protect purchase flow against design edits while purchase request is pending
   const executePurchase = async () => {
     if (!confirmingDesign) return;
     const { id: designId, name: designName } = confirmingDesign;
@@ -312,6 +312,7 @@ export function KonvaGreetingDesigner({
     const token = localStorage.getItem('mww_token');
     if (!token) return;
 
+    const purchaseRevision = designRevisionRef.current;
     const wishId = await saveDesignsToCloud();
     if (!wishId) return;
 
@@ -332,13 +333,17 @@ export function KonvaGreetingDesigner({
 
       const data = await res.json();
       if (data.success && data.purchaseId) {
-        // Requirement 2: Associate purchase status with savedWishId and designId
         const purchaseKey = `${wishId}_${designId}`;
         setPurchasedDesigns(prev => ({ ...prev, [purchaseKey]: data.purchaseId }));
         if (onBalanceUpdate && data.newBalance !== undefined) {
           onBalanceUpdate(data.newBalance);
         }
-        handleDownload(data.purchaseId, designName);
+
+        if (designRevisionRef.current !== purchaseRevision) {
+          alert('Notice: You edited your design inputs while your purchase was processing. Your payment was successfully completed for your previous design version (Wish ID: ' + wishId + '). You can re-download your purchased design anytime from your Wallet & Account history.');
+        } else {
+          handleDownload(data.purchaseId, designName);
+        }
       } else {
         setPurchaseError(data.error || 'Purchase failed.');
       }
@@ -372,20 +377,42 @@ export function KonvaGreetingDesigner({
     }
   };
 
-  // Requirement 1: Make relationship meaningful in generated greeting text
+  // Requirement 3: Improved Hindi and Gujarati relationship translation mapping (avoiding raw English insertion)
+  const getHindiRelationship = (r: string) => {
+    const lower = r.toLowerCase();
+    if (lower.includes('friend') || lower.includes('family') || lower.includes('मित्र')) return 'मित्र';
+    if (lower.includes('spouse') || lower.includes('partner') || lower.includes('husband') || lower.includes('wife')) return 'जीवनसाथी';
+    if (lower.includes('colleague') || lower.includes('professional')) return 'सहकर्मी';
+    if (lower.includes('mother') || lower.includes('father') || lower.includes('parent')) return 'आदरणीय';
+    if (lower.includes('brother') || lower.includes('sister') || lower.includes('sibling')) return 'प्रिय';
+    return '';
+  };
+
+  const getGujaratiRelationship = (r: string) => {
+    const lower = r.toLowerCase();
+    if (lower.includes('friend') || lower.includes('family') || lower.includes('મિત્ર')) return 'મિત્ર';
+    if (lower.includes('spouse') || lower.includes('partner') || lower.includes('husband') || lower.includes('wife')) return 'જીવનસાથી';
+    if (lower.includes('colleague') || lower.includes('professional')) return 'सहકર્મી';
+    if (lower.includes('mother') || lower.includes('father') || lower.includes('parent')) return 'આદરણીય';
+    if (lower.includes('brother') || lower.includes('sister') || lower.includes('sibling')) return 'પ્રિય';
+    return '';
+  };
+
   const getGreetingText = () => {
     const rel = relationship ? relationship.trim() : '';
     if (language === 'Hindi') {
-      if (occasion === 'Birthday') return rel ? `मेरे प्रिय ${rel} ${recipient || 'प्रिय'} को जन्मदिन की शुभकामनाएँ!` : `शुभ जन्मदिन ${recipient || 'प्रिय'}!`;
-      if (occasion === 'Anniversary') return rel ? `मेरे ${rel} ${recipient || 'प्रिय'} को विवाह वर्षगांठ की बधाई!` : `शुभ विवाह वर्षगांठ ${recipient || 'प्रिय'}!`;
-      if (occasion === 'Wedding') return rel ? `मेरे ${rel} ${recipient || 'प्रिय'} को विवाह की हार्दिक शुभकामनाएँ!` : `विवाह की हार्दिक शुभकामनाएं ${recipient || 'प्रिय'}!`;
-      return rel ? `मेरे ${rel} ${recipient || 'प्रिय'} को हार्दिक शुभकामनाएँ!` : `उत्सव की हार्दिक शुभकामनाएं ${recipient || 'प्रिय'}!`;
+      const hindiRel = getHindiRelationship(rel);
+      if (occasion === 'Birthday') return hindiRel ? `मेरे प्रिय ${hindiRel} ${recipient || 'प्रिय'} को जन्मदिन की शुभकामनाएँ!` : `शुभ जन्मदिन ${recipient || 'प्रिय'}!`;
+      if (occasion === 'Anniversary') return hindiRel ? `मेरे ${hindiRel} ${recipient || 'प्रिय'} को विवाह वर्षगांठ की बधाई!` : `शुभ विवाह वर्षगांठ ${recipient || 'प्रिय'}!`;
+      if (occasion === 'Wedding') return hindiRel ? `मेरे ${hindiRel} ${recipient || 'प्रिय'} को विवाह की हार्दिक शुभकामनाएँ!` : `विवाह की हार्दिक शुभकामनाएं ${recipient || 'प्रिय'}!`;
+      return hindiRel ? `मेरे ${hindiRel} ${recipient || 'प्रिय'} को हार्दिक शुभकामनाएँ!` : `उत्सव की हार्दिक शुभकामनाएं ${recipient || 'प्रिय'}!`;
     }
     if (language === 'Gujarati') {
-      if (occasion === 'Birthday') return rel ? `મારા વ્હાલા ${rel} ${recipient || 'પ્રિય'} ને જન્મદિન મુબારક!` : `શુભ જન્મદિન ${recipient || 'પ્રિય'}!`;
-      if (occasion === 'Anniversary') return rel ? `મારા ${rel} ${recipient || 'પ્રિય'} ને લગ્નસરાની હાર્દિક શુભકામનાઓ!` : `લગ્નસરાની શુભકામનાઓ ${recipient || 'પ્રિય'}!`;
-      if (occasion === 'Wedding') return rel ? `મારા ${rel} ${recipient || 'પ્રિય'} ને લગ્ન મંગલસૂત્ર!` : `લગ્ન મંગલસૂત્ર ${recipient || 'પ્રિય'}!`;
-      return rel ? `મારા ${rel} ${recipient || 'પ્રિય'} ને હાર્દિક શુભેચ્છાઓ!` : `શુભેચ્છાઓ ${recipient || 'પ્રિય'}!`;
+      const gujRel = getGujaratiRelationship(rel);
+      if (occasion === 'Birthday') return gujRel ? `મારા વ્હાલા ${gujRel} ${recipient || 'પ્રિય'} ને જન્મદિન મુબારક!` : `શુભ જન્મદિન ${recipient || 'પ્રિય'}!`;
+      if (occasion === 'Anniversary') return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને લગ્નસરાની હાર્દિક શુભકામનાઓ!` : `શુભકામનાઓ ${recipient || 'પ્રિય'}!`;
+      if (occasion === 'Wedding') return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને લગ્ન મંગલસૂત્ર!` : `લગ્ન શુભકામનાઓ ${recipient || 'પ્રિય'}!`;
+      return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને હાર્દિક શુભેચ્છાઓ!` : `શુભેચ્છાઓ ${recipient || 'પ્રિય'}!`;
     }
     // English
     if (occasion === 'Birthday') return rel ? `Happy Birthday to my dearest ${rel}, ${recipient || 'Dear'}!` : `Happy Birthday ${recipient || 'Dear'}!`;
@@ -807,7 +834,6 @@ export function KonvaGreetingDesigner({
             { id: 'des_3', name: 'Design 3: Festive Garland', ref: stageRef3 },
             { id: 'des_4', name: 'Design 4: Scenic Vignette', ref: stageRef4 }
           ].map(d => {
-            // Requirement 2: Check purchase status using savedWishId and designId
             const purchaseKey = savedWishId ? `${savedWishId}_${d.id}` : null;
             const isPurchased = purchaseKey ? Boolean(purchasedDesigns[purchaseKey]) : false;
             const purchaseId = purchaseKey ? purchasedDesigns[purchaseKey] : undefined;
@@ -849,7 +875,7 @@ export function KonvaGreetingDesigner({
                           : 'bg-gradient-to-r from-[#C98791] to-[#C6A56B] text-[#FAF7F2] hover:opacity-95 cursor-pointer'
                       }`}
                     >
-                      <CreditCard className="w-4 h-4" /> {savingWish ? 'Saving...' : !hasValidPhoto ? 'Upload Photo to Purchase' : `Purchase & Download (₹{standardPrice})`}
+                      <CreditCard className="w-4 h-4" /> {savingWish ? 'Saving...' : !hasValidPhoto ? 'Upload Photo to Purchase' : `Purchase & Download (₹${standardPrice})`}
                     </button>
                   )}
                 </div>
