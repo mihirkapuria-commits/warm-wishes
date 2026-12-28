@@ -342,6 +342,55 @@ export default {
       }
     }
 
+    // Update Saved Design (Wish) securely without wallet charge
+    if (path === "/api/wishes/update" && method === "POST") {
+      try {
+        const auth = request.headers.get("Authorization");
+        const token = auth && auth.split(" ")[1];
+        if (!token || !env.DB) {
+          return json({ error: "Unauthorized." }, 401);
+        }
+
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare(
+          "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
+        ).bind(tokenHash).first() as any;
+
+        if (!session || new Date(session.expires_at) < new Date()) {
+          return json({ error: "Session expired." }, 401);
+        }
+
+        const body = await request.json() as {
+          wishId: string;
+          occasion: string;
+          language: string;
+          recipientName: string;
+          relationship: string;
+          advancedPrompt?: string;
+        };
+
+        if (!body.wishId || !body.occasion || !body.recipientName || !body.language) {
+          return json({ error: "Wish ID, occasion, recipient name, and language are required." }, 400);
+        }
+
+        const wish = await env.DB.prepare(
+          "SELECT id FROM wishes WHERE id = ? AND customer_id = ?"
+        ).bind(body.wishId, session.customer_id).first();
+
+        if (!wish) {
+          return json({ error: "Saved design not found or unauthorized access." }, 403);
+        }
+
+        await env.DB.prepare(
+          "UPDATE wishes SET occasion = ?, language = ?, recipient_name = ?, relationship = ?, advanced_prompt = ? WHERE id = ? AND customer_id = ?"
+        ).bind(body.occasion, body.language, body.recipientName, body.relationship || null, body.advancedPrompt || null, body.wishId, session.customer_id).run();
+
+        return json({ success: true, message: "Saved design updated successfully." });
+      } catch (err: any) {
+        return json({ error: err.message || "Failed to update saved design." }, 500);
+      }
+    }
+
     // Secure Payment Gateway Webhook with HMAC-SHA256 Signature Verification & Atomic Batch
     if (path === "/api/payments/webhook" && method === "POST") {
       try {

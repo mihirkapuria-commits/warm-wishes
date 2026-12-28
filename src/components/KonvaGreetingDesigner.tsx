@@ -9,8 +9,11 @@ interface KonvaGreetingDesignerProps {
   initialOccasion?: string;
   initialLanguage?: string;
   initialMessage?: string;
+  initialRelationship?: string;
+  editingWishId?: string | null;
   customerBalance?: number;
   onBalanceUpdate?: (newBalance: number) => void;
+  onWishSaved?: () => void;
 }
 
 export function KonvaGreetingDesigner({
@@ -19,15 +22,20 @@ export function KonvaGreetingDesigner({
   initialOccasion = 'Birthday',
   initialLanguage = 'English',
   initialMessage = 'May all your dreams come true, good health, happiness and success always.',
+  initialRelationship = 'Friend / Family',
+  editingWishId,
   customerBalance,
-  onBalanceUpdate
+  onBalanceUpdate,
+  onWishSaved
 }: KonvaGreetingDesignerProps) {
   // Step 1: Occasion & Recipient State
   const [recipient, setRecipient] = useState(initialRecipient);
   const [occasion, setOccasion] = useState(initialOccasion);
-  const [relationship, setRelationship] = useState('Friend / Family');
+  const [relationship, setRelationship] = useState(initialRelationship);
   const [language, setLanguage] = useState(initialLanguage);
   const [customMessage, setCustomMessage] = useState(initialMessage);
+  const [updatingWish, setUpdatingWish] = useState(false);
+  const [updateSuccess, setUpdateSuccess] = useState(false);
 
   // Step 2: Photograph Upload State
   const [photoSrc, setPhotoSrc] = useState<string | null>(initialPhotoUrl || null);
@@ -548,8 +556,68 @@ export function KonvaGreetingDesigner({
   const isDestinationEnabled = Boolean(cutoutImg && !processingCutout && !cutoutError);
   const hasValidPhoto = Boolean(photoSrc && photoImg);
 
+  const handleUpdateWish = async () => {
+    if (!editingWishId) return;
+    const token = localStorage.getItem('mww_token');
+    if (!token) {
+      alert('Please log in.');
+      return;
+    }
+    setUpdatingWish(true);
+    setUpdateSuccess(false);
+    try {
+      const res = await fetch('/api/wishes/update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          wishId: editingWishId,
+          occasion,
+          language,
+          recipientName: recipient,
+          relationship,
+          advancedPrompt: customMessage
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setUpdateSuccess(true);
+        setTimeout(() => {
+          if (onWishSaved) onWishSaved();
+        }, 1200);
+      } else {
+        alert(data.error || 'Failed to update saved design.');
+      }
+    } catch {
+      alert('Network error updating design.');
+    } finally {
+      setUpdatingWish(false);
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto space-y-10 font-inter text-[#333039] px-4 sm:px-6">
+      {editingWishId && (
+        <div className="bg-[#452B3F] text-white p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md border border-[#C6A56B]/30">
+          <div className="flex items-center gap-2.5 text-xs font-medium">
+            <Sparkles className="w-5 h-5 text-[#C6A56B]" />
+            <span>Editing Saved Design (ID: {editingWishId})</span>
+          </div>
+          <div className="flex items-center gap-3">
+            {updateSuccess && <span className="text-xs text-emerald-300 font-bold">✓ Saved Successfully!</span>}
+            <button
+              disabled={updatingWish}
+              onClick={handleUpdateWish}
+              className="bg-[#C6A56B] hover:bg-[#b59359] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-colors cursor-pointer shadow-sm"
+            >
+              {updatingWish ? 'Saving Changes...' : 'Save Changes to Saved Design'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Studio Header */}
       <div className="text-center space-y-3 bg-white p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm">
         <span className="inline-flex items-center gap-1.5 bg-[#F3E7E5] text-[#452B3F] px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#C98791]/30">

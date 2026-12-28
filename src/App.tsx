@@ -66,6 +66,46 @@ function PreviewImage({ previewUrl, token }: { previewUrl: string; token: string
   return <img src={imgSrc} alt="AI Generated Preview" className="w-full h-48 object-cover rounded-xl shadow-md border border-slate-700" />;
 }
 
+function WishThumbnail({ wish, customerId, token }: { wish: any; customerId: string; token: string | null }) {
+  const [imgSrc, setImgSrc] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => {
+    if (wish && customerId && token) {
+      const previewUrl = `/api/wishes/preview?customer=${customerId}&wish=${wish.id}&design=des_1&type=${wish.is_advanced ? 'adv' : 'std'}`;
+      fetch(previewUrl, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+        .then(res => {
+          if (res.ok) return res.blob();
+          throw new Error('Preview failed');
+        })
+        .then(blob => setImgSrc(URL.createObjectURL(blob)))
+        .catch(() => setLoadFailed(true));
+    }
+  }, [wish, customerId, token]);
+
+  if (loadFailed || !imgSrc) {
+    return (
+      <div className="w-full h-44 bg-gradient-to-br from-[#FAF7F2] to-[#F3E7E5] rounded-2xl flex flex-col items-center justify-center text-center p-4 border border-[#C6A56B]/20 shadow-inner">
+        <Sparkles className="w-8 h-8 text-[#C6A56B] mb-1" />
+        <p className="text-sm font-playfair font-bold text-[#452B3F]">{wish.occasion}</p>
+        <p className="text-xs text-[#333039]/70">For {wish.recipient_name}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full h-44 rounded-2xl overflow-hidden bg-[#FAF7F2] border border-[#C6A56B]/20 shadow-xs relative">
+      <img src={imgSrc} alt={`${wish.occasion} greeting for ${wish.recipient_name}`} className="w-full h-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+      <div className="absolute bottom-2 left-3 right-3 text-white text-xs font-semibold truncate">
+        {wish.occasion} • {wish.recipient_name}
+      </div>
+    </div>
+  );
+}
+
 function PriceCard({ serviceType, initialPrice, onSave }: { serviceType: string; initialPrice: number; onSave: (type: string, price: number) => void }) {
   const [val, setVal] = useState(initialPrice.toString());
   useEffect(() => { setVal(initialPrice.toString()); }, [initialPrice]);
@@ -120,6 +160,19 @@ export default function App() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [wishToDelete, setWishToDelete] = useState<any | null>(null);
   const [deleteError, setDeleteError] = useState('');
+  const [editingWishId, setEditingWishId] = useState<string | null>(null);
+
+  const handleContinueEditing = (wish: any) => {
+    setEditingWishId(wish.id);
+    setOccasion(wish.occasion || 'Birthday');
+    setLanguage(wish.language || 'English');
+    setRecipientName(wish.recipient_name || '');
+    setRelationship(wish.relationship || 'Friend / Family');
+    setIsAdvanced(wish.is_advanced === 1);
+    setAdvancedPrompt(wish.advanced_prompt || '');
+    setCustomGreetingMessage(wish.advanced_prompt || 'May all your dreams come true, good health, happiness and success always.');
+    setActiveTab('create');
+  };
 
   // Create Greeting state
   const [occasion, setOccasion] = useState('Birthday');
@@ -907,8 +960,18 @@ export default function App() {
           <div className="py-12 bg-[#FAF7F2] min-h-screen">
             <KonvaGreetingDesigner
               initialOccasion={occasion}
+              initialRecipient={recipientName}
+              initialLanguage={language}
+              initialMessage={customGreetingMessage}
+              initialRelationship={relationship}
+              editingWishId={editingWishId}
               customerBalance={customer?.balance}
               onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
+              onWishSaved={() => {
+                setEditingWishId(null);
+                setActiveTab('wallet');
+                setDashboardSubTab('creations');
+              }}
             />
           </div>
         )}
@@ -1069,28 +1132,31 @@ export default function App() {
                           const hasPurchased = purchases.some(p => p.wish_id === wish.id);
                           return (
                             <div key={wish.id} className="bg-[#FAF7F2] border border-[#C6A56B]/20 rounded-2xl p-5 space-y-4 flex flex-col justify-between shadow-xs">
-                              <div className="space-y-2">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="font-bold text-[#452B3F] bg-[#F3E7E5] px-2.5 py-1 rounded-full uppercase tracking-wider">
-                                    {wish.occasion}
-                                  </span>
-                                  <span className="text-[#333039]/60 tabular-nums">
-                                    {new Date(wish.created_at).toLocaleDateString()}
-                                  </span>
-                                </div>
-                                <h4 className="text-base font-playfair font-bold text-[#452B3F]">
-                                  For {wish.recipient_name}
-                                </h4>
-                                <div className="text-xs text-[#333039]/70 space-y-1">
-                                  <p>Language: <span className="font-semibold">{wish.language}</span></p>
-                                  {wish.relationship && <p>Relationship: <span className="font-semibold">{wish.relationship}</span></p>}
-                                  {hasPurchased && <p className="text-emerald-700 font-bold">✓ Purchased & Downloadable</p>}
+                              <div className="space-y-3">
+                                <WishThumbnail wish={wish} customerId={customer?.id || ''} token={authToken} />
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between text-xs">
+                                    <span className="font-bold text-[#452B3F] bg-[#F3E7E5] px-2.5 py-1 rounded-full uppercase tracking-wider">
+                                      {wish.occasion}
+                                    </span>
+                                    <span className="text-[#333039]/60 tabular-nums">
+                                      {new Date(wish.created_at).toLocaleDateString()}
+                                    </span>
+                                  </div>
+                                  <h4 className="text-base font-playfair font-bold text-[#452B3F]">
+                                    For {wish.recipient_name}
+                                  </h4>
+                                  <div className="text-xs text-[#333039]/70 space-y-1">
+                                    <p>Language: <span className="font-semibold">{wish.language}</span></p>
+                                    {wish.relationship && <p>Relationship: <span className="font-semibold">{wish.relationship}</span></p>}
+                                    {hasPurchased && <p className="text-emerald-700 font-bold">✓ Purchased & Downloadable</p>}
+                                  </div>
                                 </div>
                               </div>
 
                               <div className="flex items-center justify-between pt-3 border-t border-[#F3E7E5] gap-2">
                                 <button
-                                  onClick={() => { setActiveTab('create'); }}
+                                  onClick={() => handleContinueEditing(wish)}
                                   className="flex-1 bg-white border border-[#C6A56B]/40 text-[#452B3F] hover:bg-[#F3E7E5]/50 text-xs font-bold py-2 rounded-xl transition-colors text-center cursor-pointer"
                                 >
                                   Continue Editing

@@ -189,6 +189,36 @@ app.post('/api/wishes/delete', (req, res) => {
   res.json({ success: true, message: 'Saved design deleted successfully.' });
 });
 
+app.post('/api/wishes/update', (req, res) => {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token || !sessions[token]) {
+    return res.status(401).json({ error: 'Unauthorized.' });
+  }
+  const email = sessions[token];
+  const user = users[email];
+  if (!user) {
+    return res.status(404).json({ error: 'User not found.' });
+  }
+  const { wishId, occasion, language, recipientName, relationship, advancedPrompt } = req.body;
+  if (!wishId) {
+    return res.status(400).json({ error: 'Wish ID is required.' });
+  }
+
+  const wish = (user.wishes || []).find((w: any) => w.id === wishId);
+  if (!wish) {
+    return res.status(403).json({ error: 'Saved design not found or unauthorized access.' });
+  }
+
+  wish.occasion = occasion || wish.occasion;
+  wish.language = language || wish.language;
+  wish.recipient_name = recipientName || wish.recipient_name;
+  wish.relationship = relationship || wish.relationship;
+  wish.advanced_prompt = advancedPrompt !== undefined ? advancedPrompt : wish.advanced_prompt;
+
+  res.json({ success: true, message: 'Saved design updated successfully.' });
+});
+
 app.post('/api/user/topup', (req, res) => {
   const authHeader = req.headers.authorization;
   const token = authHeader && authHeader.split(' ')[1];
