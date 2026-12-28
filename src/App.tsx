@@ -1291,7 +1291,7 @@ export default function App() {
                     </div>
                     <h1 className="text-2xl font-extrabold">Ranked AI Providers & System Management</h1>
                   </div>
-                  <button onClick={() => { setAdminToken(null); localStorage.removeItem('mww_admin_token'); setActiveTab('home'); }} className="bg-rose-600 text-white font-bold px-4 py-2 rounded-xl text-xs">
+                  <button onClick={() => { setAdminToken(null); localStorage.removeItem('mww_admin_token'); setActiveTab('home'); }} className="bg-rose-600 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">
                     Logout Admin
                   </button>
                 </div>
@@ -1326,7 +1326,7 @@ export default function App() {
                               <select
                                 value={p.priority_rank}
                                 onChange={(e) => updateProviderPriority(p.id, parseInt(e.target.value), p.is_enabled)}
-                                className="bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs"
+                                className="bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs cursor-pointer"
                               >
                                 <option value="1">Rank 1</option>
                                 <option value="2">Rank 2</option>
@@ -1335,7 +1335,7 @@ export default function App() {
                               </select>
                               <button
                                 onClick={() => updateProviderPriority(p.id, p.priority_rank, p.is_enabled ? 0 : 1)}
-                                className={`text-xs font-bold px-3 py-1 rounded-lg ${p.is_enabled ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}
+                                className={`text-xs font-bold px-3 py-1 rounded-lg cursor-pointer ${p.is_enabled ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}
                               >
                                 {p.is_enabled ? 'Disable' : 'Enable'}
                               </button>
@@ -1717,13 +1717,13 @@ export default function App() {
               <h4 className="font-bold text-slate-700 uppercase mb-2">Greeting Options</h4>
               <p>Standard & Advanced AI</p>
               <p className="mb-1">Instant Download</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('blog'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Blog</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('utilities'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Utilities</p>
             </div>
             <div>
-              <h4 className="font-bold text-slate-700 uppercase mb-2">Legal & Policy</h4>
+              <h4 className="font-bold text-slate-700 uppercase mb-2">this website</h4>
               <p className="cursor-pointer hover:text-rose-600 transition-colors" onClick={() => { setActiveTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Home</p>
               <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('create'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Create Greeting</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('blog'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Blog</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('utilities'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Utilities</p>
               <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('privacy'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Privacy Policy</p>
               <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('about'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>About Us</p>
               <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('contact'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Contact Us</p>
@@ -1754,7 +1754,7 @@ export default function App() {
       {authModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6">
-            <button onClick={() => setAuthModalOpen(false)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600">
+            <button onClick={() => setAuthModalOpen(false)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600 cursor-pointer">
               <X className="w-5 h-5" />
             </button>
             <div className="text-center space-y-1">
@@ -1772,7 +1772,7 @@ export default function App() {
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Phone Number *</label>
                     <div className="flex gap-2">
-                      <select value={countryCodeInput} onChange={(e) => setCountryCodeInput(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm font-medium">
+                      <select value={countryCodeInput} onChange={(e) => setCountryCodeInput(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm font-medium cursor-pointer">
                         <option value="+91">+91 (IN)</option>
                         <option value="+1">+1 (US/CA)</option>
                         <option value="+44">+44 (UK)</option>
@@ -1812,12 +1812,12 @@ export default function App() {
                   )}
                 </div>
               )}
-              <button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
+              <button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm cursor-pointer">
                 {authMode === 'login' ? 'Login' : 'Register'}
               </button>
             </form>
             <div className="text-center">
-              <button onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} className="text-xs font-semibold text-rose-600 hover:underline">
+              <button onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
                 {authMode === 'login' ? "Don't have an account? Sign up" : 'Already have an account? Login'}
               </button>
             </div>

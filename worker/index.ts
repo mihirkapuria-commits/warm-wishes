@@ -193,7 +193,11 @@ export default {
           customer: { id: customerId, email, name: body.name, balance: 0.0 }
         });
       } catch (err: any) {
-        return json({ error: err.message || "Signup failed." }, 500);
+        const msg = err.message || "";
+        if (msg.includes("no such table")) {
+          return json({ error: "Database tables not initialized. Please run: npx wrangler d1 migrations apply mywarmwishes-db --remote" }, 500);
+        }
+        return json({ error: msg || "Signup failed." }, 500);
       }
     }
 
