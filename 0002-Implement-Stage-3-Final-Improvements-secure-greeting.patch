@@ -1,0 +1,364 @@
+From 57f8e2e2a1b8186e4f0d03de9dbc946bff9402c4 Mon Sep 17 00:00:00 2001
+From: MyWarmWishes Developer <developer@mywarmwishes.com>
+Date: Mon, 28 Dec 2026 08:56:39 +0000
+Subject: [PATCH 2/2] Implement Stage 3 Final Improvements: secure greeting
+ thumbnails and genuine continue editing
+
+---
+ server.ts                                |  30 +++++++
+ src/App.tsx                              | 100 +++++++++++++++++++----
+ src/components/KonvaGreetingDesigner.tsx |  72 +++++++++++++++-
+ worker/index.ts                          |  49 +++++++++++
+ 4 files changed, 232 insertions(+), 19 deletions(-)
+
+diff --git a/server.ts b/server.ts
+index 2941dc4..87828a8 100644
+--- a/server.ts
++++ b/server.ts
+@@ -189,6 +189,36 @@ app.post('/api/wishes/delete', (req, res) => {
+   res.json({ success: true, message: 'Saved design deleted successfully.' });
+ });
+ 
++app.post('/api/wishes/update', (req, res) => {
++  const authHeader = req.headers.authorization;
++  const token = authHeader && authHeader.split(' ')[1];
++  if (!token || !sessions[token]) {
++    return res.status(401).json({ error: 'Unauthorized.' });
++  }
++  const email = sessions[token];
++  const user = users[email];
++  if (!user) {
++    return res.status(404).json({ error: 'User not found.' });
++  }
++  const { wishId, occasion, language, recipientName, relationship, advancedPrompt } = req.body;
++  if (!wishId) {
++    return res.status(400).json({ error: 'Wish ID is required.' });
++  }
++
++  const wish = (user.wishes || []).find((w: any) => w.id === wishId);
++  if (!wish) {
++    return res.status(403).json({ error: 'Saved design not found or unauthorized access.' });
++  }
++
++  wish.occasion = occasion || wish.occasion;
++  wish.language = language || wish.language;
++  wish.recipient_name = recipientName || wish.recipient_name;
++  wish.relationship = relationship || wish.relationship;
++  wish.advanced_prompt = advancedPrompt !== undefined ? advancedPrompt : wish.advanced_prompt;
++
++  res.json({ success: true, message: 'Saved design updated successfully.' });
++});
++
+ app.post('/api/user/topup', (req, res) => {
+   const authHeader = req.headers.authorization;
+   const token = authHeader && authHeader.split(' ')[1];
+diff --git a/src/App.tsx b/src/App.tsx
+index 5fcef62..d95a361 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -66,6 +66,46 @@ function PreviewImage({ previewUrl, token }: { previewUrl: string; token: string
+   return <img src={imgSrc} alt="AI Generated Preview" className="w-full h-48 object-cover rounded-xl shadow-md border border-slate-700" />;
+ }
+ 
++function WishThumbnail({ wish, customerId, token }: { wish: any; customerId: string; token: string | null }) {
++  const [imgSrc, setImgSrc] = useState<string | null>(null);
++  const [loadFailed, setLoadFailed] = useState(false);
++
++  useEffect(() => {
++    if (wish && customerId && token) {
++      const previewUrl = `/api/wishes/preview?customer=${customerId}&wish=${wish.id}&design=des_1&type=${wish.is_advanced ? 'adv' : 'std'}`;
++      fetch(previewUrl, {
++        headers: { Authorization: `Bearer ${token}` }
++      })
++        .then(res => {
++          if (res.ok) return res.blob();
++          throw new Error('Preview failed');
++        })
++        .then(blob => setImgSrc(URL.createObjectURL(blob)))
++        .catch(() => setLoadFailed(true));
++    }
++  }, [wish, customerId, token]);
++
++  if (loadFailed || !imgSrc) {
++    return (
++      <div className="w-full h-44 bg-gradient-to-br from-[#FAF7F2] to-[#F3E7E5] rounded-2xl flex flex-col items-center justify-center text-center p-4 border border-[#C6A56B]/20 shadow-inner">
++        <Sparkles className="w-8 h-8 text-[#C6A56B] mb-1" />
++        <p className="text-sm font-playfair font-bold text-[#452B3F]">{wish.occasion}</p>
++        <p className="text-xs text-[#333039]/70">For {wish.recipient_name}</p>
++      </div>
++    );
++  }
++
++  return (
++    <div className="w-full h-44 rounded-2xl overflow-hidden bg-[#FAF7F2] border border-[#C6A56B]/20 shadow-xs relative">
++      <img src={imgSrc} alt={`${wish.occasion} greeting for ${wish.recipient_name}`} className="w-full h-full object-cover" />
++      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
++      <div className="absolute bottom-2 left-3 right-3 text-white text-xs font-semibold truncate">
++        {wish.occasion} • {wish.recipient_name}
++      </div>
++    </div>
++  );
++}
++
+ function PriceCard({ serviceType, initialPrice, onSave }: { serviceType: string; initialPrice: number; onSave: (type: string, price: number) => void }) {
+   const [val, setVal] = useState(initialPrice.toString());
+   useEffect(() => { setVal(initialPrice.toString()); }, [initialPrice]);
+@@ -120,6 +160,19 @@ export default function App() {
+   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+   const [wishToDelete, setWishToDelete] = useState<any | null>(null);
+   const [deleteError, setDeleteError] = useState('');
++  const [editingWishId, setEditingWishId] = useState<string | null>(null);
++
++  const handleContinueEditing = (wish: any) => {
++    setEditingWishId(wish.id);
++    setOccasion(wish.occasion || 'Birthday');
++    setLanguage(wish.language || 'English');
++    setRecipientName(wish.recipient_name || '');
++    setRelationship(wish.relationship || 'Friend / Family');
++    setIsAdvanced(wish.is_advanced === 1);
++    setAdvancedPrompt(wish.advanced_prompt || '');
++    setCustomGreetingMessage(wish.advanced_prompt || 'May all your dreams come true, good health, happiness and success always.');
++    setActiveTab('create');
++  };
+ 
+   // Create Greeting state
+   const [occasion, setOccasion] = useState('Birthday');
+@@ -907,8 +960,18 @@ export default function App() {
+           <div className="py-12 bg-[#FAF7F2] min-h-screen">
+             <KonvaGreetingDesigner
+               initialOccasion={occasion}
++              initialRecipient={recipientName}
++              initialLanguage={language}
++              initialMessage={customGreetingMessage}
++              initialRelationship={relationship}
++              editingWishId={editingWishId}
+               customerBalance={customer?.balance}
+               onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
++              onWishSaved={() => {
++                setEditingWishId(null);
++                setActiveTab('wallet');
++                setDashboardSubTab('creations');
++              }}
+             />
+           </div>
+         )}
+@@ -1069,28 +1132,31 @@ export default function App() {
+                           const hasPurchased = purchases.some(p => p.wish_id === wish.id);
+                           return (
+                             <div key={wish.id} className="bg-[#FAF7F2] border border-[#C6A56B]/20 rounded-2xl p-5 space-y-4 flex flex-col justify-between shadow-xs">
+-                              <div className="space-y-2">
+-                                <div className="flex items-center justify-between text-xs">
+-                                  <span className="font-bold text-[#452B3F] bg-[#F3E7E5] px-2.5 py-1 rounded-full uppercase tracking-wider">
+-                                    {wish.occasion}
+-                                  </span>
+-                                  <span className="text-[#333039]/60 tabular-nums">
+-                                    {new Date(wish.created_at).toLocaleDateString()}
+-                                  </span>
+-                                </div>
+-                                <h4 className="text-base font-playfair font-bold text-[#452B3F]">
+-                                  For {wish.recipient_name}
+-                                </h4>
+-                                <div className="text-xs text-[#333039]/70 space-y-1">
+-                                  <p>Language: <span className="font-semibold">{wish.language}</span></p>
+-                                  {wish.relationship && <p>Relationship: <span className="font-semibold">{wish.relationship}</span></p>}
+-                                  {hasPurchased && <p className="text-emerald-700 font-bold">✓ Purchased & Downloadable</p>}
++                              <div className="space-y-3">
++                                <WishThumbnail wish={wish} customerId={customer?.id || ''} token={authToken} />
++                                <div className="space-y-1">
++                                  <div className="flex items-center justify-between text-xs">
++                                    <span className="font-bold text-[#452B3F] bg-[#F3E7E5] px-2.5 py-1 rounded-full uppercase tracking-wider">
++                                      {wish.occasion}
++                                    </span>
++                                    <span className="text-[#333039]/60 tabular-nums">
++                                      {new Date(wish.created_at).toLocaleDateString()}
++                                    </span>
++                                  </div>
++                                  <h4 className="text-base font-playfair font-bold text-[#452B3F]">
++                                    For {wish.recipient_name}
++                                  </h4>
++                                  <div className="text-xs text-[#333039]/70 space-y-1">
++                                    <p>Language: <span className="font-semibold">{wish.language}</span></p>
++                                    {wish.relationship && <p>Relationship: <span className="font-semibold">{wish.relationship}</span></p>}
++                                    {hasPurchased && <p className="text-emerald-700 font-bold">✓ Purchased & Downloadable</p>}
++                                  </div>
+                                 </div>
+                               </div>
+ 
+                               <div className="flex items-center justify-between pt-3 border-t border-[#F3E7E5] gap-2">
+                                 <button
+-                                  onClick={() => { setActiveTab('create'); }}
++                                  onClick={() => handleContinueEditing(wish)}
+                                   className="flex-1 bg-white border border-[#C6A56B]/40 text-[#452B3F] hover:bg-[#F3E7E5]/50 text-xs font-bold py-2 rounded-xl transition-colors text-center cursor-pointer"
+                                 >
+                                   Continue Editing
+diff --git a/src/components/KonvaGreetingDesigner.tsx b/src/components/KonvaGreetingDesigner.tsx
+index 271501c..9563723 100644
+--- a/src/components/KonvaGreetingDesigner.tsx
++++ b/src/components/KonvaGreetingDesigner.tsx
+@@ -9,8 +9,11 @@ interface KonvaGreetingDesignerProps {
+   initialOccasion?: string;
+   initialLanguage?: string;
+   initialMessage?: string;
++  initialRelationship?: string;
++  editingWishId?: string | null;
+   customerBalance?: number;
+   onBalanceUpdate?: (newBalance: number) => void;
++  onWishSaved?: () => void;
+ }
+ 
+ export function KonvaGreetingDesigner({
+@@ -19,15 +22,20 @@ export function KonvaGreetingDesigner({
+   initialOccasion = 'Birthday',
+   initialLanguage = 'English',
+   initialMessage = 'May all your dreams come true, good health, happiness and success always.',
++  initialRelationship = 'Friend / Family',
++  editingWishId,
+   customerBalance,
+-  onBalanceUpdate
++  onBalanceUpdate,
++  onWishSaved
+ }: KonvaGreetingDesignerProps) {
+   // Step 1: Occasion & Recipient State
+   const [recipient, setRecipient] = useState(initialRecipient);
+   const [occasion, setOccasion] = useState(initialOccasion);
+-  const [relationship, setRelationship] = useState('Friend / Family');
++  const [relationship, setRelationship] = useState(initialRelationship);
+   const [language, setLanguage] = useState(initialLanguage);
+   const [customMessage, setCustomMessage] = useState(initialMessage);
++  const [updatingWish, setUpdatingWish] = useState(false);
++  const [updateSuccess, setUpdateSuccess] = useState(false);
+ 
+   // Step 2: Photograph Upload State
+   const [photoSrc, setPhotoSrc] = useState<string | null>(initialPhotoUrl || null);
+@@ -548,8 +556,68 @@ export function KonvaGreetingDesigner({
+   const isDestinationEnabled = Boolean(cutoutImg && !processingCutout && !cutoutError);
+   const hasValidPhoto = Boolean(photoSrc && photoImg);
+ 
++  const handleUpdateWish = async () => {
++    if (!editingWishId) return;
++    const token = localStorage.getItem('mww_token');
++    if (!token) {
++      alert('Please log in.');
++      return;
++    }
++    setUpdatingWish(true);
++    setUpdateSuccess(false);
++    try {
++      const res = await fetch('/api/wishes/update', {
++        method: 'POST',
++        headers: {
++          'Content-Type': 'application/json',
++          Authorization: `Bearer ${token}`
++        },
++        body: JSON.stringify({
++          wishId: editingWishId,
++          occasion,
++          language,
++          recipientName: recipient,
++          relationship,
++          advancedPrompt: customMessage
++        })
++      });
++      const data = await res.json();
++      if (data.success) {
++        setUpdateSuccess(true);
++        setTimeout(() => {
++          if (onWishSaved) onWishSaved();
++        }, 1200);
++      } else {
++        alert(data.error || 'Failed to update saved design.');
++      }
++    } catch {
++      alert('Network error updating design.');
++    } finally {
++      setUpdatingWish(false);
++    }
++  };
++
+   return (
+     <div className="max-w-5xl mx-auto space-y-10 font-inter text-[#333039] px-4 sm:px-6">
++      {editingWishId && (
++        <div className="bg-[#452B3F] text-white p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md border border-[#C6A56B]/30">
++          <div className="flex items-center gap-2.5 text-xs font-medium">
++            <Sparkles className="w-5 h-5 text-[#C6A56B]" />
++            <span>Editing Saved Design (ID: {editingWishId})</span>
++          </div>
++          <div className="flex items-center gap-3">
++            {updateSuccess && <span className="text-xs text-emerald-300 font-bold">✓ Saved Successfully!</span>}
++            <button
++              disabled={updatingWish}
++              onClick={handleUpdateWish}
++              className="bg-[#C6A56B] hover:bg-[#b59359] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-colors cursor-pointer shadow-sm"
++            >
++              {updatingWish ? 'Saving Changes...' : 'Save Changes to Saved Design'}
++            </button>
++          </div>
++        </div>
++      )}
++
+       {/* Studio Header */}
+       <div className="text-center space-y-3 bg-white p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm">
+         <span className="inline-flex items-center gap-1.5 bg-[#F3E7E5] text-[#452B3F] px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#C98791]/30">
+diff --git a/worker/index.ts b/worker/index.ts
+index de54832..010a788 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -342,6 +342,55 @@ export default {
+       }
+     }
+ 
++    // Update Saved Design (Wish) securely without wallet charge
++    if (path === "/api/wishes/update" && method === "POST") {
++      try {
++        const auth = request.headers.get("Authorization");
++        const token = auth && auth.split(" ")[1];
++        if (!token || !env.DB) {
++          return json({ error: "Unauthorized." }, 401);
++        }
++
++        const tokenHash = await hashToken(token);
++        const session = await env.DB.prepare(
++          "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
++        ).bind(tokenHash).first() as any;
++
++        if (!session || new Date(session.expires_at) < new Date()) {
++          return json({ error: "Session expired." }, 401);
++        }
++
++        const body = await request.json() as {
++          wishId: string;
++          occasion: string;
++          language: string;
++          recipientName: string;
++          relationship: string;
++          advancedPrompt?: string;
++        };
++
++        if (!body.wishId || !body.occasion || !body.recipientName || !body.language) {
++          return json({ error: "Wish ID, occasion, recipient name, and language are required." }, 400);
++        }
++
++        const wish = await env.DB.prepare(
++          "SELECT id FROM wishes WHERE id = ? AND customer_id = ?"
++        ).bind(body.wishId, session.customer_id).first();
++
++        if (!wish) {
++          return json({ error: "Saved design not found or unauthorized access." }, 403);
++        }
++
++        await env.DB.prepare(
++          "UPDATE wishes SET occasion = ?, language = ?, recipient_name = ?, relationship = ?, advanced_prompt = ? WHERE id = ? AND customer_id = ?"
++        ).bind(body.occasion, body.language, body.recipientName, body.relationship || null, body.advancedPrompt || null, body.wishId, session.customer_id).run();
++
++        return json({ success: true, message: "Saved design updated successfully." });
++      } catch (err: any) {
++        return json({ error: err.message || "Failed to update saved design." }, 500);
++      }
++    }
++
+     // Secure Payment Gateway Webhook with HMAC-SHA256 Signature Verification & Atomic Batch
+     if (path === "/api/payments/webhook" && method === "POST") {
+       try {
+-- 
+2.34.1
+
