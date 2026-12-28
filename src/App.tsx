@@ -1750,6 +1750,11 @@ export default function App() {
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Password * {authMode === 'signup' && <span className="text-[10px] text-rose-600 font-normal lowercase">(min. 8 characters)</span>}</label>
                 <input type="password" required minLength={8} placeholder="••••••••" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                {authMode === 'signup' && passwordInput.length > 0 && (
+                  <p className={`text-[11px] mt-1.5 font-medium flex items-center gap-1 ${passwordInput.length >= 8 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {passwordInput.length >= 8 ? '✓ Valid password length (8+ characters)' : `⚠️ ${passwordInput.length}/8 characters minimum`}
+                  </p>
+                )}
               </div>
               <button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
                 {authMode === 'login' ? 'Login' : 'Register'}
