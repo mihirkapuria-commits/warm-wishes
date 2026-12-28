@@ -696,7 +696,7 @@ export default function App() {
             ) : (
               <button
                 onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }}
-                className="bg-gradient-to-r from-rose-600 to-amber-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-md shadow-rose-500/20 hover:opacity-95 transition-all flex items-center gap-2"
+                className="bg-gradient-to-r from-rose-600 to-amber-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-md shadow-rose-500/20 hover:opacity-95 transition-all flex items-center gap-2 cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
                 Login / Register
@@ -706,7 +706,7 @@ export default function App() {
             {!adminToken ? (
               <button
                 onClick={() => setAdminModalOpen(true)}
-                className="text-slate-400 hover:text-slate-700 p-2 rounded-lg text-xs font-medium flex items-center gap-1 border border-slate-200"
+                className="text-slate-400 hover:text-slate-700 p-2 rounded-lg text-xs font-medium flex items-center gap-1 border border-slate-200 cursor-pointer"
                 title="Admin Login"
               >
                 <Shield className="w-3.5 h-3.5" />
@@ -715,7 +715,7 @@ export default function App() {
             ) : (
               <button
                 onClick={() => setActiveTab('admin')}
-                className="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5"
+                className="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer"
               >
                 <Shield className="w-3.5 h-3.5 text-amber-400" />
                 Admin Panel
@@ -1716,7 +1716,10 @@ export default function App() {
             <div>
               <h4 className="font-bold text-slate-700 uppercase mb-2">Greeting Options</h4>
               <p>Standard & Advanced AI</p>
-              <p className="mb-1">Instant Download</p>
+              <p className="mb-3">Instant Download</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('occasions'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Occasions</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('wallet'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Wallet & Account</p>
+              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }}>Login / Register</p>
             </div>
             <div>
               <h4 className="font-bold text-slate-700 uppercase mb-2">this website</h4>
@@ -1732,9 +1735,6 @@ export default function App() {
               <h4 className="font-bold text-slate-700 uppercase mb-2">Contact & Wallet</h4>
               <p>Mumbai, India</p>
               <p className="mb-2">support@mywarmwishes.com</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('contact'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Contact Us</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('wallet'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Wallet & Account</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }}>Login / Register</p>
               <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('admin'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Admin</p>
             </div>
           </div>
