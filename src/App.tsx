@@ -147,7 +147,10 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
   const [nameInput, setNameInput] = useState('');
+  const [countryCodeInput, setCountryCodeInput] = useState('+91');
+  const [phoneInput, setPhoneInput] = useState('');
   const [authError, setAuthError] = useState('');
 
   // Wallet Topup state
@@ -311,16 +314,36 @@ export default function App() {
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    if (authMode === 'signup' && passwordInput.length < 8) {
-      setAuthError('Password must be at least 8 characters long.');
-      return;
+    if (authMode === 'signup') {
+      if (!nameInput.trim()) {
+        setAuthError('Full name is required.');
+        return;
+      }
+      if (passwordInput.length < 8) {
+        setAuthError('Password must be at least 8 characters long.');
+        return;
+      }
+      if (passwordInput !== confirmPasswordInput) {
+        setAuthError('Passwords do not match.');
+        return;
+      }
+      const cleanPhone = phoneInput.replace(/\D/g, '');
+      if (!cleanPhone || cleanPhone.length < 7 || cleanPhone.length > 15) {
+        setAuthError('Please enter a valid phone number (7 to 15 digits).');
+        return;
+      }
     }
     const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/signup';
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: emailInput, password: passwordInput, name: nameInput, mobile: '9876543210' })
+        body: JSON.stringify({
+          email: emailInput,
+          password: passwordInput,
+          name: nameInput,
+          mobile: authMode === 'signup' ? `${countryCodeInput} ${phoneInput.trim()}` : undefined
+        })
       });
       const data = await res.json();
       if (data.success) {
@@ -330,7 +353,10 @@ export default function App() {
         setAuthModalOpen(false);
         setEmailInput('');
         setPasswordInput('');
+        setConfirmPasswordInput('');
         setNameInput('');
+        setPhoneInput('');
+        setCountryCodeInput('+91');
       } else {
         setAuthError(data.error || 'Authentication failed.');
       }
@@ -1738,10 +1764,29 @@ export default function App() {
             {authError && <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl font-medium">{authError}</div>}
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               {authMode === 'signup' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Full Name *</label>
-                  <input type="text" required placeholder="Amit Patel" value={nameInput} onChange={(e) => setNameInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
-                </div>
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Full Name *</label>
+                    <input type="text" required placeholder="Amit Patel" value={nameInput} onChange={(e) => setNameInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Phone Number *</label>
+                    <div className="flex gap-2">
+                      <select value={countryCodeInput} onChange={(e) => setCountryCodeInput(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm font-medium">
+                        <option value="+91">+91 (IN)</option>
+                        <option value="+1">+1 (US/CA)</option>
+                        <option value="+44">+44 (UK)</option>
+                        <option value="+61">+61 (AU)</option>
+                        <option value="+971">+971 (UAE)</option>
+                        <option value="+65">+65 (SG)</option>
+                        <option value="+49">+49 (DE)</option>
+                        <option value="+33">+33 (FR)</option>
+                        <option value="+81">+81 (JP)</option>
+                      </select>
+                      <input type="tel" required placeholder="9876543210" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                    </div>
+                  </div>
+                </>
               )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Email Address *</label>
@@ -1756,6 +1801,17 @@ export default function App() {
                   </p>
                 )}
               </div>
+              {authMode === 'signup' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Confirm Password *</label>
+                  <input type="password" required minLength={8} placeholder="••••••••" value={confirmPasswordInput} onChange={(e) => setConfirmPasswordInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                  {confirmPasswordInput.length > 0 && (
+                    <p className={`text-[11px] mt-1.5 font-medium flex items-center gap-1 ${passwordInput === confirmPasswordInput ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {passwordInput === confirmPasswordInput ? '✓ Passwords match' : '⚠️ Passwords do not match'}
+                    </p>
+                  )}
+                </div>
+              )}
               <button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
                 {authMode === 'login' ? 'Login' : 'Register'}
               </button>
