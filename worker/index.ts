@@ -159,6 +159,9 @@ export default {
         if (!body.email || !body.password || !body.name) {
           return json({ error: "Email, password, and name are required." }, 400);
         }
+        if (body.password.length < 8) {
+          return json({ error: "Password must be at least 8 characters long." }, 400);
+        }
         if (!env.DB) {
           return json({ error: "Database not configured." }, 500);
         }

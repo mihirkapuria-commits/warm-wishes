@@ -311,6 +311,10 @@ export default function App() {
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    if (authMode === 'signup' && passwordInput.length < 8) {
+      setAuthError('Password must be at least 8 characters long.');
+      return;
+    }
     const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/signup';
     try {
       const res = await fetch(endpoint, {
@@ -1744,8 +1748,8 @@ export default function App() {
                 <input type="email" required placeholder="amit@example.com" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Password *</label>
-                <input type="password" required placeholder="••••••••" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Password * {authMode === 'signup' && <span className="text-[10px] text-rose-600 font-normal lowercase">(min. 8 characters)</span>}</label>
+                <input type="password" required minLength={8} placeholder="••••••••" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
               </div>
               <button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
                 {authMode === 'login' ? 'Login' : 'Register'}
