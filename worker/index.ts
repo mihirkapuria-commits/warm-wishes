@@ -270,21 +270,75 @@ export default {
         ).bind(session.customer_id).first() as any;
 
         const ledger = await env.DB.prepare(
-          "SELECT id, type, amount_inr, notes, created_at FROM wallet_ledger WHERE customer_id = ? ORDER BY created_at DESC LIMIT 20"
+          "SELECT id, type, amount_inr, notes, created_at FROM wallet_ledger WHERE customer_id = ? ORDER BY created_at DESC LIMIT 50"
         ).bind(session.customer_id).all();
 
         const purchases = await env.DB.prepare(
-          "SELECT p.*, w.occasion, w.recipient_name FROM purchases p JOIN wishes w ON p.wish_id = w.id WHERE p.customer_id = ? ORDER BY p.created_at DESC"
+          "SELECT p.*, w.occasion, w.recipient_name, w.is_advanced FROM purchases p JOIN wishes w ON p.wish_id = w.id WHERE p.customer_id = ? ORDER BY p.created_at DESC"
+        ).bind(session.customer_id).all();
+
+        const wishes = await env.DB.prepare(
+          "SELECT id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt, created_at FROM wishes WHERE customer_id = ? ORDER BY created_at DESC"
         ).bind(session.customer_id).all();
 
         return json({
           success: true,
           customer,
           ledger: ledger.results,
-          purchases: purchases.results
+          purchases: purchases.results,
+          wishes: wishes.results
         });
       } catch (err: any) {
         return json({ error: err.message }, 500);
+      }
+    }
+
+    // Delete Saved Design (Wish) with Purchase Safeguard
+    if (path === "/api/wishes/delete" && method === "POST") {
+      try {
+        const auth = request.headers.get("Authorization");
+        const token = auth && auth.split(" ")[1];
+        if (!token || !env.DB) {
+          return json({ error: "Unauthorized." }, 401);
+        }
+
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare(
+          "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
+        ).bind(tokenHash).first() as any;
+
+        if (!session || new Date(session.expires_at) < new Date()) {
+          return json({ error: "Session expired." }, 401);
+        }
+
+        const body = await request.json() as { wishId?: string };
+        if (!body.wishId) {
+          return json({ error: "Wish ID is required." }, 400);
+        }
+
+        const wish = await env.DB.prepare(
+          "SELECT id FROM wishes WHERE id = ? AND customer_id = ?"
+        ).bind(body.wishId, session.customer_id).first();
+
+        if (!wish) {
+          return json({ error: "Saved design not found or unauthorized access." }, 403);
+        }
+
+        const purchaseCheck = await env.DB.prepare(
+          "SELECT id FROM purchases WHERE wish_id = ? AND customer_id = ?"
+        ).bind(body.wishId, session.customer_id).first();
+
+        if (purchaseCheck) {
+          return json({
+            error: "Cannot delete this saved design because it has completed purchases associated with it. Your purchased greetings remain safely accessible in My Purchases."
+          }, 400);
+        }
+
+        await env.DB.prepare("DELETE FROM wishes WHERE id = ? AND customer_id = ?").bind(body.wishId, session.customer_id).run();
+
+        return json({ success: true, message: "Saved design deleted successfully." });
+      } catch (err: any) {
+        return json({ error: err.message || "Failed to delete saved design." }, 500);
       }
     }
 

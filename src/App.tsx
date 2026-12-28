@@ -115,6 +115,11 @@ export default function App() {
   const [topUpAmount, setTopUpAmount] = useState('100');
   const [ledger, setLedger] = useState<any[]>([]);
   const [purchases, setPurchases] = useState<any[]>([]);
+  const [wishes, setWishes] = useState<any[]>([]);
+  const [dashboardSubTab, setDashboardSubTab] = useState<'wallet' | 'creations' | 'purchases'>('wallet');
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [wishToDelete, setWishToDelete] = useState<any | null>(null);
+  const [deleteError, setDeleteError] = useState('');
 
   // Create Greeting state
   const [occasion, setOccasion] = useState('Birthday');
@@ -157,6 +162,7 @@ export default function App() {
             setCustomer(data.customer);
             setLedger(data.ledger || []);
             setPurchases(data.purchases || []);
+            setWishes(data.wishes || []);
           } else {
             localStorage.removeItem('mww_token');
             setAuthToken(null);
@@ -168,6 +174,59 @@ export default function App() {
         });
     }
   }, [authToken]);
+
+  const handleDeleteWish = async () => {
+    if (!wishToDelete || !authToken) return;
+    setDeleteError('');
+    try {
+      const res = await fetch('/api/wishes/delete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify({ wishId: wishToDelete.id })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setWishes(prev => prev.filter(w => w.id !== wishToDelete.id));
+        setDeleteModalOpen(false);
+        setWishToDelete(null);
+      } else {
+        setDeleteError(data.error || 'Failed to delete saved design.');
+      }
+    } catch {
+      setDeleteError('Network error while deleting design.');
+    }
+  };
+
+  const handleSecureDownload = async (purchaseId: string) => {
+    if (!authToken) {
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/wishes/download?purchaseId=${purchaseId}`, {
+        headers: { Authorization: `Bearer ${authToken}` }
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `MyWarmWishes-Greeting-${purchaseId}.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Download verification failed.');
+      }
+    } catch {
+      alert('Network error during download.');
+    }
+  };
 
   // Load admin providers and pricing if admin
   useEffect(() => {
@@ -877,48 +936,247 @@ export default function App() {
         )}
 
         {activeTab === 'wallet' && (
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 font-inter bg-[#FAF7F2] text-[#333039]">
             {authToken && customer ? (
               <div className="space-y-8">
-                <div className="bg-gradient-to-r from-rose-600 to-amber-500 rounded-3xl p-8 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
-                  <div className="space-y-1 text-center sm:text-left">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold">{customer.name}</h1>
-                    <p className="text-rose-100 text-xs">{customer.email}</p>
+                {/* Prominent Wallet & Profile Hero Card */}
+                <div className="bg-[#452B3F] rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-8 border border-[#C6A56B]/30">
+                  <div className="space-y-2 text-center md:text-left">
+                    <div className="inline-flex items-center gap-1.5 bg-[#C6A56B]/20 text-[#C6A56B] px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
+                      <Shield className="w-3.5 h-3.5" /> Verified Customer Dashboard
+                    </div>
+                    <h1 className="text-3xl font-playfair font-bold text-white">{customer.name || customer.email}</h1>
+                    <p className="text-[#FAF7F2]/70 text-xs">{customer.email}</p>
                   </div>
-                  <div className="bg-white/10 backdrop-blur-md p-6 rounded-2xl text-center space-y-2 min-w-[200px]">
-                    <p className="text-xs uppercase tracking-wider text-rose-100 font-bold">Wallet Balance</p>
-                    <p className="text-3xl font-extrabold text-amber-300">₹{customer.balance.toFixed(2)}</p>
-                    <button onClick={() => setTopUpModalOpen(true)} className="w-full bg-white text-rose-600 font-bold py-2 rounded-xl text-xs shadow-md">
-                      + Top Up Wallet (Min ₹50)
+                  <div className="bg-white/10 backdrop-blur-md p-6 rounded-2xl text-center space-y-3 min-w-[240px] border border-white/10">
+                    <p className="text-xs uppercase tracking-wider text-[#FAF7F2]/80 font-bold">Current Wallet Balance</p>
+                    <p className="text-4xl font-extrabold text-[#C6A56B] tabular-nums">₹{customer.balance.toFixed(2)}</p>
+                    <button onClick={() => setTopUpModalOpen(true)} className="w-full bg-[#C6A56B] hover:bg-[#b59359] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all cursor-pointer">
+                      + Recharge Wallet (INR)
                     </button>
                   </div>
                 </div>
 
-                <div className="bg-white border border-rose-100 shadow-lg rounded-3xl p-6 sm:p-8 space-y-6">
-                  <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                    <History className="w-5 h-5 text-rose-600" /> Purchased Greetings & History
-                  </h3>
-                  {purchases.length === 0 ? (
-                    <p className="text-xs text-slate-400">No purchases yet. Re-downloading previously purchased images is free.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {purchases.map(p => (
-                        <div key={p.id} className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex items-center justify-between text-xs">
-                          <div>
-                            <p className="font-bold text-slate-900">{p.occasion} for {p.recipient_name}</p>
-                            <p className="text-slate-500">{new Date(p.created_at).toLocaleString()} • ₹{p.price_inr}</p>
-                          </div>
-                          <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold">Purchased (Free Re-download)</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                {/* Segmented Sub-Navigation Tabs */}
+                <div className="flex flex-wrap items-center gap-2 p-1.5 bg-white rounded-2xl border border-[#C6A56B]/20 shadow-xs">
+                  <button
+                    onClick={() => setDashboardSubTab('wallet')}
+                    className={`flex-1 min-w-[140px] py-3 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${dashboardSubTab === 'wallet' ? 'bg-[#452B3F] text-white shadow-md' : 'text-[#333039]/70 hover:text-[#452B3F]'}`}
+                  >
+                    <CreditCard className="w-4 h-4 text-[#C6A56B]" />
+                    Wallet & Transactions ({ledger.length})
+                  </button>
+                  <button
+                    onClick={() => setDashboardSubTab('creations')}
+                    className={`flex-1 min-w-[140px] py-3 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${dashboardSubTab === 'creations' ? 'bg-[#452B3F] text-white shadow-md' : 'text-[#333039]/70 hover:text-[#452B3F]'}`}
+                  >
+                    <Sparkles className="w-4 h-4 text-[#C6A56B]" />
+                    My Creations ({wishes.length})
+                  </button>
+                  <button
+                    onClick={() => setDashboardSubTab('purchases')}
+                    className={`flex-1 min-w-[140px] py-3 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${dashboardSubTab === 'purchases' ? 'bg-[#452B3F] text-white shadow-md' : 'text-[#333039]/70 hover:text-[#452B3F]'}`}
+                  >
+                    <Gift className="w-4 h-4 text-[#C6A56B]" />
+                    My Purchases & Downloads ({purchases.length})
+                  </button>
                 </div>
+
+                {/* Section 1: Wallet & Transactions */}
+                {dashboardSubTab === 'wallet' && (
+                  <div className="bg-white border border-[#C6A56B]/20 rounded-3xl shadow-warm p-6 sm:p-8 space-y-6">
+                    <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
+                      <div>
+                        <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Wallet Transaction Ledger</h3>
+                        <p className="text-xs text-[#333039]/70 mt-0.5">Real INR wallet credits and debits history.</p>
+                      </div>
+                      <span className="text-xs font-bold text-[#C6A56B] bg-[#F3E7E5] px-3 py-1 rounded-full">
+                        Balance: ₹{customer.balance.toFixed(2)}
+                      </span>
+                    </div>
+
+                    {ledger.length === 0 ? (
+                      <div className="text-center py-12 space-y-3">
+                        <div className="w-12 h-12 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center mx-auto">
+                          <CreditCard className="w-6 h-6 text-[#C6A56B]" />
+                        </div>
+                        <p className="text-sm font-bold text-[#452B3F]">No wallet transactions yet</p>
+                        <p className="text-xs text-[#333039]/70">Top up your wallet to start creating and downloading greetings.</p>
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs text-[#333039]">
+                          <thead className="bg-[#FAF7F2] text-[#452B3F] font-bold uppercase tracking-wider">
+                            <tr>
+                              <th className="p-3.5 rounded-l-xl">Type</th>
+                              <th className="p-3.5">Amount (INR)</th>
+                              <th className="p-3.5">Description / Reason</th>
+                              <th className="p-3.5 rounded-r-xl">Date & Time</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#F3E7E5]">
+                            {ledger.map((item, idx) => {
+                              const isCredit = item.type === 'recharge_webhook' || item.type === 'credit';
+                              return (
+                                <tr key={item.id || idx} className="hover:bg-[#FAF7F2]/50 transition-colors">
+                                  <td className="p-3.5 font-bold">
+                                    <span className={`px-2.5 py-1 rounded-full text-[11px] ${isCredit ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                                      {isCredit ? 'Credited (+)' : 'Debited (-)'}
+                                    </span>
+                                  </td>
+                                  <td className={`p-3.5 font-extrabold tabular-nums ${isCredit ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                    {isCredit ? `+₹${Number(item.amount_inr).toFixed(2)}` : `-₹${Number(item.amount_inr).toFixed(2)}`}
+                                  </td>
+                                  <td className="p-3.5 font-medium text-[#333039]">{item.notes || item.type}</td>
+                                  <td className="p-3.5 text-[#333039]/70 tabular-nums">{new Date(item.created_at).toLocaleString()}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Section 2: My Creations */}
+                {dashboardSubTab === 'creations' && (
+                  <div className="bg-white border border-[#C6A56B]/20 rounded-3xl shadow-warm p-6 sm:p-8 space-y-6">
+                    <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
+                      <div>
+                        <h3 className="text-xl font-playfair font-bold text-[#452B3F]">My Saved Creations</h3>
+                        <p className="text-xs text-[#333039]/70 mt-0.5">Your saved greeting designs. Deleting a saved design will not affect completed purchases.</p>
+                      </div>
+                      <button onClick={() => setActiveTab('create')} className="bg-[#452B3F] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs hover:bg-[#333039] transition-colors cursor-pointer">
+                        + Create New Greeting
+                      </button>
+                    </div>
+
+                    {wishes.length === 0 ? (
+                      <div className="text-center py-16 space-y-3">
+                        <div className="w-12 h-12 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center mx-auto">
+                          <Sparkles className="w-6 h-6 text-[#C6A56B]" />
+                        </div>
+                        <p className="text-sm font-bold text-[#452B3F]">No saved greeting designs yet</p>
+                        <p className="text-xs text-[#333039]/70">Create a personalized greeting card to see it saved here.</p>
+                        <button onClick={() => setActiveTab('create')} className="mt-2 bg-[#452B3F] text-white text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer">
+                          Start Creating Now
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {wishes.map(wish => {
+                          const hasPurchased = purchases.some(p => p.wish_id === wish.id);
+                          return (
+                            <div key={wish.id} className="bg-[#FAF7F2] border border-[#C6A56B]/20 rounded-2xl p-5 space-y-4 flex flex-col justify-between shadow-xs">
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="font-bold text-[#452B3F] bg-[#F3E7E5] px-2.5 py-1 rounded-full uppercase tracking-wider">
+                                    {wish.occasion}
+                                  </span>
+                                  <span className="text-[#333039]/60 tabular-nums">
+                                    {new Date(wish.created_at).toLocaleDateString()}
+                                  </span>
+                                </div>
+                                <h4 className="text-base font-playfair font-bold text-[#452B3F]">
+                                  For {wish.recipient_name}
+                                </h4>
+                                <div className="text-xs text-[#333039]/70 space-y-1">
+                                  <p>Language: <span className="font-semibold">{wish.language}</span></p>
+                                  {wish.relationship && <p>Relationship: <span className="font-semibold">{wish.relationship}</span></p>}
+                                  {hasPurchased && <p className="text-emerald-700 font-bold">✓ Purchased & Downloadable</p>}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between pt-3 border-t border-[#F3E7E5] gap-2">
+                                <button
+                                  onClick={() => { setActiveTab('create'); }}
+                                  className="flex-1 bg-white border border-[#C6A56B]/40 text-[#452B3F] hover:bg-[#F3E7E5]/50 text-xs font-bold py-2 rounded-xl transition-colors text-center cursor-pointer"
+                                >
+                                  Continue Editing
+                                </button>
+                                <button
+                                  onClick={() => { setWishToDelete(wish); setDeleteModalOpen(true); }}
+                                  className="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer"
+                                  title="Delete Saved Design"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Section 3: My Purchases & Downloads */}
+                {dashboardSubTab === 'purchases' && (
+                  <div className="bg-white border border-[#C6A56B]/20 rounded-3xl shadow-warm p-6 sm:p-8 space-y-6">
+                    <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
+                      <div>
+                        <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Completed Purchases & Downloads</h3>
+                        <p className="text-xs text-[#333039]/70 mt-0.5">Download previously purchased greetings again without paying a second time.</p>
+                      </div>
+                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                        {purchases.length} Successful Purchase{purchases.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
+
+                    {purchases.length === 0 ? (
+                      <div className="text-center py-16 space-y-3">
+                        <div className="w-12 h-12 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center mx-auto">
+                          <Gift className="w-6 h-6 text-[#C6A56B]" />
+                        </div>
+                        <p className="text-sm font-bold text-[#452B3F]">No completed purchases yet</p>
+                        <p className="text-xs text-[#333039]/70">Purchased greetings will appear here with unlimited free re-downloads.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {purchases.map(p => (
+                          <div key={p.id} className="bg-[#FAF7F2] border border-[#C6A56B]/20 p-5 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="bg-emerald-100 text-emerald-800 font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                                  Purchased
+                                </span>
+                                <span className="text-xs text-[#333039]/60 tabular-nums">
+                                  {new Date(p.created_at).toLocaleString()}
+                                </span>
+                              </div>
+                              <h4 className="font-playfair font-bold text-[#452B3F] text-base">
+                                {p.occasion} Greeting for {p.recipient_name}
+                              </h4>
+                              <p className="text-xs text-[#333039]/70">
+                                Amount Paid: <span className="font-extrabold text-[#452B3F] tabular-nums">₹{p.price_inr}</span> • Design ID: {p.design_id}
+                              </p>
+                            </div>
+
+                            <button
+                              onClick={() => handleSecureDownload(p.id)}
+                              className="w-full sm:w-auto bg-[#452B3F] hover:bg-[#333039] text-[#FAF7F2] text-xs font-bold px-6 py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                            >
+                              <Download className="w-4 h-4 text-[#C6A56B]" />
+                              Download Again (Free)
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="text-center py-20 space-y-4">
-                <p className="text-slate-600">Please login to view your wallet and purchases.</p>
-                <button onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }} className="bg-rose-600 text-white font-bold px-6 py-3 rounded-xl text-sm">
+              <div className="text-center py-20 bg-white rounded-3xl border border-[#C6A56B]/20 p-12 space-y-4 max-w-lg mx-auto shadow-warm">
+                <div className="w-12 h-12 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center mx-auto">
+                  <User className="w-6 h-6 text-[#C6A56B]" />
+                </div>
+                <h2 className="text-2xl font-playfair font-bold text-[#452B3F]">Customer Login Required</h2>
+                <p className="text-xs text-[#333039]/70 leading-relaxed">
+                  Please log in or register to access your wallet balance, saved creations, and downloadable purchases.
+                </p>
+                <button onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }} className="w-full bg-[#452B3F] text-[#FAF7F2] font-bold py-3.5 rounded-xl text-sm shadow-md cursor-pointer">
                   Login Now
                 </button>
               </div>
@@ -1484,6 +1742,35 @@ export default function App() {
                 Confirm & Continue
               </button>
               <button onClick={() => setAdvancedWarningModal(false)} className="bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Wish Confirmation Modal */}
+      {deleteModalOpen && wishToDelete && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 border border-[#C6A56B]/30 font-inter">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <div className="text-center space-y-2">
+              <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Delete Saved Design?</h3>
+              <p className="text-xs text-[#333039]/70 leading-relaxed">
+                Are you sure you want to delete the saved design for <span className="font-bold text-[#452B3F]">{wishToDelete.recipient_name}</span> ({wishToDelete.occasion})?
+              </p>
+              <p className="text-[11px] text-emerald-700 font-medium">
+                Note: Completed purchases and their download history are securely preserved and will never be deleted.
+              </p>
+            </div>
+            {deleteError && <div className="bg-rose-50 text-rose-800 text-xs p-3 rounded-xl font-medium">{deleteError}</div>}
+            <div className="flex gap-3">
+              <button onClick={handleDeleteWish} className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl text-xs cursor-pointer transition-colors">
+                Yes, Delete Design
+              </button>
+              <button onClick={() => { setDeleteModalOpen(false); setWishToDelete(null); setDeleteError(''); }} className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs cursor-pointer transition-colors">
                 Cancel
               </button>
             </div>

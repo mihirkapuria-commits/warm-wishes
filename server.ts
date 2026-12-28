@@ -23,17 +23,10 @@ interface User {
   passwordHash: string;
   balance: number;
   createdAt: string;
-  history: Array<{
-    id: string;
-    date: string;
-    occasion: string;
-    recipientName: string;
-    relationship: string;
-    language: string;
-    tone: string;
-    message: string;
-    cardTitle: string;
-  }>;
+  history: Array<any>;
+  ledger: Array<any>;
+  purchases: Array<any>;
+  wishes: Array<any>;
 }
 
 const users: Record<string, User> = {
@@ -42,18 +35,13 @@ const users: Record<string, User> = {
     passwordHash: 'password123',
     balance: 50.00,
     createdAt: new Date().toISOString(),
-    history: [
-      {
-        id: 'hist_1',
-        date: new Date(Date.now() - 86400000 * 2).toISOString(),
-        occasion: 'Birthday',
-        recipientName: 'Ankitbhai',
-        relationship: 'Brother / Friend',
-        language: 'English',
-        tone: 'Warm & Heartfelt',
-        message: 'Wishing you a magnificent birthday filled with joy, success, and wonderful moments!',
-        cardTitle: 'Mountain View Birthday Celebration'
-      }
+    history: [],
+    ledger: [
+      { id: 'led_1', type: 'recharge_webhook', amount_inr: 50.0, notes: 'Initial promotional deposit', created_at: new Date().toISOString() }
+    ],
+    purchases: [],
+    wishes: [
+      { id: 'wish_demo_1', occasion: 'Birthday', language: 'English', recipient_name: 'Priya', relationship: 'Sister', is_advanced: 0, advanced_prompt: '', created_at: new Date().toISOString() }
     ]
   }
 };
@@ -80,7 +68,10 @@ app.post('/api/auth/signup', (req, res) => {
     passwordHash: password,
     balance: 25.00, // Initial promotional balance
     createdAt: new Date().toISOString(),
-    history: []
+    history: [],
+    ledger: [],
+    purchases: [],
+    wishes: []
   };
 
   const token = 'token_' + Math.random().toString(36).substring(2) + Date.now();
@@ -149,6 +140,53 @@ app.get('/api/user/profile', (req, res) => {
     createdAt: user.createdAt,
     history: user.history
   });
+});
+
+app.get('/api/wallet', (req, res) => {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token || !sessions[token]) {
+    return res.status(401).json({ error: 'Unauthorized.' });
+  }
+  const email = sessions[token];
+  const user = users[email];
+  if (!user) {
+    return res.status(404).json({ error: 'User not found.' });
+  }
+  res.json({
+    success: true,
+    customer: { id: email, email: user.email, name: user.email, balance: user.balance },
+    ledger: user.ledger || [],
+    purchases: user.purchases || [],
+    wishes: user.wishes || []
+  });
+});
+
+app.post('/api/wishes/delete', (req, res) => {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token || !sessions[token]) {
+    return res.status(401).json({ error: 'Unauthorized.' });
+  }
+  const email = sessions[token];
+  const user = users[email];
+  if (!user) {
+    return res.status(404).json({ error: 'User not found.' });
+  }
+  const { wishId } = req.body;
+  if (!wishId) {
+    return res.status(400).json({ error: 'Wish ID is required.' });
+  }
+
+  const hasPurchase = (user.purchases || []).some((p: any) => p.wish_id === wishId);
+  if (hasPurchase) {
+    return res.status(400).json({
+      error: 'Cannot delete this saved design because it has completed purchases associated with it. Your purchased greetings remain safely accessible in My Purchases.'
+    });
+  }
+
+  user.wishes = (user.wishes || []).filter((w: any) => w.id !== wishId);
+  res.json({ success: true, message: 'Saved design deleted successfully.' });
 });
 
 app.post('/api/user/topup', (req, res) => {
