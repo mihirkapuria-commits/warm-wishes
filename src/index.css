@@ -1,14 +1,25 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     background-color: #FAF7F2;
     color: #333039;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Playfair Display', serif;
+  }
+
+  /* Accessible focus indicators */
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #C6A56B;
+    outline-offset: 2px;
   }
 }
 
@@ -44,3 +55,7 @@
 .shadow-warm {
   box-shadow: 0 10px 30px -5px rgba(69, 43, 63, 0.08);
 }
+.shadow-hover {
+  box-shadow: 0 20px 40px -10px rgba(69, 43, 63, 0.12);
+}
+
