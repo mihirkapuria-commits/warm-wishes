@@ -1326,8 +1326,8 @@ export default {
           const amount=Number(body.amount_inr);
           const reason=String(body.reason||"").trim();
           const effectiveDate=String(body.effective_date||"");
-          const indiaToday=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
-          const parsedDate=new Date(effectiveDate+"T00:00:00+05:30");
+          const indiaToday=new Date(Date.now()+330*60*1000).toISOString().slice(0,10);
+          const parsedDate=new Date(effectiveDate+"T12:00:00+05:30");
           if(!customerId || !Number.isFinite(amount) || amount<=0 || amount>1000000 || !reason || reason.length>500 || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10)!==effectiveDate || effectiveDate>indiaToday) return json({error:"Enter a valid refund date no later than today, user, amount and reason."},400);
           const customer=await env.DB.prepare("SELECT id FROM customers WHERE id=?").bind(customerId).first();
           if(!customer) return json({error:"User not found."},404);
