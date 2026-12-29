@@ -1628,6 +1628,7 @@ export default function App() {
               onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
             />
           </div>
+        <AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_footer_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} />
         )}
       </main>
 
