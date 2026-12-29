@@ -172,8 +172,9 @@ export default {
         }
 
         const customerId = "cust_" + generateSecureToken().substring(0, 16);
-        const nextCustomerNumberRow = await env.DB.prepare("SELECT COALESCE(MAX(customer_number),0)+1 AS next_number FROM customers").first() as any;
-        const nextCustomerNumber = Number(nextCustomerNumberRow?.next_number || 1);
+        const numberRow = await env.DB.prepare("UPDATE customer_number_sequence SET next_number = next_number + 1 WHERE id = 1 RETURNING next_number - 1 AS assigned_number").first() as any;
+        const nextCustomerNumber = Number(numberRow?.assigned_number || 0);
+        if (!nextCustomerNumber) return json({ error: "Customer number sequence is not initialized. Please contact support." }, 503);
         const salt = generateSalt();
         const passwordHash = await hashPassword(body.password, salt);
         const rawToken = generateSecureToken();
