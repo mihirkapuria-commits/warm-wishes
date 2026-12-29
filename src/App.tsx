@@ -1615,6 +1615,11 @@ export default function App() {
                 <p className="text-sm text-slate-600">Create and personalise a greeting design.</p>
                 <button onClick={() => setActiveTab('create')} className="bg-rose-600 text-white text-xs font-bold px-4 py-2 rounded-xl">Launch Greeting Studio</button>
               </div>
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
+                <h3 className="text-base font-bold text-slate-900">Wallet & Download History</h3>
+                <p className="text-sm text-slate-600">Review wallet balance, transactions and purchased greeting downloads.</p>
+                <button onClick={() => setActiveTab('wallet')} className="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">Open Wallet & History</button>
+              </div>
               {(publicContent.utilities || []).map((utility:any) => (
                 <div key={utility.id} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
                   <h3 className="text-base font-bold text-slate-900">{utility.title}</h3>
