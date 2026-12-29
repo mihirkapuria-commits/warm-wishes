@@ -8,6 +8,7 @@ interface KonvaGreetingDesignerProps {
   initialRecipient?: string;
   initialOccasion?: string;
   initialLanguage?: string;
+  supportedLanguages?: string[];
   initialMessage?: string;
   initialRelationship?: string;
   editingWishId?: string | null;
@@ -21,6 +22,7 @@ export function KonvaGreetingDesigner({
   initialRecipient = 'Anuja',
   initialOccasion = 'Birthday',
   initialLanguage = 'English',
+  supportedLanguages = ['English','Hindi','Gujarati'],
   initialMessage = 'May all your dreams come true, good health, happiness and success always.',
   initialRelationship = 'Friend / Family',
   editingWishId,
@@ -660,9 +662,7 @@ export function KonvaGreetingDesigner({
               onChange={(e) => setLanguage(e.target.value)}
               className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
             >
-              <option value="English">English</option>
-              <option value="Hindi">Hindi (हिंदी)</option>
-              <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+              {(supportedLanguages.length ? supportedLanguages : ['English','Hindi','Gujarati']).map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </div>
 
