@@ -1355,7 +1355,11 @@ export default {
           for (const [k,v] of entries) {
             if (k === "admin_customer_alert_target" && (!/^\d+$/.test(v) || Number(v)<1 || Number(v)>10000000)) return json({error:"Customer milestone target must be a whole number between 1 and 10,000,000."},400);
             if (k === "adsense_publisher_id" && v !== "" && !/^ca-pub-[0-9]{10,20}$/.test(v)) return json({error:"Enter a valid AdSense publisher ID beginning with ca-pub-."},400);
-            if (k === "greeting_languages" && (!v.trim() || v.split(",").map(x=>x.trim()).filter(Boolean).length>40)) return json({error:"Enter 1 to 40 supported languages separated by commas."},400);
+            if (k === "greeting_languages") {
+              const languages=v.split(",").map(x=>x.trim()).filter(Boolean);
+              const supported=new Set(["English","Hindi","Gujarati"]);
+              if (!languages.length || languages.some(x=>!supported.has(x)) || new Set(languages).size!==languages.length) return json({error:"Currently available standard greeting languages are English, Hindi and Gujarati. Choose one or more of these, separated by commas."},400);
+            }
             if (k === "greeting_image_model" && (!v.trim() || v.length>160)) return json({error:"Enter a valid image model ID."},400);
             if (["adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled"].includes(k) && !["0","1"].includes(v)) return json({error:"AdSense switches must be 0 or 1."},400);
           }
