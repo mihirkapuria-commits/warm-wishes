@@ -651,6 +651,19 @@ export default {
       }
     }
 
+    // Public published content and advertising configuration (no private admin data).
+    if (path === "/api/public/content" && method === "GET") {
+      try {
+        if (!env.DB) return json({ posts: [], utilities: [], ads: {} });
+        const posts = await env.DB.prepare("SELECT id,title,slug,excerpt,content,cover_image_url,category,published_at FROM blog_posts WHERE status='published' ORDER BY published_at DESC LIMIT 100").all();
+        const utilities = await env.DB.prepare("SELECT id,title,slug,description,utility_type,target_url,config_json,sort_order FROM site_utilities WHERE is_published=1 ORDER BY sort_order ASC LIMIT 100").all();
+        const rows = await env.DB.prepare("SELECT setting_key,setting_value FROM site_settings WHERE setting_key LIKE 'adsense_%'").all();
+        const ads:Record<string,string> = {};
+        for (const row of rows.results as any[]) ads[row.setting_key]=row.setting_value;
+        return json({posts:posts.results,utilities:utilities.results,ads});
+      } catch (err:any) { return json({error:err.message||"Unable to load public content."},500); }
+    }
+
     // Public Pricing API endpoint
     if (path === "/api/pricing" && method === "GET") {
       try {
