@@ -1249,6 +1249,11 @@ export default {
         if (action === "save_settings") {
           const allowed = new Set(["adsense_publisher_id","adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled","adsense_header_slot","adsense_content_slot","adsense_footer_slot","admin_customer_alert_target"]);
           const entries=Object.entries(body.settings||{}).filter(([k,v])=>allowed.has(k)&&typeof v==="string"&&v.length<=1000);
+          for (const [k,v] of entries) {
+            if (k === "admin_customer_alert_target" && (!/^\\d+$/.test(v) || Number(v)<1 || Number(v)>10000000)) return json({error:"Customer milestone target must be a whole number between 1 and 10,000,000."},400);
+            if (k === "adsense_publisher_id" && v !== "" && !/^ca-pub-[0-9]{10,20}$/.test(v)) return json({error:"Enter a valid AdSense publisher ID beginning with ca-pub-."},400);
+            if (["adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled"].includes(k) && !["0","1"].includes(v)) return json({error:"AdSense switches must be 0 or 1."},400);
+          }
           for (const [k,v] of entries) await env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=datetime('now')").bind(k,v).run();
           await audit("save_settings","site_settings",null,{keys:entries.map(x=>x[0])});
           return json({success:true,message:"Site settings saved."});
