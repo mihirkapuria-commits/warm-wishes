@@ -172,6 +172,8 @@ export default {
         }
 
         const customerId = "cust_" + generateSecureToken().substring(0, 16);
+        const nextCustomerNumberRow = await env.DB.prepare("SELECT COALESCE(MAX(customer_number),0)+1 AS next_number FROM customers").first() as any;
+        const nextCustomerNumber = Number(nextCustomerNumberRow?.next_number || 1);
         const salt = generateSalt();
         const passwordHash = await hashPassword(body.password, salt);
         const rawToken = generateSecureToken();
@@ -180,8 +182,8 @@ export default {
 
         await env.DB.batch([
           env.DB.prepare(
-            "INSERT INTO customers (id, email, password_hash, salt, name, mobile, wallet_balance) VALUES (?, ?, ?, ?, ?, ?, ?)"
-          ).bind(customerId, email, passwordHash, salt, body.name, body.mobile || null, 0.0),
+            "INSERT INTO customers (id, customer_number, email, password_hash, salt, name, mobile, wallet_balance) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+          ).bind(customerId, nextCustomerNumber, email, passwordHash, salt, body.name, body.mobile || null, 0.0),
           env.DB.prepare(
             "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
           ).bind("sess_" + generateSecureToken().substring(0, 12), customerId, tokenHash, expiresAt)
@@ -190,7 +192,7 @@ export default {
         return json({
           success: true,
           token: rawToken,
-          customer: { id: customerId, email, name: body.name, balance: 0.0 }
+          customer: { id: customerId, customer_number: nextCustomerNumber, email, name: body.name, balance: 0.0 }
         });
       } catch (err: any) {
         const msg = err.message || "";
