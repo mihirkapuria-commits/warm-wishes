@@ -633,6 +633,11 @@ export default {
           return json({ error: "Purchased high-resolution image file not found in storage." }, 404);
         }
 
+        // Count only successful server-side file deliveries; this moves a person into Customers.
+        await env.DB.prepare(
+          "UPDATE purchases SET successful_download_count = successful_download_count + 1, last_download_at = datetime('now') WHERE id = ? AND customer_id = ?"
+        ).bind(purchaseId, session.customer_id).run();
+
         return new Response(fileObj.body, {
           headers: {
             "Content-Type": contentType,
@@ -1083,6 +1088,143 @@ export default {
         return json({ success: true });
       } catch (err: any) {
         return json({ error: err.message || "Failed to update pricing." }, 500);
+      }
+    }
+
+    // Admin portal: dashboard, lead/customer segmentation, content, utilities, site settings and audit log.
+    if (path === "/api/admin/portal" && (method === "GET" || method === "POST")) {
+      if (!await verifyAdmin(request)) return json({ error: "Unauthorized admin request." }, 401);
+      if (!env.DB) return json({ error: "Database not configured." }, 500);
+      try {
+        if (method === "GET") {
+          const view = url.searchParams.get("view") || "dashboard";
+          if (view === "dashboard") {
+            const metrics = await env.DB.prepare(`
+              SELECT
+                (SELECT COUNT(*) FROM customers) AS registered_users,
+                (SELECT COUNT(*) FROM wishes) AS greetings_generated,
+                (SELECT COUNT(DISTINCT customer_id) FROM wishes WHERE customer_id NOT IN (SELECT customer_id FROM purchases WHERE successful_download_count > 0)) AS leads,
+                (SELECT COUNT(DISTINCT customer_id) FROM purchases WHERE successful_download_count > 0) AS customers,
+                (SELECT COUNT(*) FROM purchases WHERE successful_download_count > 0) AS successful_downloads,
+                (SELECT COALESCE(SUM(price_inr),0) FROM purchases WHERE successful_download_count > 0) AS recorded_revenue,
+                (SELECT COUNT(*) FROM blog_posts WHERE status='published') AS published_posts,
+                (SELECT COUNT(*) FROM site_utilities WHERE is_published=1) AS published_utilities
+            `).first();
+            const recent = await env.DB.prepare("SELECT id, action, target_type, target_id, created_at FROM admin_audit_log ORDER BY created_at DESC LIMIT 12").all();
+            return json({ metrics, recent: recent.results });
+          }
+          if (view === "users__leads" || view === "users_leads") {
+            const rows = await env.DB.prepare(`
+              SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.created_at,
+                COUNT(DISTINCT w.id) AS greeting_count,
+                COALESCE(SUM(p.successful_download_count),0) AS download_count
+              FROM customers c JOIN wishes w ON w.customer_id=c.id
+              LEFT JOIN purchases p ON p.customer_id=c.id
+              GROUP BY c.id
+              HAVING COALESCE(SUM(p.successful_download_count),0)=0
+              ORDER BY c.created_at DESC LIMIT 500
+            `).all();
+            return json({ records: rows.results });
+          }
+          if (view === "customers") {
+            const rows = await env.DB.prepare(`
+              SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.created_at,
+                COUNT(DISTINCT w.id) AS greeting_count,
+                COALESCE(SUM(p.successful_download_count),0) AS download_count
+              FROM customers c JOIN purchases p ON p.customer_id=c.id
+              LEFT JOIN wishes w ON w.customer_id=c.id
+              GROUP BY c.id
+              HAVING COALESCE(SUM(p.successful_download_count),0)>0
+              ORDER BY c.created_at DESC LIMIT 500
+            `).all();
+            return json({ records: rows.results });
+          }
+          if (view === "blog") {
+            const rows = await env.DB.prepare("SELECT * FROM blog_posts ORDER BY updated_at DESC LIMIT 200").all();
+            return json({ posts: rows.results });
+          }
+          if (view === "utilities") {
+            const rows = await env.DB.prepare("SELECT * FROM site_utilities ORDER BY sort_order ASC, created_at DESC LIMIT 200").all();
+            return json({ utilities: rows.results });
+          }
+          if (view === "adsense" || view === "settings") {
+            const rows = await env.DB.prepare("SELECT setting_key,setting_value FROM site_settings").all();
+            const settings: Record<string,string> = {};
+            for (const row of rows.results as any[]) settings[row.setting_key]=row.setting_value;
+            return json({ settings });
+          }
+          if (view === "audit_log") {
+            const rows = await env.DB.prepare("SELECT id,action,target_type,target_id,details_json,created_at FROM admin_audit_log ORDER BY created_at DESC LIMIT 300").all();
+            return json({ logs: rows.results });
+          }
+          return json({ error: "Unknown admin view." }, 400);
+        }
+
+        const body = await request.json() as any;
+        const action = String(body.action || "");
+        const adminAuth = request.headers.get("Authorization") || "";
+        const rawToken = adminAuth.split(" ")[1] || "";
+        const tokenHash = await hashToken(rawToken);
+        const adminSession = await env.DB.prepare("SELECT admin_id FROM admin_sessions WHERE token_hash=?").bind(tokenHash).first() as any;
+        const adminId = adminSession?.admin_id || "admin";
+        const audit = async (name:string,type:string|null,id:string|null,details:any={}) => {
+          await env.DB!.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)")
+            .bind("audit_"+generateSecureToken().substring(0,16),adminId,name,type,id,JSON.stringify(details)).run();
+        };
+        if (action === "save_blog_post") {
+          const p=body.post || {};
+          const title=String(p.title||"").trim(), slug=String(p.slug||"").trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"");
+          if(!title || !slug) return json({error:"Blog title and URL slug are required."},400);
+          const id=String(p.id||("post_"+generateSecureToken().substring(0,16)));
+          const status=p.status==="published"?"published":"draft";
+          await env.DB.prepare(`INSERT INTO blog_posts(id,title,slug,excerpt,content,cover_image_url,category,seo_title,seo_description,status,published_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,CASE WHEN ?='published' THEN datetime('now') ELSE NULL END,datetime('now'))
+            ON CONFLICT(id) DO UPDATE SET title=excluded.title,slug=excluded.slug,excerpt=excluded.excerpt,content=excluded.content,cover_image_url=excluded.cover_image_url,category=excluded.category,seo_title=excluded.seo_title,seo_description=excluded.seo_description,status=excluded.status,published_at=CASE WHEN excluded.status='published' THEN COALESCE(blog_posts.published_at,datetime('now')) ELSE NULL END,updated_at=datetime('now')`)
+            .bind(id,title,slug,p.excerpt||"",p.content||"",p.cover_image_url||"",p.category||"",p.seo_title||"",p.seo_description||"",status,status).run();
+          await audit("save_blog_post","blog_post",id,{title,status});
+          return json({success:true,message:"Blog post saved."});
+        }
+        if (action === "toggle_blog_post") {
+          await env.DB.prepare("UPDATE blog_posts SET status=?,published_at=CASE WHEN ?='published' THEN COALESCE(published_at,datetime('now')) ELSE NULL END,updated_at=datetime('now') WHERE id=?")
+            .bind(body.status==="published"?"published":"draft",body.status==="published"?"published":"draft",body.id).run();
+          await audit("toggle_blog_post","blog_post",body.id,{status:body.status});
+          return json({success:true,message:"Blog publication status updated."});
+        }
+        if (action === "delete_blog_post") {
+          await env.DB.prepare("DELETE FROM blog_posts WHERE id=?").bind(body.id).run();
+          await audit("delete_blog_post","blog_post",body.id);
+          return json({success:true,message:"Blog post deleted."});
+        }
+        if (action === "save_utility") {
+          const u=body.utility||{}, title=String(u.title||"").trim(), slug=String(u.slug||"").trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"");
+          if(!title||!slug) return json({error:"Utility title and slug are required."},400);
+          const id=String(u.id||("util_"+generateSecureToken().substring(0,16)));
+          await env.DB.prepare(`INSERT INTO site_utilities(id,title,slug,description,utility_type,target_url,config_json,sort_order,is_published,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,datetime('now')) ON CONFLICT(id) DO UPDATE SET title=excluded.title,slug=excluded.slug,description=excluded.description,utility_type=excluded.utility_type,target_url=excluded.target_url,config_json=excluded.config_json,sort_order=excluded.sort_order,is_published=excluded.is_published,updated_at=datetime('now')`)
+            .bind(id,title,slug,u.description||"",u.utility_type||"link",u.target_url||"",u.config_json||null,Number(u.sort_order)||0,u.is_published?1:0).run();
+          await audit("save_utility","utility",id,{title});
+          return json({success:true,message:"Utility saved."});
+        }
+        if (action === "toggle_utility") {
+          await env.DB.prepare("UPDATE site_utilities SET is_published=?,updated_at=datetime('now') WHERE id=?").bind(body.is_published?1:0,body.id).run();
+          await audit("toggle_utility","utility",body.id,{is_published:body.is_published});
+          return json({success:true,message:"Utility visibility updated."});
+        }
+        if (action === "delete_utility") {
+          await env.DB.prepare("DELETE FROM site_utilities WHERE id=?").bind(body.id).run();
+          await audit("delete_utility","utility",body.id);
+          return json({success:true,message:"Utility deleted."});
+        }
+        if (action === "save_settings") {
+          const allowed = new Set(["adsense_publisher_id","adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled","adsense_header_slot","adsense_content_slot","adsense_footer_slot","site_free_download_mode","admin_customer_alert_target"]);
+          const entries=Object.entries(body.settings||{}).filter(([k,v])=>allowed.has(k)&&typeof v==="string"&&v.length<=1000);
+          for (const [k,v] of entries) await env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=datetime('now')").bind(k,v).run();
+          await audit("save_settings","site_settings",null,{keys:entries.map(x=>x[0])});
+          return json({success:true,message:"Site settings saved."});
+        }
+        return json({error:"Unknown admin action."},400);
+      } catch (err:any) {
+        return json({error:err.message||"Admin portal request failed."},500);
       }
     }
 
