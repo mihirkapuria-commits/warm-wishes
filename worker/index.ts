@@ -558,9 +558,12 @@ export default {
           }
         }
 
-        await env.DB.prepare(
-          "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, photo_url, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
-        ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, body.relationship || null, photoStorageKey, body.advancedPrompt || null).run();
+        await env.DB.batch([
+          env.DB.prepare(
+            "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, photo_url, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
+          ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, body.relationship || null, photoStorageKey, body.advancedPrompt || null),
+          env.DB.prepare("INSERT INTO customer_activity(id,customer_id,activity_type,details) VALUES(?,?,'greeting_generated',?)").bind("activity_"+generateSecureToken().substring(0,16),session.customer_id,body.occasion+" greeting generated in "+body.language)
+        ]);
 
         return json({ success: true, wishId, designs });
       } catch (err: any) {
@@ -647,9 +650,10 @@ export default {
         }
 
         // Count only successful server-side file deliveries; this moves a person into Customers.
-        await env.DB.prepare(
-          "UPDATE purchases SET successful_download_count = successful_download_count + 1, last_download_at = datetime('now') WHERE id = ? AND customer_id = ?"
-        ).bind(purchaseId, session.customer_id).run();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE purchases SET successful_download_count = successful_download_count + 1, last_download_at = datetime('now') WHERE id = ? AND customer_id = ?").bind(purchaseId, session.customer_id),
+          env.DB.prepare("INSERT INTO customer_activity(id,customer_id,activity_type,details) VALUES(?,?,'download',?)").bind("activity_"+generateSecureToken().substring(0,16),session.customer_id,"Downloaded purchased greeting "+purchase.design_id)
+        ]);
 
         return new Response(fileObj.body, {
           headers: {
@@ -778,9 +782,12 @@ export default {
           }
 
           // Create D1 wish record only after all 4 uploads succeed
-          await env.DB.prepare(
-            "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, 0, ?)"
-          ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, 'Standard Konva Greeting', body.message).run();
+          await env.DB.batch([
+            env.DB.prepare(
+              "INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, 0, ?)"
+            ).bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, 'Standard Konva Greeting', body.message),
+            env.DB.prepare("INSERT INTO customer_activity(id,customer_id,activity_type,details) VALUES(?,?,'greeting_generated',?)").bind("activity_"+generateSecureToken().substring(0,16),session.customer_id,body.occasion+" greeting generated in "+body.language)
+          ]);
 
           return json({ success: true, wishId });
         } catch (uploadErr: any) {
@@ -896,7 +903,8 @@ export default {
             env.DB.prepare(
               `INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes)
                VALUES (?, ?, ?, ?, ?, ?)`
-            ).bind(ledgerId, session.customer_id, isAdvancedWish ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`)
+            ).bind(ledgerId, session.customer_id, isAdvancedWish ? "debit_advanced" : "debit_standard", price, purchaseId, `Purchase of greeting image ${body.designId}`),
+            env.DB.prepare("INSERT INTO customer_activity(id,customer_id,activity_type,details) VALUES(?,?,'purchase',?)").bind("activity_"+generateSecureToken().substring(0,16),session.customer_id,"Purchased "+body.designId+" for INR "+price.toFixed(2))
           ]);
         } catch (txnErr: any) {
           // Check if unique constraint failed (simultaneous duplicate purchase request)
