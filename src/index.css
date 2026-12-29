@@ -5,8 +5,9 @@
     scroll-behavior: smooth;
   }
   body {
-    background-color: #FAF7F2;
-    color: #333039;
+    background: linear-gradient(180deg, #FFF8F0 0%, #FFF1E6 45%, #FFF8F0 100%);
+    background-color: #FFF8F0;
+    color: #2D1238;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -14,11 +15,21 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Playfair Display', serif;
+    color: #4B0A5E;
+    letter-spacing: -0.01em;
   }
 
-  /* Accessible focus indicators */
+  button {
+    border-radius: 9999px;
+    transition: all 0.2s ease;
+  }
+
+  img {
+    border-radius: 16px;
+  }
+
   a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-    outline: 2px solid #C6A56B;
+    outline: 2px solid #4B0A5E;
     outline-offset: 2px;
   }
 }
@@ -36,26 +47,25 @@
 }
 
 /* Custom design tokens and utilities */
-.bg-warm-ivory { background-color: #FAF7F2; }
-.bg-deep-plum { background-color: #452B3F; }
-.bg-muted-rose { background-color: #C98791; }
-.bg-champagne-gold { background-color: #C6A56B; }
-.bg-soft-blush { background-color: #F3E7E5; }
-.bg-charcoal { background-color: #333039; }
+.bg-warm-ivory { background-color: #FFF8F0; }
+.bg-deep-plum { background-color: #4B0A5E; }
+.bg-muted-rose { background-color: #B85C7A; }
+.bg-champagne-gold { background-color: #D9A441; }
+.bg-soft-blush { background-color: #FFE8D6; }
+.bg-charcoal { background-color: #2D1238; }
 
-.text-deep-plum { color: #452B3F; }
-.text-muted-rose { color: #C98791; }
-.text-champagne-gold { color: #C6A56B; }
-.text-charcoal { color: #333039; }
+.text-deep-plum { color: #4B0A5E; }
+.text-muted-rose { color: #B85C7A; }
+.text-champagne-gold { color: #D9A441; }
+.text-charcoal { color: #2D1238; }
 
-.border-champagne-gold { border-color: #C6A56B; }
-.border-muted-rose { border-color: #C98791; }
-.border-soft-blush { border-color: #F3E7E5; }
+.border-champagne-gold { border-color: #D9A441; }
+.border-muted-rose { border-color: #B85C7A; }
+.border-soft-blush { border-color: #FFE8D6; }
 
 .shadow-warm {
-  box-shadow: 0 10px 30px -5px rgba(69, 43, 63, 0.08);
+  box-shadow: 0 12px 32px -8px rgba(75, 10, 94, 0.14);
 }
 .shadow-hover {
-  box-shadow: 0 20px 40px -10px rgba(69, 43, 63, 0.12);
+  box-shadow: 0 22px 44px -12px rgba(75, 10, 94, 0.20);
 }
-
