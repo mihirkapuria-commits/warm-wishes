@@ -1188,9 +1188,7 @@ export default {
                 ROUND(COALESCE((SELECT SUM(amount_inr) FROM wallet_ledger l WHERE l.customer_id=c.id AND l.type='refund' AND COALESCE(l.effective_at,l.created_at) >= strftime('%Y-01-01',datetime('now','+05:30'))),0),2) AS refunded_balance,
                 ROUND(c.wallet_balance,2) AS closing_balance
               FROM customers c
-              WHERE EXISTS (SELECT 1 FROM wishes w WHERE w.customer_id=c.id)
-                AND NOT EXISTS (SELECT 1 FROM purchases p WHERE p.customer_id=c.id AND p.successful_download_count>0)
-              ORDER BY c.created_at DESC LIMIT 500
+              ORDER BY c.created_at DESC LIMIT 1000
             `).all();
             return json({ records: rows.results });
           }
