@@ -1359,7 +1359,10 @@ export default {
             if (k === "greeting_image_model" && (!v.trim() || v.length>160)) return json({error:"Enter a valid image model ID."},400);
             if (["adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled"].includes(k) && !["0","1"].includes(v)) return json({error:"AdSense switches must be 0 or 1."},400);
           }
-          for (const [k,v] of entries) await env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=datetime('now')").bind(k,v).run();
+          for (const [k,v] of entries) {
+            await env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=datetime('now')").bind(k,v).run();
+            if (k === "greeting_image_model") await env.DB.prepare("UPDATE ai_providers SET model_id=?,updated_at=datetime('now') WHERE provider_key='gemini'").bind(v).run();
+          }
           await audit("save_settings","site_settings",null,{keys:entries.map(x=>x[0])});
           return json({success:true,message:"Site settings saved."});
         }
