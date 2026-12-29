@@ -1100,8 +1100,28 @@ export default {
         return json({ error: "Unauthorized admin request." }, 401);
       }
       try {
-        const body = await request.json() as { id: string; priority_rank: number; is_enabled: number; model_id?: string };
+        const body = await request.json() as { action?: string; id?: string; provider_key?: string; provider_name?: string; role_description?: string; priority_rank?: number; is_enabled?: number; model_id?: string; api_base_url?: string };
         if (!env.DB) return json({ error: "Database not configured." }, 500);
+        if (body.action === "add") {
+          const key=String(body.provider_key||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"_");
+          const name=String(body.provider_name||"").trim(), role=String(body.role_description||"").trim(), model=String(body.model_id||"").trim(), base=String(body.api_base_url||"").trim();
+          if(!/^[a-z0-9][a-z0-9_-]{1,49}$/.test(key)||!name||name.length>100||!role||role.length>300||!model||model.length>160||base.length>500) return json({error:"Enter a valid provider key, name, role and model ID."},400);
+          if(await env.DB.prepare("SELECT id FROM ai_providers WHERE provider_key=?").bind(key).first()) return json({error:"That provider key already exists."},409);
+          const rank=await env.DB.prepare("SELECT COALESCE(MAX(priority_rank),0)+1 AS n FROM ai_providers").first() as any;
+          const id="provider_"+generateSecureToken().substring(0,16);
+          await env.DB.prepare("INSERT INTO ai_providers(id,provider_key,provider_name,role_description,priority_rank,model_id,api_base_url,is_enabled) VALUES(?,?,?,?,?,?,?,0)").bind(id,key,name,role,rank?.n||1,model,base||null).run();
+          await env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind("audit_"+generateSecureToken().substring(0,16),adminSession?.admin_id||"admin","add_ai_provider","ai_provider",id,JSON.stringify({provider_key:key,provider_name:name})).run();
+          return json({success:true,message:"Provider added. Server-side credentials and a compatible integration are still required before it can process greetings."});
+        }
+        if (body.action === "delete") {
+          if(!body.id) return json({error:"Provider ID is required."},400);
+          const found=await env.DB.prepare("SELECT provider_key,provider_name FROM ai_providers WHERE id=?").bind(body.id).first() as any;
+          if(!found) return json({error:"Provider not found."},404);
+          await env.DB.prepare("DELETE FROM ai_providers WHERE id=?").bind(body.id).run();
+          await env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind("audit_"+generateSecureToken().substring(0,16),adminSession?.admin_id||"admin","delete_ai_provider","ai_provider",body.id,JSON.stringify(found)).run();
+          return json({success:true,message:"Provider deleted."});
+        }
+        if (!body.id || !Number.isInteger(Number(body.priority_rank)) || Number(body.priority_rank)<1 || Number(body.priority_rank)>1000) return json({error:"Choose a valid priority rank from 1 to 1000."},400);
 
         if (body.model_id !== undefined && (!String(body.model_id).trim() || String(body.model_id).length > 160)) return json({ error: "Enter a valid model ID (1–160 characters)." }, 400);
         await env.DB.prepare(
@@ -1357,8 +1377,8 @@ export default {
             if (k === "adsense_publisher_id" && v !== "" && !/^ca-pub-[0-9]{10,20}$/.test(v)) return json({error:"Enter a valid AdSense publisher ID beginning with ca-pub-."},400);
             if (k === "greeting_languages") {
               const languages=v.split(",").map(x=>x.trim()).filter(Boolean);
-              const supported=new Set(["English","Hindi","Gujarati"]);
-              if (!languages.length || languages.some(x=>!supported.has(x)) || new Set(languages).size!==languages.length) return json({error:"Currently available standard greeting languages are English, Hindi and Gujarati. Choose one or more of these, separated by commas."},400);
+              const supported=new Set(["English","Hindi","Gujarati","Marathi","Bengali","Tamil","Telugu","Kannada","Malayalam","Punjabi","Urdu","Arabic","French","Spanish","German","Italian","Portuguese","Japanese","Chinese","Korean","Nepali","Sanskrit"]);
+              if (!languages.length || languages.some(x=>!supported.has(x)) || new Set(languages).size!==languages.length) return json({error:"Choose one or more languages from the available list."},400);
             }
             if (k === "greeting_image_model" && (!v.trim() || v.length>160)) return json({error:"Enter a valid image model ID."},400);
             if (["adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled"].includes(k) && !["0","1"].includes(v)) return json({error:"AdSense switches must be 0 or 1."},400);
