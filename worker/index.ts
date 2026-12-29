@@ -670,7 +670,7 @@ export default {
     if (path === "/api/public/blog-image" && method === "GET") {
       if (!env.IMAGES_BUCKET) return json({error:"Image storage is not configured."},503);
       const key=url.searchParams.get("key")||"";
-      if(!/^blog\\/[A-Za-z0-9._-]+\\.(?:jpg|png|webp)$/.test(key)) return json({error:"Invalid image key."},400);
+      if(!/^blog\/[A-Za-z0-9._-]+\.(?:jpg|png|webp)$/.test(key)) return json({error:"Invalid image key."},400);
       const object=await env.IMAGES_BUCKET.get(key);
       if(!object) return json({error:"Image not found."},404);
       return new Response(object.body,{headers:{"Content-Type":object.httpMetadata?.contentType||"application/octet-stream","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}});
@@ -1063,13 +1063,14 @@ export default {
       if (!env.IMAGES_BUCKET) return json({ error: "Image storage is not configured." }, 503);
       try {
         const body = await request.json() as { dataUrl?: string };
-        const match = String(body.dataUrl || "").match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+        const match = String(body.dataUrl || "").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
         if (!match) return json({ error: "Upload a JPEG, PNG or WebP image." }, 400);
         const mime=match[1], raw=atob(match[2]);
         if(raw.length>5*1024*1024) return json({error:"Image must be 5 MB or smaller."},400);
         const ext=mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg";
         const key="blog/"+Date.now()+"-"+generateSecureToken().substring(0,12)+"."+ext;
-        await env.IMAGES_BUCKET.put(key,Uint8Array.from(raw,c=>c.charCodeAt(0)),{httpMetadata:{contentType:mime}});
+        const imageBytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+        await env.IMAGES_BUCKET.put(key,imageBytes.buffer as ArrayBuffer,{httpMetadata:{contentType:mime}});
         return json({success:true,imageUrl:"/api/public/blog-image?key="+encodeURIComponent(key)});
       } catch(err:any) { return json({error:err.message||"Image upload failed."},500); }
     }
@@ -1322,7 +1323,9 @@ export default {
           const amount=Number(body.amount_inr);
           const reason=String(body.reason||"").trim();
           const effectiveDate=String(body.effective_date||"");
-          if(!customerId || !Number.isFinite(amount) || amount<=0 || amount>1000000 || !reason || reason.length>500 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate)) return json({error:"Enter a valid user, refund amount, reason and date."},400);
+          const indiaToday=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+          const parsedDate=new Date(effectiveDate+"T00:00:00+05:30");
+          if(!customerId || !Number.isFinite(amount) || amount<=0 || amount>1000000 || !reason || reason.length>500 || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10)!==effectiveDate || effectiveDate>indiaToday) return json({error:"Enter a valid refund date no later than today, user, amount and reason."},400);
           const customer=await env.DB.prepare("SELECT id FROM customers WHERE id=?").bind(customerId).first();
           if(!customer) return json({error:"User not found."},404);
           const ledgerId="led_"+generateSecureToken().substring(0,16);
