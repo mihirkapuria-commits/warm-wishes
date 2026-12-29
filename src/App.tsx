@@ -137,6 +137,19 @@ function PriceCard({ serviceType, initialPrice, onSave }: { serviceType: string;
   );
 }
 
+function AdSenseSlot({ publisher, slot, enabled=true }: { publisher:string; slot:string; enabled?:boolean }) {
+  useEffect(() => {
+    if (!enabled || !publisher || !slot) return;
+    try {
+      const w = window as any;
+      w.adsbygoogle = w.adsbygoogle || [];
+      w.adsbygoogle.push({});
+    } catch {}
+  }, [publisher,slot,enabled]);
+  if (!enabled || !publisher || !slot) return null;
+  return <div className="my-6 min-h-[90px] overflow-hidden text-center"><ins className="adsbygoogle" style={{display:'block'}} data-ad-client={publisher} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true" /></div>;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'wallet' | 'admin' | 'about' | 'privacy' | 'contact' | 'blog' | 'utilities'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -218,7 +231,10 @@ export default function App() {
   useEffect(() => {
     const ads = publicContent.ads || {};
     const publisher = String(ads.adsense_publisher_id || '');
-    if (ads.adsense_enabled !== '1' || !/^ca-pub-[0-9]{10,20}$/.test(publisher)) return;
+    const isDesktop = window.matchMedia('(min-width: 768px)').matches;
+    const deviceEnabled = isDesktop ? ads.adsense_desktop_enabled === '1' : ads.adsense_mobile_enabled === '1';
+    const hasSlots = Boolean(ads.adsense_header_slot || ads.adsense_content_slot || ads.adsense_footer_slot);
+    if (ads.adsense_enabled !== '1' || !deviceEnabled || (ads.adsense_auto_ads !== '1' && !hasSlots) || !/^ca-pub-[0-9]{10,20}$/.test(publisher)) return;
     const existing = document.querySelector('script[data-mww-adsense="true"]');
     if (existing) return;
     const script = document.createElement('script');
@@ -1559,6 +1575,7 @@ export default function App() {
               <h1 className="text-3xl font-extrabold text-slate-950">Blog & Celebration Guides</h1>
               <p className="text-slate-600 text-sm">Ideas, cultural insights and inspiration for every celebration.</p>
             </div>
+            <AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_header_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} />
             {selectedBlogPost ? (
               <article className="rounded-3xl border border-rose-100 bg-white p-8 shadow-sm space-y-4">
                 <button onClick={() => setSelectedBlogPost(null)} className="text-sm font-bold text-rose-600">← Back to all posts</button>
@@ -1591,6 +1608,7 @@ export default function App() {
               <h1 className="text-3xl font-extrabold text-slate-950">Celebration Utilities & Tools</h1>
               <p className="text-slate-600 text-sm">Useful tools for creating and planning greetings.</p>
             </div>
+            <AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_content_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
                 <h3 className="text-base font-bold text-slate-900">Greeting Studio</h3>
