@@ -156,8 +156,6 @@ function AdSenseSlot({ publisher, slot, enabled=true }: { publisher:string; slot
 export default function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'wallet' | 'admin' | 'about' | 'privacy' | 'contact' | 'blog' | 'utilities'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [videoMuted, setVideoMuted] = useState(false); // Default sound on
-  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Customer Auth state
   const [authToken, setAuthToken] = useState<string | null>(localStorage.getItem('mww_token'));
@@ -816,13 +814,6 @@ export default function App() {
             onCreate={() => setActiveTab('create')}
             onOccasions={() => setActiveTab('occasions')}
             onSelectOccasion={(nextOccasion) => { setOccasion(nextOccasion); setActiveTab('create'); }}
-            videoMuted={videoMuted}
-            onToggleVideo={() => {
-              const next = !videoMuted;
-              setVideoMuted(next);
-              if (videoRef.current) videoRef.current.muted = next;
-            }}
-            videoRef={videoRef}
           />
         )}
 
