@@ -8,7 +8,12 @@ ALTER TABLE wallet_ledger ADD COLUMN effective_at TEXT;
 -- Re-number every existing user in registration order. A temporary negative range
 -- avoids collisions with the existing unique index while IDs are reassigned.
 UPDATE customers
-SET customer_number = -COALESCE(customer_number, 0) - 1000000000;
+SET customer_number = -(
+  SELECT COUNT(*)
+  FROM customers AS earlier
+  WHERE earlier.created_at < customers.created_at
+     OR (earlier.created_at = customers.created_at AND earlier.id <= customers.id)
+);
 
 UPDATE customers
 SET customer_number = (
