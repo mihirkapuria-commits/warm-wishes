@@ -1119,7 +1119,7 @@ export default {
               SELECT
                 (SELECT COUNT(*) FROM customers) AS registered_users,
                 (SELECT COUNT(*) FROM wishes) AS greetings_generated,
-                (SELECT COUNT(DISTINCT customer_id) FROM wishes WHERE customer_id NOT IN (SELECT customer_id FROM purchases WHERE successful_download_count > 0)) AS leads,
+                (SELECT COUNT(DISTINCT w.customer_id) FROM wishes w WHERE NOT EXISTS (SELECT 1 FROM purchases p WHERE p.customer_id=w.customer_id AND p.successful_download_count > 0)) AS leads,
                 (SELECT COUNT(DISTINCT customer_id) FROM purchases WHERE successful_download_count > 0) AS customers,
                 (SELECT COUNT(*) FROM purchases WHERE successful_download_count > 0) AS successful_downloads,
                 (SELECT COALESCE(SUM(price_inr),0) FROM purchases WHERE successful_download_count > 0) AS recorded_revenue,
@@ -1132,12 +1132,11 @@ export default {
           if (view === "users__leads" || view === "users_leads") {
             const rows = await env.DB.prepare(`
               SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.created_at,
-                COUNT(DISTINCT w.id) AS greeting_count,
-                COALESCE(SUM(p.successful_download_count),0) AS download_count
-              FROM customers c JOIN wishes w ON w.customer_id=c.id
-              LEFT JOIN purchases p ON p.customer_id=c.id
-              GROUP BY c.id
-              HAVING COALESCE(SUM(p.successful_download_count),0)=0
+                (SELECT COUNT(*) FROM wishes w WHERE w.customer_id=c.id) AS greeting_count,
+                (SELECT COALESCE(SUM(p.successful_download_count),0) FROM purchases p WHERE p.customer_id=c.id) AS download_count
+              FROM customers c
+              WHERE EXISTS (SELECT 1 FROM wishes w WHERE w.customer_id=c.id)
+                AND NOT EXISTS (SELECT 1 FROM purchases p WHERE p.customer_id=c.id AND p.successful_download_count>0)
               ORDER BY c.created_at DESC LIMIT 500
             `).all();
             return json({ records: rows.results });
@@ -1145,12 +1144,10 @@ export default {
           if (view === "customers") {
             const rows = await env.DB.prepare(`
               SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.created_at,
-                COUNT(DISTINCT w.id) AS greeting_count,
-                COALESCE(SUM(p.successful_download_count),0) AS download_count
-              FROM customers c JOIN purchases p ON p.customer_id=c.id
-              LEFT JOIN wishes w ON w.customer_id=c.id
-              GROUP BY c.id
-              HAVING COALESCE(SUM(p.successful_download_count),0)>0
+                (SELECT COUNT(*) FROM wishes w WHERE w.customer_id=c.id) AS greeting_count,
+                (SELECT COALESCE(SUM(p.successful_download_count),0) FROM purchases p WHERE p.customer_id=c.id) AS download_count
+              FROM customers c
+              WHERE EXISTS (SELECT 1 FROM purchases p WHERE p.customer_id=c.id AND p.successful_download_count>0)
               ORDER BY c.created_at DESC LIMIT 500
             `).all();
             return json({ records: rows.results });
