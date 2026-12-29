@@ -1103,6 +1103,12 @@ export default {
         await env.DB.prepare(
           "UPDATE ai_providers SET priority_rank = ?, is_enabled = ?, model_id = COALESCE(?, model_id), updated_at = datetime('now') WHERE id = ?"
         ).bind(body.priority_rank, body.is_enabled, body.model_id === undefined ? null : String(body.model_id).trim(), body.id).run();
+        if (body.model_id !== undefined) {
+          const provider = await env.DB.prepare("SELECT provider_key FROM ai_providers WHERE id=?").bind(body.id).first() as any;
+          if (provider?.provider_key === "gemini") {
+            await env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('greeting_image_model',?,datetime('now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=datetime('now')").bind(String(body.model_id).trim()).run();
+          }
+        }
         const auth = request.headers.get("Authorization") || "";
         const tokenHash = await hashToken(auth.split(" ")[1] || "");
         const adminSession = await env.DB.prepare("SELECT admin_id FROM admin_sessions WHERE token_hash=?").bind(tokenHash).first() as any;
