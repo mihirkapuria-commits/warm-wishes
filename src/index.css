@@ -1,71 +1,54 @@
 @import "tailwindcss";
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
+  html { scroll-behavior: smooth; }
   body {
     background: linear-gradient(180deg, #FFF8F0 0%, #FFF1E6 45%, #FFF8F0 100%);
     background-color: #FFF8F0;
     color: #2D1238;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
-
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Playfair Display', serif;
     color: #4B0A5E;
-    letter-spacing: -0.01em;
   }
-
-  button {
-    border-radius: 9999px;
-    transition: all 0.2s ease;
-  }
-
-  img {
-    border-radius: 16px;
-  }
-
+  button { border-radius: 9999px !important; transition: all .2s ease; }
+  img, video { border-radius: 16px; }
   a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-    outline: 2px solid #4B0A5E;
-    outline-offset: 2px;
+    outline: 2px solid #4B0A5E; outline-offset: 2px;
   }
 }
 
-.font-playfair {
-  font-family: 'Playfair Display', serif;
-}
+.font-playfair { font-family: 'Playfair Display', serif; }
+.font-inter { font-family: 'Inter', system-ui, sans-serif; }
+.font-cormorant { font-family: 'Cormorant Garamond', serif; }
 
-.font-inter {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
-
-.font-cormorant {
-  font-family: 'Cormorant Garamond', serif;
-}
-
-/* Custom design tokens and utilities */
 .bg-warm-ivory { background-color: #FFF8F0; }
 .bg-deep-plum { background-color: #4B0A5E; }
 .bg-muted-rose { background-color: #B85C7A; }
 .bg-champagne-gold { background-color: #D9A441; }
 .bg-soft-blush { background-color: #FFE8D6; }
 .bg-charcoal { background-color: #2D1238; }
-
 .text-deep-plum { color: #4B0A5E; }
 .text-muted-rose { color: #B85C7A; }
 .text-champagne-gold { color: #D9A441; }
 .text-charcoal { color: #2D1238; }
-
 .border-champagne-gold { border-color: #D9A441; }
 .border-muted-rose { border-color: #B85C7A; }
 .border-soft-blush { border-color: #FFE8D6; }
+.shadow-warm { box-shadow: 0 12px 32px -8px rgba(75,10,94,.14); }
+.shadow-hover { box-shadow: 0 22px 44px -12px rgba(75,10,94,.20); }
 
-.shadow-warm {
-  box-shadow: 0 12px 32px -8px rgba(75, 10, 94, 0.14);
-}
-.shadow-hover {
-  box-shadow: 0 22px 44px -12px rgba(75, 10, 94, 0.20);
-}
+/* UI only overrides for App.tsx - workflow untouched */
+header { background-color: rgba(255,248,240,.97) !important; border-color: #FFE8D6 !important; }
+footer { background-color: #FFF8F0 !important; border-color: #FFE8D6 !important; }
+.text-rose-600, .text-rose-700, .hover\:text-rose-600:hover { color: #4B0A5E !important; }
+.bg-rose-600, .bg-rose-500 { background-color: #4B0A5E !important; }
+.hover\:bg-rose-700:hover { background-color: #360743 !important; }
+.bg-rose-50, .bg-rose-100 { background-color: #FFF1E6 !important; }
+.border-rose-100, .border-rose-200 { border-color: #FFE8D6 !important; }
+.bg-amber-500 { background-color: #D9A441 !important; }
+.text-amber-500, .text-amber-600 { color: #D9A441 !important; }
+.rounded-3xl { border-radius: 24px !important; }
+.rounded-2xl { border-radius: 18px !important; }
