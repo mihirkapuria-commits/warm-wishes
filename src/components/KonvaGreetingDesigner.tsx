@@ -36,6 +36,12 @@ export function KonvaGreetingDesigner({
   const [relationship, setRelationship] = useState(initialRelationship);
   const [language, setLanguage] = useState(initialLanguage);
   const [customMessage, setCustomMessage] = useState(initialMessage);
+
+  useEffect(() => {
+    if (supportedLanguages.length && !supportedLanguages.includes(language)) {
+      setLanguage(supportedLanguages[0]);
+    }
+  }, [supportedLanguages, language]);
   const [updatingWish, setUpdatingWish] = useState(false);
   const [updateSuccess, setUpdateSuccess] = useState(false);
 
