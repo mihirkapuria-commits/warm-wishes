@@ -1102,6 +1102,9 @@ export default {
       try {
         const body = await request.json() as { action?: string; id?: string; provider_key?: string; provider_name?: string; role_description?: string; priority_rank?: number; is_enabled?: number; model_id?: string; api_base_url?: string };
         if (!env.DB) return json({ error: "Database not configured." }, 500);
+        const providerAuth=request.headers.get("Authorization")||"";
+        const providerTokenHash=await hashToken(providerAuth.split(" ")[1]||"");
+        const adminSession=await env.DB.prepare("SELECT admin_id FROM admin_sessions WHERE token_hash=?").bind(providerTokenHash).first() as any;
         if (body.action === "add") {
           const key=String(body.provider_key||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"_");
           const name=String(body.provider_name||"").trim(), role=String(body.role_description||"").trim(), model=String(body.model_id||"").trim(), base=String(body.api_base_url||"").trim();
