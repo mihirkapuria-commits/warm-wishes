@@ -1136,10 +1136,7 @@ export default {
             await env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('greeting_image_model',?,datetime('now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=datetime('now')").bind(String(body.model_id).trim()).run();
           }
         }
-        const auth = request.headers.get("Authorization") || "";
-        const tokenHash = await hashToken(auth.split(" ")[1] || "");
-        const adminSession = await env.DB.prepare("SELECT admin_id FROM admin_sessions WHERE token_hash=?").bind(tokenHash).first() as any;
-        if (adminSession) await env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind("audit_"+generateSecureToken().substring(0,16),adminSession.admin_id,"update_ai_provider","ai_provider",body.id,JSON.stringify({priority_rank:body.priority_rank,is_enabled:body.is_enabled})).run();
+        if (adminSession) await env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind("audit_"+generateSecureToken().substring(0,16),adminSession.admin_id,"update_ai_provider","ai_provider",body.id,JSON.stringify({priority_rank:body.priority_rank,is_enabled:body.is_enabled,model_id:body.model_id||null})).run();
 
         return json({ success: true });
       } catch (err: any) {
