@@ -805,6 +805,7 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-grow">
+        {activeTab !== 'admin' && <div className="mx-auto w-full max-w-7xl px-4"><AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_header_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} /><AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_content_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} /></div>}
         {activeTab === 'home' && (
           <div className="space-y-20 pb-28 bg-[#FAF7F2] text-[#333039] font-inter">
             {/* Hero Section */}
@@ -1576,7 +1577,7 @@ export default function App() {
               <h1 className="text-3xl font-extrabold text-slate-950">Blog & Celebration Guides</h1>
               <p className="text-slate-600 text-sm">Ideas, cultural insights and inspiration for every celebration.</p>
             </div>
-            <AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_header_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} />
+
             {selectedBlogPost ? (
               <article className="rounded-3xl border border-rose-100 bg-white p-8 shadow-sm space-y-4">
                 <button onClick={() => setSelectedBlogPost(null)} className="text-sm font-bold text-rose-600">← Back to all posts</button>
@@ -1609,7 +1610,7 @@ export default function App() {
               <h1 className="text-3xl font-extrabold text-slate-950">Celebration Utilities & Tools</h1>
               <p className="text-slate-600 text-sm">Useful tools for creating and planning greetings.</p>
             </div>
-            <AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_content_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} />
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
                 <h3 className="text-base font-bold text-slate-900">Greeting Studio</h3>
