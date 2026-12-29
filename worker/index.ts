@@ -181,6 +181,7 @@ export default {
         const tokenHash = await hashToken(rawToken);
         const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
 
+        const signupLocation=[((request as any).cf?.city||null),((request as any).cf?.region||null),((request as any).cf?.country||null)].filter(Boolean).join(", ")||"Location unavailable";
         await env.DB.batch([
           env.DB.prepare(
             "INSERT INTO customers (id, customer_number, email, password_hash, salt, name, mobile, wallet_balance) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
@@ -188,9 +189,10 @@ export default {
           env.DB.prepare(
             "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
           ).bind("sess_" + generateSecureToken().substring(0, 12), customerId, tokenHash, expiresAt),
+          env.DB.prepare("UPDATE customers SET last_login_at=datetime('now'),last_login_location=? WHERE id=?").bind(signupLocation,customerId),
           env.DB.prepare(
             "INSERT INTO customer_activity (id, customer_id, activity_type, details) VALUES (?, ?, 'registration', ?)"
-          ).bind("activity_" + generateSecureToken().substring(0, 16), customerId, "Account registered")
+          ).bind("activity_" + generateSecureToken().substring(0, 16), customerId, "Account registered · " + signupLocation)
         ]);
 
         return json({
@@ -447,7 +449,8 @@ export default {
           ).bind(amount, customerId),
           env.DB.prepare(
             "INSERT INTO wallet_ledger (id, customer_id, type, amount_inr, reference_id, notes) VALUES (?, ?, 'recharge_webhook', ?, ?, ?)"
-          ).bind(ledgerId, customerId, amount, referenceId, "Verified payment gateway webhook deposit")
+          ).bind(ledgerId, customerId, amount, referenceId, "Verified payment gateway webhook deposit"),
+          env.DB.prepare("INSERT INTO customer_activity(id,customer_id,activity_type,details) VALUES(?,?,'wallet_recharge',?)").bind("activity_"+generateSecureToken().substring(0,16),customerId,"Wallet credited INR "+amount.toFixed(2))
         ]);
 
         return json({ success: true });
