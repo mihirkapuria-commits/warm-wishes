@@ -1132,7 +1132,7 @@ export default {
           }
           if (view === "users__leads" || view === "users_leads") {
             const rows = await env.DB.prepare(`
-              SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.created_at,
+              SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.wallet_balance,c.created_at,
                 (SELECT COUNT(*) FROM wishes w WHERE w.customer_id=c.id) AS greeting_count,
                 (SELECT COALESCE(SUM(p.successful_download_count),0) FROM purchases p WHERE p.customer_id=c.id) AS download_count
               FROM customers c
