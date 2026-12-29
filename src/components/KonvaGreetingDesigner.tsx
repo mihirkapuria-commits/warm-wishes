@@ -938,7 +938,7 @@ export function KonvaGreetingDesigner({
                   )}
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-[#E9DED5] bg-[#F7F1ED] shadow-inner">
+                <div className="max-w-full overflow-hidden rounded-2xl border border-[#E9DED5] bg-[#F7F1ED] shadow-inner [&>div]:origin-top [&>div]:scale-[0.88]">
                   <Stage width={400} height={480} ref={d.ref}>
                     {renderDesignContent(parseInt(d.id.replace('des_', '')))}
                   </Stage>
