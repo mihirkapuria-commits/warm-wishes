@@ -820,7 +820,7 @@ export default function App() {
                     Turn Your Celebration Moments Into <span className="text-[#C98791] italic">Unforgettable Warm Wishes</span>
                   </h1>
                   <p className="text-base sm:text-lg text-[#333039]/80 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-inter">
-                    Express your love in English, Hindi, or Gujarati. Upload your photograph, preserve your personal identity, select from 4 professional designs, and download stunning high-resolution greetings for your loved ones.
+                    Express your love in your language. Upload photograph, preserve personal identity, select from 4 professional designs, and download stunning high-resolution greetings for your loved ones.
                   </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                     <button
