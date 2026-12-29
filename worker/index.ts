@@ -1122,7 +1122,7 @@ export default {
                 (SELECT COUNT(DISTINCT w.customer_id) FROM wishes w WHERE NOT EXISTS (SELECT 1 FROM purchases p WHERE p.customer_id=w.customer_id AND p.successful_download_count > 0)) AS leads,
                 (SELECT COUNT(DISTINCT customer_id) FROM purchases WHERE successful_download_count > 0) AS customers,
                 (SELECT COUNT(*) FROM purchases WHERE successful_download_count > 0) AS successful_downloads,
-                (SELECT COALESCE(SUM(price_inr),0) FROM purchases WHERE successful_download_count > 0) AS recorded_revenue,
+                (SELECT COALESCE(SUM(price_inr),0) FROM purchases) AS recorded_revenue,
                 (SELECT COUNT(*) FROM blog_posts WHERE status='published') AS published_posts,
                 (SELECT COUNT(*) FROM site_utilities WHERE is_published=1) AS published_utilities
             `).first();
@@ -1227,6 +1227,14 @@ export default {
           await env.DB.prepare("DELETE FROM site_utilities WHERE id=?").bind(body.id).run();
           await audit("delete_utility","utility",body.id);
           return json({success:true,message:"Utility deleted."});
+        }
+        if (action === "delete_customer") {
+          if (!body.id) return json({error:"Customer ID is required."},400);
+          const customer = await env.DB.prepare("SELECT id,email,name FROM customers WHERE id=?").bind(body.id).first() as any;
+          if (!customer) return json({error:"Customer not found."},404);
+          await env.DB.prepare("DELETE FROM customers WHERE id=?").bind(body.id).run();
+          await audit("delete_customer","customer",body.id,{email:customer.email,name:customer.name});
+          return json({success:true,message:"Customer account and linked data deleted."});
         }
         if (action === "save_settings") {
           const allowed = new Set(["adsense_publisher_id","adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled","adsense_header_slot","adsense_content_slot","adsense_footer_slot","site_free_download_mode","admin_customer_alert_target"]);
