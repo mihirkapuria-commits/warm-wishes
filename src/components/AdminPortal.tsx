@@ -53,7 +53,7 @@ export function AdminPortal({ token, onLogout }: Props) {
   const exportCsv=()=>{
     const rows=data.records||[]; if(!rows.length)return;
     const keys=Object.keys(rows[0]); const esc=(v:any)=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const csv=[keys.map(esc).join(','),...rows.map((row:any)=>keys.map(k=>esc(row[k])).join(','))].join('\\n');
+    const csv=[keys.map(esc).join(','),...rows.map((row:any)=>keys.map(k=>esc(row[k])).join(','))].join('\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
     const a=document.createElement('a');a.href=url;a.download=tab.toLowerCase().replaceAll(' ','-')+'.csv';a.click();URL.revokeObjectURL(url);
   };
