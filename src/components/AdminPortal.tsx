@@ -114,7 +114,7 @@ export function AdminPortal({ token, onLogout }: Props) {
   const saveUtility=(publish=false)=>act('save_utility',{utility:{...editor,is_published:publish?1:Number(editor?.is_published||0)}});
 
   return <div className="mx-auto max-w-[1500px] space-y-7 bg-[#FBF8F4] px-4 py-8 text-[#332431] sm:px-6 lg:px-10">
-    <header className="relative isolate overflow-hidden rounded-[2rem] border border-[#6B4A61] bg-[#452B3F] p-7 text-white shadow-[0_24px_65px_rgba(69,43,63,.18)] sm:p-9"><div className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-[#C98791]/20 blur-3xl"/><div className="flex flex-wrap items-center justify-between gap-4">
+    <header className="relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[2rem] border border-[#6B4A61] bg-[#452B3F] p-7 text-white shadow-[0_24px_65px_rgba(69,43,63,.18)] sm:p-9"><div className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-[#C98791]/20 blur-3xl"/>
       <div><p className="text-xs uppercase tracking-widest text-rose-200">MyWarmWishes</p><h1 className="text-2xl font-extrabold">Administration</h1><p className="text-sm text-slate-300">Users, customers, publishing and site controls</p></div>
       <button onClick={onLogout} className="rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20">Logout</button>
     </header>
