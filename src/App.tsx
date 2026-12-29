@@ -870,11 +870,11 @@ export default function App() {
         )}
 
         {activeTab === 'wallet' && (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 font-inter bg-[#FAF7F2] text-[#333039]">
+          <div className="mx-auto max-w-[1320px] space-y-8 bg-[#FBF8F4] px-4 py-8 font-inter text-[#332431] sm:px-6 lg:px-10 lg:py-12">
             {authToken && customer ? (
               <div className="space-y-8">
                 {/* Prominent Wallet & Profile Hero Card */}
-                <div className="bg-[#452B3F] rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-8 border border-[#C6A56B]/30">
+                <div className="relative isolate overflow-hidden rounded-[2rem] border border-[#6B4A61] bg-[#452B3F] p-7 text-white shadow-[0_24px_65px_rgba(69,43,63,.2)] sm:p-10"><div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-[#C98791]/20 blur-3xl"/><div className="pointer-events-none absolute -bottom-28 left-1/3 -z-10 h-64 w-64 rounded-full bg-[#C6A56B]/15 blur-3xl"/><div className="flex flex-col items-center justify-between gap-8 md:flex-row">
                   <div className="space-y-2 text-center md:text-left">
                     <div className="inline-flex items-center gap-1.5 bg-[#C6A56B]/20 text-[#C6A56B] px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
                       <Shield className="w-3.5 h-3.5" /> Verified Customer Dashboard
@@ -882,7 +882,7 @@ export default function App() {
                     <h1 className="text-3xl font-playfair font-bold text-white">{customer.name || customer.email}</h1>
                     <p className="text-[#FAF7F2]/70 text-xs">{customer.email}</p>
                   </div>
-                  <div className="bg-white/10 backdrop-blur-md p-6 rounded-2xl text-center space-y-3 min-w-[240px] border border-white/10">
+                  <div className="w-full min-w-[240px] space-y-3 rounded-2xl border border-white/15 bg-white/10 p-6 text-center backdrop-blur-md md:w-auto">
                     <p className="text-xs uppercase tracking-wider text-[#FAF7F2]/80 font-bold">Current Wallet Balance</p>
                     <p className="text-4xl font-extrabold text-[#C6A56B] tabular-nums">₹{customer.balance.toFixed(2)}</p>
                     <button onClick={() => setTopUpModalOpen(true)} className="w-full bg-[#C6A56B] hover:bg-[#b59359] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all cursor-pointer">
@@ -918,7 +918,7 @@ export default function App() {
 
                 {/* Section 1: Wallet & Transactions */}
                 {dashboardSubTab === 'wallet' && (
-                  <div className="bg-white border border-[#C6A56B]/20 rounded-3xl shadow-warm p-6 sm:p-8 space-y-6">
+                  <div className="space-y-6 rounded-[1.75rem] border border-[#E9DED5] bg-white p-6 shadow-[0_12px_38px_rgba(69,43,63,.055)] sm:p-8">
                     <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
                       <div>
                         <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Wallet Transaction Ledger</h3>
@@ -975,7 +975,7 @@ export default function App() {
 
                 {/* Section 2: My Creations */}
                 {dashboardSubTab === 'creations' && (
-                  <div className="bg-white border border-[#C6A56B]/20 rounded-3xl shadow-warm p-6 sm:p-8 space-y-6">
+                  <div className="space-y-6 rounded-[1.75rem] border border-[#E9DED5] bg-white p-6 shadow-[0_12px_38px_rgba(69,43,63,.055)] sm:p-8">
                     <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
                       <div>
                         <h3 className="text-xl font-playfair font-bold text-[#452B3F]">My Saved Creations</h3>
@@ -1050,7 +1050,7 @@ export default function App() {
 
                 {/* Section 3: My Purchases & Downloads */}
                 {dashboardSubTab === 'purchases' && (
-                  <div className="bg-white border border-[#C6A56B]/20 rounded-3xl shadow-warm p-6 sm:p-8 space-y-6">
+                  <div className="space-y-6 rounded-[1.75rem] border border-[#E9DED5] bg-white p-6 shadow-[0_12px_38px_rgba(69,43,63,.055)] sm:p-8">
                     <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
                       <div>
                         <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Completed Purchases & Downloads</h3>
