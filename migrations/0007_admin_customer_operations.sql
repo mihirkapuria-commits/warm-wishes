@@ -24,7 +24,7 @@ SET customer_number = (
 );
 
 UPDATE customer_number_sequence
-SET next_number = (SELECT COUNT(*) + 1 FROM customers)
+SET next_number = MAX(next_number, (SELECT COUNT(*) + 1 FROM customers))
 WHERE id = 1;
 
 CREATE TABLE IF NOT EXISTS customer_activity (
