@@ -44,3 +44,6 @@ CREATE INDEX IF NOT EXISTS idx_wallet_ledger_customer_date
 INSERT OR IGNORE INTO site_settings(setting_key,setting_value) VALUES
   ('greeting_languages','English,Hindi,Gujarati'),
   ('greeting_image_model','imagen-3.0-generate-002');
+
+-- Keep the displayed Gemini model and the active image-generation model aligned.
+UPDATE ai_providers SET model_id='imagen-3.0-generate-002' WHERE provider_key='gemini';
