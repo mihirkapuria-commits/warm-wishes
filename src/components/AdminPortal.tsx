@@ -18,6 +18,16 @@ export function AdminPortal({ token, onLogout }: Props) {
   const load = async (view = tab) => {
     setBusy(true);
     try {
+      if (view === 'Pricing') {
+        const r=await fetch('/api/admin/pricing',{headers:{Authorization:'Bearer '+token}});
+        const d=await r.json(); if(!r.ok) throw new Error(d.error||'Unable to load pricing');
+        setPricing(d.pricing||[]); return;
+      }
+      if (view === 'AI Providers') {
+        const r=await fetch('/api/admin/providers',{headers:{Authorization:'Bearer '+token}});
+        const d=await r.json(); if(!r.ok) throw new Error(d.error||'Unable to load providers');
+        setProviders(d.providers||[]); return;
+      }
       const r = await fetch('/api/admin/portal?view='+encodeURIComponent(view.toLowerCase().replaceAll(' ','_').replace('/','')), {headers:{Authorization:'Bearer '+token}});
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Unable to load admin data');
