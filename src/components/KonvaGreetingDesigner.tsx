@@ -606,7 +606,7 @@ export function KonvaGreetingDesigner({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10 font-inter text-[#333039] px-4 sm:px-6">
+    <div className="mx-auto max-w-[1440px] space-y-8 bg-[#FBF8F4] px-4 py-6 font-inter text-[#332431] sm:px-6 lg:px-10 lg:py-10">
       {editingWishId && (
         <div className="bg-[#452B3F] text-white p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md border border-[#C6A56B]/30">
           <div className="flex items-center gap-2.5 text-xs font-medium">
@@ -653,16 +653,29 @@ export function KonvaGreetingDesigner({
       </div>
 
       {/* Studio Header */}
-      <div className="text-center space-y-3 bg-white p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm">
+      <div className="relative overflow-hidden rounded-[2rem] border border-[#E9DED5] bg-white px-6 py-10 text-center shadow-[0_18px_55px_rgba(69,43,63,.07)] sm:px-10 sm:py-14"><div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#C98791] via-[#C6A56B] to-[#452B3F]"/>
         <span className="inline-flex items-center gap-1.5 bg-[#F3E7E5] text-[#452B3F] px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#C98791]/30">
           <Sparkles className="w-4 h-4 text-[#C6A56B]" /> Standard Greeting Studio
         </span>
-        <h1 className="text-3xl sm:text-4xl font-playfair font-bold text-[#452B3F]">Create Your Personalized Greeting</h1>
-        <p className="text-sm text-[#333039]/70 max-w-xl mx-auto">Follow the simple steps below to upload your photograph, customise your message, and preview 4 professional designs.</p>
+        <h1 className="mt-2 font-playfair text-4xl font-medium tracking-tight text-[#452B3F] sm:text-5xl lg:text-6xl">Create a greeting worth keeping.</h1>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#766A72] sm:text-base">A favourite photograph, a few thoughtful words and a design chosen with care. Create your personal greeting in a few simple steps.</p>
       </div>
 
+      <nav aria-label="Greeting creation steps" className="rounded-2xl border border-[#E9DED5] bg-white px-3 py-4 shadow-sm sm:px-6">
+        <ol className="grid grid-cols-5 gap-2">
+          {[
+            ['1','Personalise'],['2','Photograph'],['3','Photo style'],['4','Card style'],['5','Preview']
+          ].map(([number,label]) => (
+            <li key={number} className="flex min-w-0 flex-col items-center gap-2 text-center">
+              <span className="grid h-8 w-8 place-items-center rounded-full border border-[#DCCBC0] bg-[#FBF8F4] font-semibold text-[#70485F]">{number}</span>
+              <span className="text-[10px] font-semibold leading-tight text-[#766A72] sm:text-xs">{label}</span>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
       {/* Step 1: Occasion and Recipient */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm space-y-6">
+      <div className="space-y-6 rounded-[1.75rem] border border-[#E9DED5] bg-white p-6 shadow-[0_12px_38px_rgba(69,43,63,.055)] sm:p-9">
         <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
           <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">1</div>
           <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Occasion and Recipient Details</h3>
@@ -904,8 +917,8 @@ export function KonvaGreetingDesigner({
       </div>
 
       {/* Step 5: Preview 4 Distinct Designs & Purchase */}
-      <div className="bg-[#333039] p-8 rounded-3xl shadow-xl space-y-8">
-        <div className="flex items-center justify-between text-[#FAF7F2] text-xs font-medium px-2 border-b border-white/10 pb-4">
+      <div className="space-y-8 rounded-[2rem] border border-[#E9DED5] bg-[#F2EAE6] p-5 shadow-[0_16px_45px_rgba(69,43,63,.07)] sm:p-9">
+        <div className="flex flex-col justify-between gap-3 border-b border-[#E5D8D0] px-1 pb-5 text-xs font-medium text-[#5F4D59] sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-[#C6A56B] text-white font-bold flex items-center justify-center text-xs">5</div>
             <span className="text-amber-300 font-bold text-sm">Preview 4 Distinct Design Options (Preview Free • ₹{standardPrice} per Selected Design)</span>
@@ -939,7 +952,7 @@ export function KonvaGreetingDesigner({
             const purchaseId = purchaseKey ? purchasedDesigns[purchaseKey] : undefined;
 
             return (
-              <div key={d.id} className="bg-[#1A181D] p-6 rounded-3xl border border-white/10 space-y-4 flex flex-col items-center shadow-lg">
+              <div key={d.id} className="flex flex-col items-center space-y-4 rounded-[1.5rem] border border-[#E7DCD4] bg-white p-4 shadow-[0_10px_30px_rgba(69,43,63,.07)] sm:p-6">
                 <div className="flex justify-between items-center w-full text-xs">
                   <span className="font-bold text-amber-300 text-sm font-playfair">{d.name}</span>
                   {isPurchased ? (
@@ -951,7 +964,7 @@ export function KonvaGreetingDesigner({
                   )}
                 </div>
 
-                <div className="rounded-2xl overflow-hidden border border-white/10 bg-black shadow-inner scale-[0.88] origin-top">
+                <div className="max-w-full scale-[0.88] origin-top overflow-hidden rounded-2xl border border-[#E9DED5] bg-[#F7F1ED] shadow-inner">
                   <Stage width={400} height={480} ref={d.ref}>
                     {renderDesignContent(parseInt(d.id.replace('des_', '')))}
                   </Stage>
