@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { KonvaGreetingDesigner } from './components/KonvaGreetingDesigner';
+import { AdminPortal } from './components/AdminPortal';
 import {
   Heart,
   Sparkles,
@@ -1281,124 +1282,18 @@ export default function App() {
         )}
 
         {activeTab === 'admin' && (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            {adminToken ? (
-              <div className="space-y-8">
-                <div className="bg-slate-900 text-white p-8 rounded-3xl shadow-xl flex items-center justify-between">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 bg-amber-400/20 text-amber-300 px-3 py-1 rounded-full text-xs font-semibold mb-2">
-                      <Shield className="w-3.5 h-3.5" /> Secure Admin Dashboard
-                    </div>
-                    <h1 className="text-2xl font-extrabold">Ranked AI Providers & System Management</h1>
-                  </div>
-                  <button onClick={() => { setAdminToken(null); localStorage.removeItem('mww_admin_token'); setActiveTab('home'); }} className="bg-rose-600 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">
-                    Logout Admin
-                  </button>
-                </div>
-
-                <div className="bg-white border border-rose-100 rounded-3xl shadow-lg p-6 sm:p-8 space-y-6">
-                  <h3 className="text-xl font-bold text-slate-900">AI Provider Priority Management</h3>
-                  <p className="text-xs text-slate-500">Configure fallback priorities and enable/disable AI providers securely on server side.</p>
-                  
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm text-slate-600">
-                      <thead className="bg-slate-50 text-slate-700 font-bold uppercase text-xs">
-                        <tr>
-                          <th className="p-3.5 rounded-l-xl">Priority Rank</th>
-                          <th className="p-3.5">Provider Name</th>
-                          <th className="p-3.5">Model ID</th>
-                          <th className="p-3.5">Status</th>
-                          <th className="p-3.5 rounded-r-xl">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {aiProviders.map(p => (
-                          <tr key={p.id} className="hover:bg-slate-50">
-                            <td className="p-3.5 font-bold text-rose-600">Rank #{p.priority_rank}</td>
-                            <td className="p-3.5 font-semibold text-slate-900">{p.provider_name}</td>
-                            <td className="p-3.5 font-mono text-xs text-slate-500">{p.model_id}</td>
-                            <td className="p-3.5">
-                              <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${p.is_enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                                {p.is_enabled ? 'Enabled' : 'Disabled'}
-                              </span>
-                            </td>
-                            <td className="p-3.5 space-x-2">
-                              <select
-                                value={p.priority_rank}
-                                onChange={(e) => updateProviderPriority(p.id, parseInt(e.target.value), p.is_enabled)}
-                                className="bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs cursor-pointer"
-                              >
-                                <option value="1">Rank 1</option>
-                                <option value="2">Rank 2</option>
-                                <option value="3">Rank 3</option>
-                                <option value="4">Rank 4</option>
-                              </select>
-                              <button
-                                onClick={() => updateProviderPriority(p.id, p.priority_rank, p.is_enabled ? 0 : 1)}
-                                className={`text-xs font-bold px-3 py-1 rounded-lg cursor-pointer ${p.is_enabled ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}
-                              >
-                                {p.is_enabled ? 'Disable' : 'Enable'}
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div className="bg-white border border-rose-100 rounded-3xl shadow-lg p-6 sm:p-8 space-y-6">
-                  <h3 className="text-xl font-bold text-slate-900">Greeting Pricing Management</h3>
-                  <p className="text-xs text-slate-500">Configure download prices for standard greetings and advanced AI edits.</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    {adminPricing.map((pr: any) => (
-                      <PriceCard
-                        key={pr.service_type}
-                        serviceType={pr.service_type}
-                        initialPrice={pr.price_inr}
-                        onSave={handleUpdatePrice}
-                      />
-                    ))}
-                  </div>
-                </div>
+          adminToken ? (
+            <AdminPortal token={adminToken} onLogout={() => { setAdminToken(null); localStorage.removeItem('mww_admin_token'); setActiveTab('home'); }} />
+          ) : (
+            <div className="max-w-md mx-auto px-4 py-12 text-center">
+              <div className="rounded-3xl border border-rose-100 bg-white p-8 shadow-xl space-y-4">
+                <Shield className="mx-auto h-10 w-10 text-rose-600" />
+                <h2 className="text-2xl font-bold text-slate-900">Admin login required</h2>
+                <p className="text-sm text-slate-500">Sign in with your authorised Google administrator account to open the management portal.</p>
+                <button onClick={() => setAdminModalOpen(true)} className="rounded-xl bg-rose-600 px-5 py-3 font-bold text-white">Google Admin Login</button>
               </div>
-            ) : (
-              <div className="max-w-md mx-auto bg-white p-8 rounded-3xl shadow-xl border border-rose-100 space-y-6">
-                <div className="text-center">
-                  <Shield className="w-10 h-10 text-rose-600 mx-auto mb-2" />
-                  <h2 className="text-2xl font-bold text-slate-900">Admin Login</h2>
-                  <p className="text-xs text-slate-500">Secure admin access for MyWarmWishes.com</p>
-                </div>
-                <form onSubmit={handleAdminLogin} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Admin Email</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="admin@mywarmwishes.com"
-                      value={adminEmail}
-                      onChange={(e) => setAdminEmail(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Admin Password</label>
-                    <input
-                      type="password"
-                      required
-                      placeholder="••••••••"
-                      value={adminPassword}
-                      onChange={(e) => setAdminPassword(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
-                    />
-                  </div>
-                  <button type="submit" className="w-full bg-slate-900 text-white font-bold py-3 rounded-xl shadow-md hover:bg-slate-800 transition-colors">
-                    Login to Admin Panel
-                  </button>
-                </form>
-              </div>
-            )}
-          </div>
+            </div>
+          )
         )}
 
         {activeTab === 'about' && (
