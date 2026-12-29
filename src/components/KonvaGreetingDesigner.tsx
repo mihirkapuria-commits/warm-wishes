@@ -626,6 +626,32 @@ export function KonvaGreetingDesigner({
         </div>
       )}
 
+      {/* 5-Step Visual Progress Indicator matching reference mockup */}
+      <div className="bg-white p-5 rounded-3xl border border-[#C6A56B]/20 shadow-warm">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+          <div className="flex flex-col items-center space-y-1">
+            <div className="w-8 h-8 rounded-full bg-[#452B3F] text-white font-bold flex items-center justify-center text-xs shadow-xs">1</div>
+            <span className="text-xs font-bold text-[#452B3F]">Occasion</span>
+          </div>
+          <div className="flex flex-col items-center space-y-1">
+            <div className="w-8 h-8 rounded-full bg-[#452B3F] text-white font-bold flex items-center justify-center text-xs shadow-xs">2</div>
+            <span className="text-xs font-bold text-[#452B3F]">Personalise</span>
+          </div>
+          <div className="flex flex-col items-center space-y-1">
+            <div className="w-8 h-8 rounded-full bg-[#452B3F] text-white font-bold flex items-center justify-center text-xs shadow-xs">3</div>
+            <span className="text-xs font-bold text-[#452B3F]">Design</span>
+          </div>
+          <div className="flex flex-col items-center space-y-1">
+            <div className="w-8 h-8 rounded-full bg-[#452B3F] text-white font-bold flex items-center justify-center text-xs shadow-xs">4</div>
+            <span className="text-xs font-bold text-[#452B3F]">Preview</span>
+          </div>
+          <div className="flex flex-col items-center space-y-1 sm:col-span-1 col-span-2">
+            <div className="w-8 h-8 rounded-full bg-[#C6A56B] text-white font-bold flex items-center justify-center text-xs shadow-xs">5</div>
+            <span className="text-xs font-bold text-[#C6A56B]">Checkout</span>
+          </div>
+        </div>
+      </div>
+
       {/* Studio Header */}
       <div className="relative overflow-hidden rounded-[2rem] border border-[#E9DED5] bg-white px-6 py-10 text-center shadow-[0_18px_55px_rgba(69,43,63,.07)] sm:px-10 sm:py-14"><div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#C98791] via-[#C6A56B] to-[#452B3F]"/>
         <span className="inline-flex items-center gap-1.5 bg-[#F3E7E5] text-[#452B3F] px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#C98791]/30">
