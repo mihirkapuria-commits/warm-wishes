@@ -1032,6 +1032,7 @@ export default function App() {
               initialOccasion={occasion}
               initialRecipient={recipientName}
               initialLanguage={language}
+              supportedLanguages={publicContent.languages || ['English','Hindi','Gujarati']}
               initialMessage={customGreetingMessage}
               initialRelationship={relationship}
               editingWishId={editingWishId}
