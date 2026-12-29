@@ -889,7 +889,7 @@ export default function App() {
                       + Recharge Wallet (INR)
                     </button>
                   </div>
-                </div>
+                </div></div>
 
                 {/* Segmented Sub-Navigation Tabs */}
                 <div className="flex flex-wrap items-center gap-2 p-1.5 bg-white rounded-2xl border border-[#C6A56B]/20 shadow-xs">
