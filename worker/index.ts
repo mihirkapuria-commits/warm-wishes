@@ -1127,7 +1127,8 @@ export default {
                 (SELECT COUNT(*) FROM site_utilities WHERE is_published=1) AS published_utilities
             `).first();
             const recent = await env.DB.prepare("SELECT id, action, target_type, target_id, created_at FROM admin_audit_log ORDER BY created_at DESC LIMIT 12").all();
-            return json({ metrics, recent: recent.results });
+            const targetRow = await env.DB.prepare("SELECT setting_value FROM site_settings WHERE setting_key='admin_customer_alert_target'").first() as any;
+            return json({ metrics: { ...(metrics as any), customer_milestone_target: Number(targetRow?.setting_value || 100) }, recent: recent.results });
           }
           if (view === "users__leads" || view === "users_leads") {
             const rows = await env.DB.prepare(`
@@ -1228,6 +1229,15 @@ export default {
           await audit("delete_utility","utility",body.id);
           return json({success:true,message:"Utility deleted."});
         }
+        if (action === "delete_audit_entry") {
+          await env.DB.prepare("DELETE FROM admin_audit_log WHERE id=?").bind(body.id).run();
+          return json({success:true,message:"Audit entry deleted."});
+        }
+        if (action === "clear_audit_log") {
+          await env.DB.prepare("DELETE FROM admin_audit_log").run();
+          await audit("clear_audit_log","audit_log",null,{cleared:true});
+          return json({success:true,message:"Audit log cleared."});
+        }
         if (action === "delete_customer") {
           if (!body.id) return json({error:"Customer ID is required."},400);
           const customer = await env.DB.prepare("SELECT id,email,name FROM customers WHERE id=?").bind(body.id).first() as any;
@@ -1237,7 +1247,7 @@ export default {
           return json({success:true,message:"Customer account and linked data deleted."});
         }
         if (action === "save_settings") {
-          const allowed = new Set(["adsense_publisher_id","adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled","adsense_header_slot","adsense_content_slot","adsense_footer_slot","site_free_download_mode","admin_customer_alert_target"]);
+          const allowed = new Set(["adsense_publisher_id","adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled","adsense_header_slot","adsense_content_slot","adsense_footer_slot","admin_customer_alert_target"]);
           const entries=Object.entries(body.settings||{}).filter(([k,v])=>allowed.has(k)&&typeof v==="string"&&v.length<=1000);
           for (const [k,v] of entries) await env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=datetime('now')").bind(k,v).run();
           await audit("save_settings","site_settings",null,{keys:entries.map(x=>x[0])});
