@@ -206,6 +206,29 @@ export default function App() {
   const [adminEmail, setAdminEmail] = useState('');
   const [aiProviders, setAiProviders] = useState<any[]>([]);
   const [adminPricing, setAdminPricing] = useState<any[]>([]);
+  const [publicContent, setPublicContent] = useState<any>({ posts: [], utilities: [], ads: {} });
+  const [selectedBlogPost, setSelectedBlogPost] = useState<any>(null);
+
+  useEffect(() => {
+    fetch('/api/public/content').then(r => r.json()).then(d => {
+      if (d && !d.error) setPublicContent(d);
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const ads = publicContent.ads || {};
+    const publisher = String(ads.adsense_publisher_id || '');
+    if (ads.adsense_enabled !== '1' || !/^ca-pub-[0-9]{10,20}$/.test(publisher)) return;
+    const existing = document.querySelector('script[data-mww-adsense="true"]');
+    if (existing) return;
+    const script = document.createElement('script');
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.dataset.mwwAdsense = 'true';
+    script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(publisher);
+    document.head.appendChild(script);
+    return () => { /* Keep the AdSense loader for the current page session. */ };
+  }, [publicContent.ads]);
 
   // Load customer profile and wallet
   useEffect(() => {
@@ -1530,66 +1553,58 @@ export default function App() {
         )}
 
         {activeTab === 'blog' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
-              <div className="text-center space-y-2">
-                <span className="text-xs font-bold bg-rose-50 text-rose-600 px-3 py-1 rounded-full uppercase tracking-wider">MyWarmWishes Journal</span>
-                <h1 className="text-3xl font-extrabold text-slate-950">Blog & Celebration Guides</h1>
-                <p className="text-slate-600 text-sm">Discover tips, cultural insights, and ideas for creating unforgettable greetings.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
-                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3 hover:shadow-md transition-shadow">
-                  <span className="text-xs font-bold text-rose-600">December 24, 2026</span>
-                  <h3 className="text-lg font-bold text-slate-900">How Personalized AI Greetings Preserve Family Memories & Identity</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Explore how preserving your original photograph and face identity in celebration greetings brings authenticity and heartfelt emotion to birthdays and anniversaries.
-                  </p>
-                </div>
-                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3 hover:shadow-md transition-shadow">
-                  <span className="text-xs font-bold text-rose-600">December 20, 2026</span>
-                  <h3 className="text-lg font-bold text-slate-900">Top Greeting Wishes in Hindi, Gujarati, and English</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Express your love in your mother tongue with beautifully crafted multi-language warm wishes tailored for every joyous Indian celebration.
-                  </p>
-                </div>
-              </div>
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+            <div className="text-center space-y-2">
+              <span className="text-xs font-bold bg-rose-50 text-rose-600 px-3 py-1 rounded-full uppercase tracking-wider">MyWarmWishes Journal</span>
+              <h1 className="text-3xl font-extrabold text-slate-950">Blog & Celebration Guides</h1>
+              <p className="text-slate-600 text-sm">Ideas, cultural insights and inspiration for every celebration.</p>
             </div>
+            {selectedBlogPost ? (
+              <article className="rounded-3xl border border-rose-100 bg-white p-8 shadow-sm space-y-4">
+                <button onClick={() => setSelectedBlogPost(null)} className="text-sm font-bold text-rose-600">← Back to all posts</button>
+                {selectedBlogPost.cover_image_url && <img src={selectedBlogPost.cover_image_url} alt="" className="w-full max-h-96 rounded-2xl object-cover"/>}
+                <p className="text-xs text-slate-500">{selectedBlogPost.category} · {selectedBlogPost.published_at}</p>
+                <h2 className="text-2xl font-extrabold">{selectedBlogPost.title}</h2>
+                <p className="whitespace-pre-wrap leading-7 text-slate-700">{selectedBlogPost.content}</p>
+              </article>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {(publicContent.posts || []).map((post:any) => (
+                  <button key={post.id} onClick={() => setSelectedBlogPost(post)} className="text-left bg-white p-6 rounded-2xl border border-slate-200 space-y-3 hover:shadow-md">
+                    {post.cover_image_url && <img src={post.cover_image_url} alt="" className="w-full h-44 rounded-xl object-cover"/>}
+                    <span className="text-xs font-bold text-rose-600">{post.category || 'Celebration Guide'}</span>
+                    <h3 className="text-lg font-bold text-slate-900">{post.title}</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">{post.excerpt}</p>
+                    <span className="text-sm font-bold text-rose-600">Read article →</span>
+                  </button>
+                ))}
+                {(!publicContent.posts || publicContent.posts.length===0) && <p className="col-span-2 rounded-2xl border bg-white p-8 text-center text-slate-500">New celebration guides will appear here soon.</p>}
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === 'utilities' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
-              <div className="text-center space-y-2">
-                <span className="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full uppercase tracking-wider">MyWarmWishes Toolset</span>
-                <h1 className="text-3xl font-extrabold text-slate-950">Celebration Utilities & Tools</h1>
-                <p className="text-slate-600 text-sm">Helpful helper tools for crafting, downloading, and planning your greetings.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
-                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3">
-                  <h3 className="text-base font-bold text-slate-900">1. Quick Wish Quote Generator</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Instantly generate heartfelt poetic wishes by occasion and relationship in English, Hindi, or Gujarati.
-                  </p>
-                  <button onClick={() => setActiveTab('create')} className="bg-rose-600 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
-                    Launch Greeting Studio
-                  </button>
-                </div>
-                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3">
-                  <h3 className="text-base font-bold text-slate-900">2. High-Res Image Downloader</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Download watermark-free 4K resolution greetings instantly after purchase with your wallet balance.
-                  </p>
-                  <button onClick={() => setActiveTab('wallet')} className="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
-                    Check Wallet & History
-                  </button>
-                </div>
-              </div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+            <div className="text-center space-y-2">
+              <span className="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full uppercase tracking-wider">MyWarmWishes Toolset</span>
+              <h1 className="text-3xl font-extrabold text-slate-950">Celebration Utilities & Tools</h1>
+              <p className="text-slate-600 text-sm">Useful tools for creating and planning greetings.</p>
             </div>
-
-            {/* Konva Greeting Designer Engine */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
+                <h3 className="text-base font-bold text-slate-900">Greeting Studio</h3>
+                <p className="text-sm text-slate-600">Create and personalise a greeting design.</p>
+                <button onClick={() => setActiveTab('create')} className="bg-rose-600 text-white text-xs font-bold px-4 py-2 rounded-xl">Launch Greeting Studio</button>
+              </div>
+              {(publicContent.utilities || []).map((utility:any) => (
+                <div key={utility.id} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
+                  <h3 className="text-base font-bold text-slate-900">{utility.title}</h3>
+                  <p className="text-sm text-slate-600">{utility.description}</p>
+                  {utility.target_url && <a href={utility.target_url} target="_blank" rel="noreferrer" className="inline-block bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">Open utility</a>}
+                </div>
+              ))}
+            </div>
             <KonvaGreetingDesigner
               customerBalance={customer?.balance}
               onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
