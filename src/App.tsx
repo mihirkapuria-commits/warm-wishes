@@ -30,7 +30,9 @@ import {
   Layers,
   HelpCircle,
   FileText,
-  X
+  X,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 
 interface DesignOption {
@@ -153,6 +155,8 @@ function AdSenseSlot({ publisher, slot, enabled=true }: { publisher:string; slot
 export default function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'wallet' | 'admin' | 'about' | 'privacy' | 'contact' | 'blog' | 'utilities'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(false); // Default sound on
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Customer Auth state
   const [authToken, setAuthToken] = useState<string | null>(localStorage.getItem('mww_token'));
@@ -854,26 +858,79 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Hero Showcase Card */}
-                <div className="lg:col-span-5">
-                  <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-xl border border-[#C6A56B]/20 relative">
-                    <div className="absolute -top-3 -right-3 bg-[#C6A56B] text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-md flex items-center gap-1.5 uppercase tracking-wider">
-                      <Sparkles className="w-3.5 h-3.5" /> Sample AI Image
+                {/* Hero Showcase Cards */}
+                <div className="lg:col-span-5 space-y-6">
+                  {/* Angel Photo Card */}
+                  <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xl border border-[#C6A56B]/20 relative">
+                    <div className="absolute -top-3 -right-3 bg-[#C6A56B] text-white text-xs font-bold px-3 py-1 rounded-full shadow-md flex items-center gap-1 uppercase tracking-wider">
+                      <Sparkles className="w-3 h-3" /> Sample AI Image
                     </div>
-                    <div className="relative h-80 rounded-2xl overflow-hidden bg-slate-900 shadow-inner flex flex-col justify-end">
+                    <div className="relative h-60 rounded-2xl overflow-hidden bg-slate-900 shadow-inner flex flex-col justify-end">
                       <img src="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png" alt="Sample AI Greeting Card - Happy Birthday Angel" className="absolute inset-0 w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
-                      <div className="relative z-10 p-6 space-y-2">
-                        <span className="inline-block bg-[#C98791] text-white font-bold text-[10px] px-3 py-1 rounded-full uppercase tracking-widest shadow-sm">
+                      <div className="relative z-10 p-5 space-y-1">
+                        <span className="inline-block bg-[#C98791] text-white font-bold text-[9px] px-2.5 py-0.5 rounded-full uppercase tracking-widest">
                           Featured Greeting
                         </span>
-                        <h3 className="text-xl font-playfair font-bold text-white">Happy Birthday Angel!</h3>
+                        <h3 className="text-lg font-playfair font-bold text-white">Happy Birthday Angel!</h3>
                         <p className="text-xs text-slate-200 italic font-cormorant leading-relaxed">
-                          "May all your dreams come true, and may every day bring you happiness, good health and love."
+                          "May all your dreams come true, and may every day bring you happiness."
                         </p>
                       </div>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-[#F3E7E5] space-y-1">
+                  </div>
+
+                  {/* Video Showcase Card */}
+                  <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xl border border-[#C6A56B]/20 relative">
+                    <div className="absolute -top-3 -right-3 bg-[#452B3F] text-white text-xs font-bold px-3 py-1 rounded-full shadow-md flex items-center gap-1 uppercase tracking-wider">
+                      <Sparkles className="w-3 h-3" /> Showcase Video
+                    </div>
+                    <div className="relative h-60 rounded-2xl overflow-hidden bg-slate-900 shadow-inner flex flex-col justify-end">
+                      <video
+                        ref={videoRef}
+                        src="/assets/aistudio/final_72d9e8e6.mp4"
+                        autoPlay
+                        loop
+                        muted={videoMuted}
+                        playsInline
+                        className="absolute inset-0 w-full h-full object-cover z-0"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !videoMuted;
+                          setVideoMuted(next);
+                          if (videoRef.current) {
+                            videoRef.current.muted = next;
+                          }
+                        }}
+                        className="absolute top-3 right-3 z-20 bg-black/70 hover:bg-black/90 text-white px-3 py-1.5 rounded-full shadow-lg backdrop-blur-xs transition-all flex items-center gap-1.5 text-xs font-medium cursor-pointer border border-white/20"
+                        title={videoMuted ? "Click to turn sound on" : "Click to mute"}
+                      >
+                        {videoMuted ? (
+                          <>
+                            <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+                            <span>Muted</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+                            <span>Sound On</span>
+                          </>
+                        )}
+                      </button>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent pointer-events-none"></div>
+                      <div className="relative z-10 p-5 space-y-1">
+                        <span className="inline-block bg-[#C6A56B] text-white font-bold text-[9px] px-2.5 py-0.5 rounded-full uppercase tracking-widest">
+                          Platform Video
+                        </span>
+                        <h3 className="text-lg font-playfair font-bold text-white">MyWarmWishes Experience</h3>
+                        <p className="text-xs text-slate-200 italic font-cormorant leading-relaxed">
+                          "Make Every Wish Personal."
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-[#F3E7E5] space-y-0.5">
                       <div className="flex items-center justify-between text-xs text-[#333039]/70">
                         <span className="font-medium">MyWarmWishes Standard & AI Studio</span>
                         <span className="font-bold text-[#452B3F]">Verified Sample</span>
