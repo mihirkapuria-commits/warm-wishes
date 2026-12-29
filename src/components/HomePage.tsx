@@ -101,12 +101,16 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
       <section className="bg-[#F1E8E4]">
         <div className="mx-auto grid max-w-[1320px] items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:px-12 lg:py-24">
           <div className="order-2 overflow-hidden rounded-[1.75rem] border-[8px] border-white bg-[#452B3F] shadow-[0_24px_60px_rgba(69,43,63,.15)] lg:order-1">
-            <div className="relative aspect-video">
-              <img src="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png" alt="A personalised greeting design example" loading="lazy" className="h-full w-full object-cover" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#241421]/85 to-transparent px-6 pb-6 pt-20 text-white">
-                <p className="font-playfair text-2xl">A little creativity. A lot of meaning.</p>
-                <p className="mt-1 text-xs text-white/80">See your personal greeting come together.</p>
-              </div>
+            <div className="relative aspect-video bg-[#241421]">
+              <video
+                className="h-full w-full object-contain"
+                src="/assets/aistudio/final_uploaded2_458c6e30.mp4"
+                poster="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png"
+                controls
+                playsInline
+                preload="metadata"
+                aria-label="MyWarmWishes introduction video"
+              />
             </div>
           </div>
           <div className="order-1 lg:order-2"><p className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#9A7048]">Simple by design</p><h2 className="mt-3 font-playfair text-4xl font-medium leading-tight text-[#452B3F] sm:text-5xl">A few thoughtful details make it yours.</h2><div className="mt-8 space-y-5">
