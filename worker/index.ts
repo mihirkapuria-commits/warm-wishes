@@ -1055,6 +1055,10 @@ export default {
         await env.DB.prepare(
           "UPDATE ai_providers SET priority_rank = ?, is_enabled = ?, updated_at = datetime('now') WHERE id = ?"
         ).bind(body.priority_rank, body.is_enabled, body.id).run();
+        const auth = request.headers.get("Authorization") || "";
+        const tokenHash = await hashToken(auth.split(" ")[1] || "");
+        const adminSession = await env.DB.prepare("SELECT admin_id FROM admin_sessions WHERE token_hash=?").bind(tokenHash).first() as any;
+        if (adminSession) await env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind("audit_"+generateSecureToken().substring(0,16),adminSession.admin_id,"update_ai_provider","ai_provider",body.id,JSON.stringify({priority_rank:body.priority_rank,is_enabled:body.is_enabled})).run();
 
         return json({ success: true });
       } catch (err: any) {
@@ -1100,6 +1104,10 @@ export default {
         await env.DB.prepare(
           "UPDATE pricing SET price_inr = ?, updated_at = datetime('now') WHERE service_type = ?"
         ).bind(price, body.service_type).run();
+        const auth = request.headers.get("Authorization") || "";
+        const tokenHash = await hashToken(auth.split(" ")[1] || "");
+        const adminSession = await env.DB.prepare("SELECT admin_id FROM admin_sessions WHERE token_hash=?").bind(tokenHash).first() as any;
+        if (adminSession) await env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?,?)").bind("audit_"+generateSecureToken().substring(0,16),adminSession.admin_id,"update_pricing","pricing",body.service_type,JSON.stringify({price_inr:price})).run();
 
         return json({ success: true });
       } catch (err: any) {
@@ -1121,7 +1129,7 @@ export default {
                 (SELECT COUNT(*) FROM wishes) AS greetings_generated,
                 (SELECT COUNT(DISTINCT w.customer_id) FROM wishes w WHERE NOT EXISTS (SELECT 1 FROM purchases p WHERE p.customer_id=w.customer_id AND p.successful_download_count > 0)) AS leads,
                 (SELECT COUNT(DISTINCT customer_id) FROM purchases WHERE successful_download_count > 0) AS customers,
-                (SELECT COUNT(*) FROM purchases WHERE successful_download_count > 0) AS successful_downloads,
+                (SELECT COALESCE(SUM(successful_download_count),0) FROM purchases) AS successful_downloads,
                 (SELECT COALESCE(SUM(price_inr),0) FROM purchases) AS recorded_revenue,
                 (SELECT COUNT(*) FROM blog_posts WHERE status='published') AS published_posts,
                 (SELECT COUNT(*) FROM site_utilities WHERE is_published=1) AS published_utilities
