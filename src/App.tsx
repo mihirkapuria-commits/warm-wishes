@@ -873,9 +873,12 @@ export default function App() {
                         </p>
                       </div>
                     </div>
-                    <div className="mt-4 flex items-center justify-between text-xs text-[#333039]/70 pt-3 border-t border-[#F3E7E5]">
-                      <span className="font-medium">MyWarmWishes Standard & AI Studio</span>
-                      <span className="font-bold text-[#452B3F]">Verified Sample</span>
+                    <div className="mt-4 pt-3 border-t border-[#F3E7E5] space-y-1">
+                      <div className="flex items-center justify-between text-xs text-[#333039]/70">
+                        <span className="font-medium">MyWarmWishes Standard & AI Studio</span>
+                        <span className="font-bold text-[#452B3F]">Verified Sample</span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 italic">AI Generated content and any similarity is pure coincidence</p>
                     </div>
                   </div>
                 </div>
