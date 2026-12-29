@@ -187,7 +187,10 @@ export default {
           ).bind(customerId, nextCustomerNumber, email, passwordHash, salt, body.name, body.mobile || null, 0.0),
           env.DB.prepare(
             "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
-          ).bind("sess_" + generateSecureToken().substring(0, 12), customerId, tokenHash, expiresAt)
+          ).bind("sess_" + generateSecureToken().substring(0, 12), customerId, tokenHash, expiresAt),
+          env.DB.prepare(
+            "INSERT INTO customer_activity (id, customer_id, activity_type, details) VALUES (?, ?, 'registration', ?)"
+          ).bind("activity_" + generateSecureToken().substring(0, 16), customerId, "Account registered")
         ]);
 
         return json({
@@ -232,9 +235,14 @@ export default {
         const tokenHash = await hashToken(rawToken);
         const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
 
-        await env.DB.prepare(
-          "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
-        ).bind("sess_" + generateSecureToken().substring(0, 12), customer.id, tokenHash, expiresAt).run();
+        const loginLocation = [((request as any).cf?.city || null), ((request as any).cf?.region || null), ((request as any).cf?.country || null)].filter(Boolean).join(", ") || "Location unavailable";
+        await env.DB.batch([
+          env.DB.prepare(
+            "INSERT INTO sessions (id, customer_id, token_hash, expires_at) VALUES (?, ?, ?, ?)"
+          ).bind("sess_" + generateSecureToken().substring(0, 12), customer.id, tokenHash, expiresAt),
+          env.DB.prepare("UPDATE customers SET last_login_at=datetime('now'), last_login_location=? WHERE id=?").bind(loginLocation, customer.id),
+          env.DB.prepare("INSERT INTO customer_activity (id,customer_id,activity_type,details) VALUES (?,?,'login',?)").bind("activity_" + generateSecureToken().substring(0,16), customer.id, loginLocation)
+        ]);
 
         return json({
           success: true,
@@ -499,6 +507,8 @@ export default {
         }
 
         const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+        const modelSetting = await env.DB.prepare("SELECT setting_value FROM site_settings WHERE setting_key='greeting_image_model'").first() as any;
+        const imageModel = String(modelSetting?.setting_value || "imagen-3.0-generate-002");
         const wishId = "wish_adv_" + generateSecureToken().substring(0, 12);
         const designs = [];
         const styles = [
@@ -513,7 +523,7 @@ export default {
             const promptText = `Advanced AI greeting card image for ${body.occasion} directed to ${body.recipientName} in ${body.language} language. Style: ${style.name} (${style.promptStyle}). Scene details: ${body.advancedPrompt || 'Celebration scene'}. High resolution, professional composition.`;
 
             const imageResponse = await ai.models.generateImages({
-              model: 'imagen-3.0-generate-002',
+              model: imageModel,
               prompt: promptText,
               config: {
                 numberOfImages: 1,
@@ -652,6 +662,16 @@ export default {
       }
     }
 
+    // Public read-only delivery for blog images in the private R2 bucket.
+    if (path === "/api/public/blog-image" && method === "GET") {
+      if (!env.IMAGES_BUCKET) return json({error:"Image storage is not configured."},503);
+      const key=url.searchParams.get("key")||"";
+      if(!/^blog\\/[A-Za-z0-9._-]+\\.(?:jpg|png|webp)$/.test(key)) return json({error:"Invalid image key."},400);
+      const object=await env.IMAGES_BUCKET.get(key);
+      if(!object) return json({error:"Image not found."},404);
+      return new Response(object.body,{headers:{"Content-Type":object.httpMetadata?.contentType||"application/octet-stream","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}});
+    }
+
     // Public published content and advertising configuration (no private admin data).
     if (path === "/api/public/content" && method === "GET") {
       try {
@@ -661,7 +681,9 @@ export default {
         const rows = await env.DB.prepare("SELECT setting_key,setting_value FROM site_settings WHERE setting_key LIKE 'adsense_%'").all();
         const ads:Record<string,string> = {};
         for (const row of rows.results as any[]) ads[row.setting_key]=row.setting_value;
-        return json({posts:posts.results,utilities:utilities.results,ads});
+        const languageRow=await env.DB.prepare("SELECT setting_value FROM site_settings WHERE setting_key='greeting_languages'").first() as any;
+        const languages=String(languageRow?.setting_value||"English,Hindi,Gujarati").split(",").map(x=>x.trim()).filter(Boolean);
+        return json({posts:posts.results,utilities:utilities.results,ads,languages});
       } catch (err:any) { return json({error:err.message||"Unable to load public content."},500); }
     }
 
@@ -1027,6 +1049,23 @@ export default {
       return true;
     }
 
+    // Admin image upload: files remain private in R2 and are served only through the blog image route.
+    if (path === "/api/admin/blog-image" && method === "POST") {
+      if (!await verifyAdmin(request)) return json({ error: "Unauthorized admin request." }, 401);
+      if (!env.IMAGES_BUCKET) return json({ error: "Image storage is not configured." }, 503);
+      try {
+        const body = await request.json() as { dataUrl?: string };
+        const match = String(body.dataUrl || "").match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) return json({ error: "Upload a JPEG, PNG or WebP image." }, 400);
+        const mime=match[1], raw=atob(match[2]);
+        if(raw.length>5*1024*1024) return json({error:"Image must be 5 MB or smaller."},400);
+        const ext=mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg";
+        const key="blog/"+Date.now()+"-"+generateSecureToken().substring(0,12)+"."+ext;
+        await env.IMAGES_BUCKET.put(key,Uint8Array.from(raw,c=>c.charCodeAt(0)),{httpMetadata:{contentType:mime}});
+        return json({success:true,imageUrl:"/api/public/blog-image?key="+encodeURIComponent(key)});
+      } catch(err:any) { return json({error:err.message||"Image upload failed."},500); }
+    }
+
     // Admin Get Providers (Protected)
     if (path === "/api/admin/providers" && method === "GET") {
       if (!await verifyAdmin(request)) {
@@ -1049,12 +1088,13 @@ export default {
         return json({ error: "Unauthorized admin request." }, 401);
       }
       try {
-        const body = await request.json() as { id: string; priority_rank: number; is_enabled: number };
+        const body = await request.json() as { id: string; priority_rank: number; is_enabled: number; model_id?: string };
         if (!env.DB) return json({ error: "Database not configured." }, 500);
 
+        if (body.model_id !== undefined && (!String(body.model_id).trim() || String(body.model_id).length > 160)) return json({ error: "Enter a valid model ID (1–160 characters)." }, 400);
         await env.DB.prepare(
-          "UPDATE ai_providers SET priority_rank = ?, is_enabled = ?, updated_at = datetime('now') WHERE id = ?"
-        ).bind(body.priority_rank, body.is_enabled, body.id).run();
+          "UPDATE ai_providers SET priority_rank = ?, is_enabled = ?, model_id = COALESCE(?, model_id), updated_at = datetime('now') WHERE id = ?"
+        ).bind(body.priority_rank, body.is_enabled, body.model_id === undefined ? null : String(body.model_id).trim(), body.id).run();
         const auth = request.headers.get("Authorization") || "";
         const tokenHash = await hashToken(auth.split(" ")[1] || "");
         const adminSession = await env.DB.prepare("SELECT admin_id FROM admin_sessions WHERE token_hash=?").bind(tokenHash).first() as any;
@@ -1140,9 +1180,13 @@ export default {
           }
           if (view === "users__leads" || view === "users_leads") {
             const rows = await env.DB.prepare(`
-              SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.wallet_balance,c.created_at,
+              SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.wallet_balance,c.created_at,c.last_login_at,c.last_login_location,
                 (SELECT COUNT(*) FROM wishes w WHERE w.customer_id=c.id) AS greeting_count,
-                (SELECT COALESCE(SUM(p.successful_download_count),0) FROM purchases p WHERE p.customer_id=c.id) AS download_count
+                (SELECT COALESCE(SUM(p.successful_download_count),0) FROM purchases p WHERE p.customer_id=c.id) AS download_count,
+                ROUND(c.wallet_balance - COALESCE((SELECT SUM(CASE WHEN l.type IN ('recharge_webhook','refund','admin_credit') THEN l.amount_inr WHEN l.type IN ('debit_standard','debit_advanced') THEN -l.amount_inr ELSE 0 END) FROM wallet_ledger l WHERE l.customer_id=c.id AND COALESCE(l.effective_at,l.created_at) >= strftime('%Y-01-01',datetime('now','+05:30'))),0),2) AS opening_balance,
+                ROUND(COALESCE((SELECT SUM(amount_inr) FROM wallet_ledger l WHERE l.customer_id=c.id AND l.type IN ('debit_standard','debit_advanced') AND COALESCE(l.effective_at,l.created_at) >= strftime('%Y-01-01',datetime('now','+05:30'))),0),2) AS used_balance,
+                ROUND(COALESCE((SELECT SUM(amount_inr) FROM wallet_ledger l WHERE l.customer_id=c.id AND l.type='refund' AND COALESCE(l.effective_at,l.created_at) >= strftime('%Y-01-01',datetime('now','+05:30'))),0),2) AS refunded_balance,
+                ROUND(c.wallet_balance,2) AS closing_balance
               FROM customers c
               WHERE EXISTS (SELECT 1 FROM wishes w WHERE w.customer_id=c.id)
                 AND NOT EXISTS (SELECT 1 FROM purchases p WHERE p.customer_id=c.id AND p.successful_download_count>0)
@@ -1152,14 +1196,29 @@ export default {
           }
           if (view === "customers") {
             const rows = await env.DB.prepare(`
-              SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.created_at,
+              SELECT c.id,c.customer_number,c.name,c.email,c.mobile,c.wallet_balance,c.created_at,c.last_login_at,c.last_login_location,
                 (SELECT COUNT(*) FROM wishes w WHERE w.customer_id=c.id) AS greeting_count,
-                (SELECT COALESCE(SUM(p.successful_download_count),0) FROM purchases p WHERE p.customer_id=c.id) AS download_count
+                (SELECT COALESCE(SUM(p.successful_download_count),0) FROM purchases p WHERE p.customer_id=c.id) AS download_count,
+                ROUND(c.wallet_balance - COALESCE((SELECT SUM(CASE WHEN l.type IN ('recharge_webhook','refund','admin_credit') THEN l.amount_inr WHEN l.type IN ('debit_standard','debit_advanced') THEN -l.amount_inr ELSE 0 END) FROM wallet_ledger l WHERE l.customer_id=c.id AND COALESCE(l.effective_at,l.created_at) >= strftime('%Y-01-01',datetime('now','+05:30'))),0),2) AS opening_balance,
+                ROUND(COALESCE((SELECT SUM(amount_inr) FROM wallet_ledger l WHERE l.customer_id=c.id AND l.type IN ('debit_standard','debit_advanced') AND COALESCE(l.effective_at,l.created_at) >= strftime('%Y-01-01',datetime('now','+05:30'))),0),2) AS used_balance,
+                ROUND(COALESCE((SELECT SUM(amount_inr) FROM wallet_ledger l WHERE l.customer_id=c.id AND l.type='refund' AND COALESCE(l.effective_at,l.created_at) >= strftime('%Y-01-01',datetime('now','+05:30'))),0),2) AS refunded_balance,
+                ROUND(c.wallet_balance,2) AS closing_balance
               FROM customers c
               WHERE EXISTS (SELECT 1 FROM purchases p WHERE p.customer_id=c.id AND p.successful_download_count>0)
               ORDER BY c.created_at DESC LIMIT 500
             `).all();
             return json({ records: rows.results });
+          }
+          if (view === "customer_activity") {
+            const customerId=url.searchParams.get("customer_id")||"";
+            if(!customerId) return json({error:"User ID is required."},400);
+            const customer=await env.DB.prepare("SELECT id,customer_number,name,email,wallet_balance,created_at,last_login_at,last_login_location FROM customers WHERE id=?").bind(customerId).first();
+            if(!customer) return json({error:"User not found."},404);
+            const activity=await env.DB.prepare("SELECT id,activity_type,details,occurred_at FROM customer_activity WHERE customer_id=? ORDER BY occurred_at DESC LIMIT 200").bind(customerId).all();
+            const ledger=await env.DB.prepare("SELECT id,type,amount_inr,notes,COALESCE(effective_at,created_at) AS effective_at,created_at FROM wallet_ledger WHERE customer_id=? ORDER BY COALESCE(effective_at,created_at) DESC LIMIT 200").bind(customerId).all();
+            const wishes=await env.DB.prepare("SELECT id,occasion,language,recipient_name,created_at FROM wishes WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(customerId).all();
+            const purchases=await env.DB.prepare("SELECT id,wish_id,design_id,price_inr,successful_download_count,last_download_at,created_at FROM purchases WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(customerId).all();
+            return json({customer,activity:activity.results,ledger:ledger.results,wishes:wishes.results,purchases:purchases.results});
           }
           if (view === "blog") {
             const rows = await env.DB.prepare("SELECT * FROM blog_posts ORDER BY updated_at DESC LIMIT 200").all();
@@ -1246,6 +1305,24 @@ export default {
           await audit("clear_audit_log","audit_log",null,{cleared:true});
           return json({success:true,message:"Audit log cleared."});
         }
+        if (action === "refund_wallet") {
+          const customerId=String(body.customer_id||"");
+          const amount=Number(body.amount_inr);
+          const reason=String(body.reason||"").trim();
+          const effectiveDate=String(body.effective_date||"");
+          if(!customerId || !Number.isFinite(amount) || amount<=0 || amount>1000000 || !reason || reason.length>500 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate)) return json({error:"Enter a valid user, refund amount, reason and date."},400);
+          const customer=await env.DB.prepare("SELECT id FROM customers WHERE id=?").bind(customerId).first();
+          if(!customer) return json({error:"User not found."},404);
+          const ledgerId="led_"+generateSecureToken().substring(0,16);
+          const activityId="activity_"+generateSecureToken().substring(0,16);
+          await env.DB.batch([
+            env.DB.prepare("UPDATE customers SET wallet_balance=wallet_balance+?,updated_at=datetime('now') WHERE id=?").bind(amount,customerId),
+            env.DB.prepare("INSERT INTO wallet_ledger(id,customer_id,type,amount_inr,reference_id,notes,effective_at) VALUES(?,?, 'refund', ?, ?, ?, ?)").bind(ledgerId,customerId,amount,ledgerId,reason,effectiveDate+" 12:00:00"),
+            env.DB.prepare("INSERT INTO customer_activity(id,customer_id,activity_type,details,occurred_at) VALUES(?,?,'wallet_refund',?,?)").bind(activityId,customerId,"INR "+amount.toFixed(2)+" refund: "+reason,effectiveDate+" 12:00:00")
+          ]);
+          await audit("refund_wallet","customer",customerId,{amount_inr:amount,effective_date:effectiveDate,reason});
+          return json({success:true,message:"Wallet refund credited and recorded in the ledger."});
+        }
         if (action === "delete_customer") {
           if (!body.id) return json({error:"Customer ID is required."},400);
           const customer = await env.DB.prepare("SELECT id,email,name FROM customers WHERE id=?").bind(body.id).first() as any;
@@ -1255,11 +1332,13 @@ export default {
           return json({success:true,message:"Customer account and linked data deleted."});
         }
         if (action === "save_settings") {
-          const allowed = new Set(["adsense_publisher_id","adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled","adsense_header_slot","adsense_content_slot","adsense_footer_slot","admin_customer_alert_target"]);
+          const allowed = new Set(["adsense_publisher_id","adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled","adsense_header_slot","adsense_content_slot","adsense_footer_slot","admin_customer_alert_target","greeting_languages","greeting_image_model"]);
           const entries=Object.entries(body.settings||{}).filter(([k,v])=>allowed.has(k)&&typeof v==="string"&&v.length<=1000);
           for (const [k,v] of entries) {
             if (k === "admin_customer_alert_target" && (!/^\d+$/.test(v) || Number(v)<1 || Number(v)>10000000)) return json({error:"Customer milestone target must be a whole number between 1 and 10,000,000."},400);
             if (k === "adsense_publisher_id" && v !== "" && !/^ca-pub-[0-9]{10,20}$/.test(v)) return json({error:"Enter a valid AdSense publisher ID beginning with ca-pub-."},400);
+            if (k === "greeting_languages" && (!v.trim() || v.split(",").map(x=>x.trim()).filter(Boolean).length>40)) return json({error:"Enter 1 to 40 supported languages separated by commas."},400);
+            if (k === "greeting_image_model" && (!v.trim() || v.length>160)) return json({error:"Enter a valid image model ID."},400);
             if (["adsense_enabled","adsense_auto_ads","adsense_desktop_enabled","adsense_mobile_enabled"].includes(k) && !["0","1"].includes(v)) return json({error:"AdSense switches must be 0 or 1."},400);
           }
           for (const [k,v] of entries) await env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=datetime('now')").bind(k,v).run();
