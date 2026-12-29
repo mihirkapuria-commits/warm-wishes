@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 type Props = { token: string; onLogout: () => void };
 
-const tabs = ['Dashboard','Users / Leads','Customers','Blog','Utilities','AdSense','Settings','Audit Log'] as const;
+const tabs = ['Dashboard','Users / Leads','Customers','Blog','Utilities','Pricing','AI Providers','AdSense','Settings','Audit Log'] as const;
 type Tab = typeof tabs[number];
 
 export function AdminPortal({ token, onLogout }: Props) {
@@ -12,6 +12,8 @@ export function AdminPortal({ token, onLogout }: Props) {
   const [notice,setNotice] = useState('');
   const [editor,setEditor] = useState<any>(null);
   const [search,setSearch] = useState('');
+  const [pricing,setPricing] = useState<any[]>([]);
+  const [providers,setProviders] = useState<any[]>([]);
 
   const load = async (view = tab) => {
     setBusy(true);
@@ -24,6 +26,27 @@ export function AdminPortal({ token, onLogout }: Props) {
     finally { setBusy(false); }
   };
   useEffect(()=>{ load(tab); },[tab]);
+  useEffect(()=>{
+    Promise.all([
+      fetch('/api/admin/pricing',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json()),
+      fetch('/api/admin/providers',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json())
+    ]).then(([p,a])=>{if(p.pricing)setPricing(p.pricing);if(a.providers)setProviders(a.providers);}).catch(()=>{});
+  },[token]);
+  const savePrice=async (service_type:string,price_inr:number)=>{
+    const r=await fetch('/api/admin/pricing',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({service_type,price_inr})});
+    const d=await r.json();setNotice(d.success?'Price updated.':(d.error||'Unable to save price.'));
+  };
+  const saveProvider=async (p:any)=>{
+    const r=await fetch('/api/admin/providers',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({id:p.id,priority_rank:Number(p.priority_rank),is_enabled:Number(p.is_enabled)})});
+    const d=await r.json();setNotice(d.success?'AI provider settings updated.':(d.error||'Unable to update provider.'));
+  };
+  const exportCsv=()=>{
+    const rows=data.records||[]; if(!rows.length)return;
+    const keys=Object.keys(rows[0]); const esc=(v:any)=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const csv=[keys.map(esc).join(','),...rows.map((row:any)=>keys.map(k=>esc(row[k])).join(','))].join('\\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+    const a=document.createElement('a');a.href=url;a.download=tab.toLowerCase().replaceAll(' ','-')+'.csv';a.click();URL.revokeObjectURL(url);
+  };
 
   const act = async (action:string, payload:any = {}) => {
     setBusy(true); setNotice('');
@@ -60,6 +83,9 @@ export function AdminPortal({ token, onLogout }: Props) {
       <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-slate-500"><th className="p-2">ID</th><th className="p-2">Name / Email</th><th className="p-2">Mobile</th><th className="p-2">Greetings</th><th className="p-2">Downloads</th><th className="p-2">Joined</th></tr></thead><tbody>{(data.records||[]).filter((x:any)=>(x.name+' '+x.email+' '+(x.mobile||'')).toLowerCase().includes(search.toLowerCase())).map((x:any)=><tr key={x.id} className="border-b"><td className="p-2">{x.customer_number ?? '—'}</td><td className="p-2"><b>{x.name}</b><br/><span className="text-xs text-slate-500">{x.email}</span></td><td className="p-2">{x.mobile||'—'}</td><td className="p-2">{x.greeting_count||0}</td><td className="p-2">{x.download_count||0}</td><td className="p-2">{x.created_at}</td></tr>)}</tbody></table></div>
       <p className="text-xs text-slate-500">Leads have generated greetings but have no confirmed successful download. Customers have at least one confirmed successful download.</p>
     </section>}
+    {(tab==='Users / Leads'||tab==='Customers') && <div className="flex justify-end"><button onClick={exportCsv} className="rounded-lg border bg-white px-4 py-2 text-sm font-bold">Export CSV</button></div>}
+    {tab==='Pricing' && <section className="rounded-2xl border bg-white p-5 space-y-4"><h2 className="text-xl font-bold">Greeting pricing</h2>{pricing.map((p:any)=><div key={p.service_type} className="flex flex-wrap items-center justify-between gap-3 border-b py-3"><span className="font-semibold">{p.service_type.replaceAll('_',' ')}</span><div className="flex gap-2"><input type="number" min="0" max="10000" step="0.5" value={p.price_inr} onChange={e=>setPricing(old=>old.map(x=>x.service_type===p.service_type?{...x,price_inr:e.target.value}:x))} className="w-32 rounded-lg border p-2"/><button onClick={()=>savePrice(p.service_type,Number(p.price_inr))} className="rounded-lg bg-rose-600 px-4 py-2 text-white text-sm font-bold">Save</button></div></div>)}</section>}
+    {tab==='AI Providers' && <section className="rounded-2xl border bg-white p-5 space-y-4"><h2 className="text-xl font-bold">AI provider priority</h2>{providers.map((p:any)=><div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3"><div><b>{p.provider_name}</b><p className="text-xs text-slate-500">{p.model_id}</p></div><div className="flex items-center gap-2"><select value={p.priority_rank} onChange={e=>setProviders(old=>old.map(x=>x.id===p.id?{...x,priority_rank:Number(e.target.value)}:x))} className="rounded-lg border p-2"><option value="1">Rank 1</option><option value="2">Rank 2</option><option value="3">Rank 3</option><option value="4">Rank 4</option></select><label className="text-sm"><input type="checkbox" checked={!!p.is_enabled} onChange={e=>setProviders(old=>old.map(x=>x.id===p.id?{...x,is_enabled:e.target.checked?1:0}:x))}/> Enabled</label><button onClick={()=>saveProvider(p)} className="rounded-lg bg-rose-600 px-3 py-2 text-white text-sm font-bold">Save</button></div></div>)}</section>}
     {tab==='Blog' && <section className="rounded-2xl border bg-white p-5 space-y-4">
       <div className="flex justify-between gap-3"><h2 className="text-xl font-bold">Blog posts</h2><button onClick={()=>setEditor({title:'',slug:'',excerpt:'',content:'',cover_image_url:'',category:'',seo_title:'',seo_description:'',status:'draft'})} className="rounded-xl bg-rose-600 px-4 py-2 text-white text-sm font-bold">New post</button></div>
       {(data.posts||[]).map((p:any)=><div key={p.id} className="flex flex-wrap items-center justify-between border-b py-3 gap-3"><div><b>{p.title}</b><p className="text-xs text-slate-500">/{p.slug} · {p.status}</p></div><div className="flex gap-2"><button onClick={()=>setEditor(p)} className="rounded-lg border px-3 py-1">Edit</button><button onClick={()=>act('toggle_blog_post',{id:p.id,status:p.status==='published'?'draft':'published'})} className="rounded-lg border px-3 py-1">{p.status==='published'?'Unpublish':'Publish'}</button><button onClick={()=>confirm('Delete this post?')&&act('delete_blog_post',{id:p.id})} className="rounded-lg border border-rose-200 text-rose-700 px-3 py-1">Delete</button></div></div>)}
