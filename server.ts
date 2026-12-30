@@ -470,6 +470,7 @@ app.get('/api/admin/data', (req, res) => {
 // Setup Vite middleware in development or serve static in production
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    app.use(express.static(path.resolve(__dirname, 'public')));
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

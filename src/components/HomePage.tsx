@@ -182,7 +182,7 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
                   muted
                   loop
                   playsInline
-                  preload="auto"
+                  preload="metadata"
                   onClick={togglePlay}
                   onPlay={() => setIsPlaying(true)}
                   onPause={() => setIsPlaying(false)}
@@ -304,7 +304,8 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
                   <img
                     src={item.image}
                     alt={item.alt}
-                    loading="lazy"
+                    loading="eager"
+                    decoding="async"
                     className={`h-full w-full ${item.imageClass}`}
                   />
                 </div>
@@ -357,9 +358,12 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
             <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
               <img
-                src="/assets/editorial/angel-birthday-card.png"
+                src="/assets/editorial/angel-birthday-card.jpg"
                 alt="Happy Birthday Angel greeting card with roses and gift box"
-                loading="lazy"
+                loading="eager"
+                decoding="async"
+                width={844}
+                height={768}
                 className="aspect-[844/768] w-full shrink-0 rounded-xl border border-[#D6C1C6]/45 bg-[#F7F3ED] object-contain sm:aspect-[3/4] sm:w-44"
               />
               <div className="flex flex-1 flex-col gap-2.5">
@@ -393,7 +397,10 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
               <img
                 src="/assets/aistudio/diwali_130e714a.jpg"
                 alt="Happy Diwali greeting graphic with glowing red diyas and lanterns"
-                loading="lazy"
+                loading="eager"
+                decoding="async"
+                width={301}
+                height={298}
                 className="aspect-square w-full shrink-0 rounded-xl bg-[#2A0505] object-contain sm:aspect-[3/4] sm:w-44"
               />
               <div className="flex flex-1 flex-col gap-2.5">
@@ -427,8 +434,11 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
               <img
                 src="/assets/aistudio/anniversary_couple_a3805b10.jpg"
                 alt="Couple embracing softly in warm evening lights"
-                loading="lazy"
-                className="aspect-[4/3] w-full shrink-0 rounded-xl object-cover object-top sm:aspect-[3/4] sm:w-44"
+                loading="eager"
+                decoding="async"
+                width={316}
+                height={477}
+                className="aspect-[4/3] w-full shrink-0 rounded-xl bg-[#F7F3ED] object-cover object-top sm:aspect-[3/4] sm:w-44"
               />
               <div className="flex flex-1 flex-col gap-2.5">
                 <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
@@ -461,8 +471,11 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
               <img
                 src="/assets/aistudio/festivals_lights_f0e9e316.jpg"
                 alt="Crowd celebrating beneath glowing festival lights"
-                loading="lazy"
-                className="aspect-[4/3] w-full shrink-0 rounded-xl object-cover sm:aspect-[3/4] sm:w-44"
+                loading="eager"
+                decoding="async"
+                width={469}
+                height={313}
+                className="aspect-[4/3] w-full shrink-0 rounded-xl bg-[#F7F3ED] object-cover sm:aspect-[3/4] sm:w-44"
               />
               <div className="flex flex-1 flex-col gap-2.5">
                 <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
@@ -500,8 +513,11 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
             <img
               src="/assets/aistudio/PHOTO_c6e9e097.jpg"
               alt="Hands holding a smartphone beside a book and a warm blush bedside lamp"
-              loading="lazy"
-              className="aspect-[16/10] w-full rounded-2xl object-cover object-left"
+              loading="eager"
+              decoding="async"
+              width={572}
+              height={316}
+              className="aspect-[16/10] w-full rounded-2xl bg-[#F7F3ED] object-cover object-left"
             />
             <p className="px-2 pb-1 pt-2.5 text-[11px] leading-relaxed text-[#847377]">
               * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
