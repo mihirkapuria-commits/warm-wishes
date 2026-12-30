@@ -350,6 +350,45 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
             </p>
           </div>
 
+          {/* Featured Happy Birthday Example */}
+          <article className="mb-6 flex flex-col gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] lg:flex-row lg:items-center lg:gap-8 lg:p-7">
+            <div className="w-full shrink-0 overflow-hidden rounded-xl border border-[#D6C1C6]/50 bg-[#F7F3ED] lg:w-[480px]">
+              <img
+                src="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png"
+                alt="Happy Birthday Angel greeting card with roses and gift box"
+                loading="lazy"
+                className="aspect-[1376/768] w-full object-contain"
+              />
+            </div>
+            <div className="flex flex-1 flex-col gap-3">
+              <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
+                Birthday · English
+              </p>
+              <h3 className="font-headline text-[30px] font-semibold leading-tight text-[#410C25]">
+                Happy Birthday! Angel
+              </h3>
+              <p className="font-headline text-[19px] italic leading-relaxed text-[#514347]">
+                “May all your dreams come true, and may every day bring you happiness, good health and love.”
+              </p>
+              <p className="text-[14px] font-medium text-[#51222C]">
+                Have a wonderful year ahead!
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => onSelectOccasion('Birthday')}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#410C25] transition hover:text-[#8A4C59]"
+                >
+                  <span>Create a birthday wish</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <p className="mt-2 border-t border-[#D6C1C6]/45 pt-3 text-[12px] leading-relaxed text-[#847377]">
+                * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
+              </p>
+            </div>
+          </article>
+
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
             <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
               <img
@@ -369,6 +408,9 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
                   “Ten years of laughter, quiet Sunday mornings, and building a home full of warmth. Wishing you many more adventures together.”
                 </p>
                 <p className="text-[13px] text-[#847377]">— With love, Mom &amp; Dad</p>
+                <p className="mt-1 border-t border-[#D6C1C6]/45 pt-2.5 text-[11px] leading-relaxed text-[#847377]">
+                  * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
+                </p>
               </div>
             </article>
 
@@ -390,6 +432,9 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
                   “May your home glow with peace, good health, and shared joy throughout the coming year.”
                 </p>
                 <p className="text-[13px] text-[#847377]">— From the Kapoors in London</p>
+                <p className="mt-1 border-t border-[#D6C1C6]/45 pt-2.5 text-[11px] leading-relaxed text-[#847377]">
+                  * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
+                </p>
               </div>
             </article>
           </div>
