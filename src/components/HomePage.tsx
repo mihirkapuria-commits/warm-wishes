@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowRight,
   Download,
@@ -6,10 +6,14 @@ import {
   Languages,
   Lock,
   PartyPopper,
+  Pause,
   PenLine,
+  Play,
   Printer,
   ShieldCheck,
   Sparkles,
+  Volume2,
+  VolumeX,
   Wallet,
 } from 'lucide-react';
 
@@ -91,12 +95,35 @@ const BENEFITS = [
 ];
 
 export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePageProps) {
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isMuted, setIsMuted] = useState(true);
+
+  const togglePlay = () => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      video.play().catch(() => {});
+      setIsPlaying(true);
+    } else {
+      video.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const toggleMute = () => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    video.muted = !video.muted;
+    setIsMuted(video.muted);
+  };
+
   return (
     <div className="bg-[#FDF9F3] text-[#1C1C18]">
       {/* Hero Section */}
       <section className="relative overflow-hidden py-12 sm:py-16 lg:py-20">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-          <div className="flex flex-col gap-6 lg:col-span-6">
+          <div className="flex flex-col gap-6 lg:col-span-5">
             <h1 className="font-headline text-[clamp(2.4rem,4.6vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-[#410C25]">
               Make Every Wish Personal.
             </h1>
@@ -140,13 +167,56 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-7">
             <div className="relative rounded-3xl border border-[#D6C1C6]/60 bg-[#F7F3ED] p-3.5 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.08)] sm:p-4">
-              <img
-                src="/assets/editorial/hero-card.jpg"
-                alt="Woman holding a personalised ivory and blush greeting card at a sunlit table"
-                className="aspect-[4/3] w-full rounded-2xl object-cover"
-              />
+              <div className="group relative aspect-video overflow-hidden rounded-2xl bg-[#1C1C18]">
+                <video
+                  ref={heroVideoRef}
+                  className="h-full w-full cursor-pointer object-cover"
+                  poster="/assets/editorial/hero-video-poster.jpg"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="auto"
+                  onClick={togglePlay}
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  aria-label="MyWarmWishes introduction video"
+                >
+                  <source src="/assets/editorial/mywarmwishes-intro.mp4" type="video/mp4" />
+                  <source src="/assets/aistudio/final_uploaded2_458c6e30.mp4" type="video/mp4" />
+                </video>
+
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end gap-2 bg-gradient-to-t from-[#1C1C18]/45 via-transparent to-transparent p-3.5">
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? 'Pause video' : 'Play video'}
+                    className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#FDF9F3]/60 bg-[#410C25]/85 text-[#FDF9F3] backdrop-blur-sm transition hover:bg-[#410C25]"
+                  >
+                    {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4 translate-x-0.5" aria-hidden="true" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                    className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#FDF9F3]/60 bg-[#FDF9F3]/90 px-3 py-2 text-xs font-semibold text-[#410C25] backdrop-blur-sm transition hover:bg-white"
+                  >
+                    {isMuted ? (
+                      <>
+                        <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Sound on</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Mute</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
               <div className="flex items-center justify-between gap-4 px-2 pb-1 pt-4">
                 <div>
                   <p className="font-headline text-[21px] font-medium leading-tight text-[#410C25]">
@@ -326,21 +396,16 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
         </div>
       </section>
 
-      {/* Studio Video Preview */}
+      {/* Editorial Studio Craft Preview */}
       <section className="py-14 sm:py-18 lg:py-20">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
           <div className="overflow-hidden rounded-3xl border border-[#D6C1C6]/60 bg-[#F7F3ED] p-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.08)] lg:col-span-7">
-            <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#1C1C18]">
-              <video
-                className="h-full w-full object-contain"
-                src="/assets/aistudio/final_uploaded2_458c6e30.mp4"
-                poster="/assets/editorial/hero-card.jpg"
-                controls
-                playsInline
-                preload="metadata"
-                aria-label="MyWarmWishes introduction video"
-              />
-            </div>
+            <img
+              src="/assets/editorial/hero-card.jpg"
+              alt="Woman holding a personalised ivory and blush greeting card at a sunlit table"
+              loading="lazy"
+              className="aspect-[4/3] w-full rounded-2xl object-cover"
+            />
           </div>
 
           <div className="lg:col-span-5">
@@ -348,7 +413,7 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
               Simple by design, personal in every detail
             </h2>
             <p className="mt-3 text-[16px] leading-relaxed text-[#514347]">
-              Watch how quickly a favourite photo becomes a framed, print-ready greeting you can keep forever.
+              See how quickly a favourite photo becomes a framed, print-ready greeting you can keep forever.
             </p>
             <ol className="mt-6 space-y-4">
               {[
