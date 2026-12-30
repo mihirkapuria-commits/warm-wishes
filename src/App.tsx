@@ -1544,9 +1544,9 @@ export default function App() {
           <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-[#D6C1C6]/60 relative overflow-hidden grid grid-cols-1 md:grid-cols-12 max-h-[92vh] overflow-y-auto">
             <div className="hidden md:block md:col-span-5 relative bg-[#F7F3ED]">
               <img
-                src="/assets/editorial/hero-card.jpg"
-                alt="Personalised greeting stationery"
-                className="h-full w-full object-cover"
+                src="/assets/aistudio/PHOTO_19f4a5e2.jpg"
+                alt="Woman reading a personalised greeting card"
+                className="h-full w-full object-cover object-top"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#410C25]/85 via-[#410C25]/25 to-transparent p-6 flex flex-col justify-end text-white">
                 <p className="font-headline text-2xl font-medium leading-snug">Keep every heartfelt wish in one place.</p>

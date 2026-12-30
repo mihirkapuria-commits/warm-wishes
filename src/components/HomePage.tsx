@@ -27,27 +27,31 @@ const OCCASIONS = [
   {
     name: 'Birthday',
     description: 'Milestone years, surprise notes, and joyful family memories.',
-    image: '/assets/editorial/birthday.jpg',
-    alt: 'Personalised birthday greeting card beside an artisan cake',
+    image: '/assets/aistudio/CAKE_a952989f.jpg',
+    alt: 'Couple celebrating a birthday together with a lit cake and warm garden lights',
+    imageClass: 'object-cover object-[50%_38%] transition duration-500 group-hover:scale-[1.03]',
   },
   {
     name: 'Anniversary',
     description: 'Romantic keepsakes celebrating years of shared life.',
-    image: '/assets/editorial/anniversary.jpg',
-    alt: 'Ivory anniversary greeting card with blush peonies and wax stamp',
+    image: '/assets/aistudio/flowers_6daa546b.jpg',
+    alt: 'Delicate pink and peach blooms arranged in glass vases in soft daylight',
+    imageClass: 'object-cover object-center transition duration-500 group-hover:scale-[1.03]',
   },
   {
     name: 'Wedding',
     description: 'Blessings and warm congratulations for the newlyweds.',
-    image: '/assets/editorial/wedding.jpg',
-    alt: 'Personalised wedding greeting suite with plum wax seal and silk ribbon',
+    image: '/assets/aistudio/wedding_9cee71be.jpg',
+    alt: 'Ivory wedding stationery border framed with gold geometric corners and pink blossoms',
+    imageClass: 'bg-[#FAF6EC] object-contain p-1.5 transition duration-500 group-hover:scale-[1.03]',
   },
   {
     name: 'Festivals & Holidays',
     selectName: 'Diwali / Festivals',
     description: 'Diwali, Eid, Christmas, New Year, and family gatherings.',
-    image: '/assets/editorial/festivals.jpg',
-    alt: 'Festive Diwali greeting card surrounded by warm glowing diyas and marigold petals',
+    image: '/assets/aistudio/festivals_efa27dde.jpg',
+    alt: 'Pastel pink, mint, and lavender holiday ornaments nestled in white tissue paper',
+    imageClass: 'object-cover object-center transition duration-500 group-hover:scale-[1.03]',
   },
 ];
 
@@ -296,12 +300,12 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
                 onClick={() => onSelectOccasion(item.selectName || item.name)}
                 className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#D6C1C6]/60 bg-white text-left shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] transition duration-200 hover:-translate-y-1 hover:border-[#8A4C59]/60 hover:shadow-[0_14px_32px_-10px_rgba(65,12,37,0.14)]"
               >
-                <div className="overflow-hidden bg-[#F1EDE7]">
+                <div className="aspect-square overflow-hidden bg-[#FAF6EC]">
                   <img
                     src={item.image}
                     alt={item.alt}
                     loading="lazy"
-                    className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                    className={`h-full w-full ${item.imageClass}`}
                   />
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-4 p-5">
@@ -350,64 +354,35 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
             </p>
           </div>
 
-          {/* Featured Happy Birthday Example */}
-          <article className="mb-6 flex flex-col gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] lg:flex-row lg:items-center lg:gap-8 lg:p-7">
-            <div className="w-full shrink-0 overflow-hidden rounded-xl border border-[#D6C1C6]/50 bg-[#F7F3ED] lg:w-[480px]">
-              <img
-                src="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png"
-                alt="Happy Birthday Angel greeting card with roses and gift box"
-                loading="lazy"
-                className="aspect-[1376/768] w-full object-contain"
-              />
-            </div>
-            <div className="flex flex-1 flex-col gap-3">
-              <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
-                Birthday · English
-              </p>
-              <h3 className="font-headline text-[30px] font-semibold leading-tight text-[#410C25]">
-                Happy Birthday! Angel
-              </h3>
-              <p className="font-headline text-[19px] italic leading-relaxed text-[#514347]">
-                “May all your dreams come true, and may every day bring you happiness, good health and love.”
-              </p>
-              <p className="text-[14px] font-medium text-[#51222C]">
-                Have a wonderful year ahead!
-              </p>
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => onSelectOccasion('Birthday')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#410C25] transition hover:text-[#8A4C59]"
-                >
-                  <span>Create a birthday wish</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-              <p className="mt-2 border-t border-[#D6C1C6]/45 pt-3 text-[12px] leading-relaxed text-[#847377]">
-                * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
-              </p>
-            </div>
-          </article>
-
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
             <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
               <img
-                src="/assets/editorial/couple.jpg"
-                alt="Smiling couple in golden hour light"
+                src="/assets/editorial/angel-birthday-card.png"
+                alt="Happy Birthday Angel greeting card with roses and gift box"
                 loading="lazy"
-                className="aspect-[4/3] w-full shrink-0 rounded-xl object-cover sm:aspect-[3/4] sm:w-44"
+                className="aspect-[844/768] w-full shrink-0 rounded-xl border border-[#D6C1C6]/45 bg-[#F7F3ED] object-contain sm:aspect-[3/4] sm:w-44"
               />
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-1 flex-col gap-2.5">
                 <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
-                  Anniversary · English
+                  Birthday · English
                 </p>
                 <h3 className="font-headline text-[26px] font-semibold leading-tight text-[#410C25]">
-                  Happy 10th Anniversary, Maya &amp; Arjun
+                  Happy Birthday! Angel
                 </h3>
                 <p className="font-headline text-[18px] italic leading-relaxed text-[#514347]">
-                  “Ten years of laughter, quiet Sunday mornings, and building a home full of warmth. Wishing you many more adventures together.”
+                  “May all your dreams come true, and may every day bring you happiness, good health and love.”
                 </p>
-                <p className="text-[13px] text-[#847377]">— With love, Mom &amp; Dad</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#847377]">
+                  <span>Have a wonderful year ahead!</span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectOccasion('Birthday')}
+                    className="inline-flex items-center gap-1 font-semibold text-[#410C25] transition hover:text-[#8A4C59]"
+                  >
+                    <span>Create a birthday wish</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
                 <p className="mt-1 border-t border-[#D6C1C6]/45 pt-2.5 text-[11px] leading-relaxed text-[#847377]">
                   * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
                 </p>
@@ -416,12 +391,12 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
 
             <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
               <img
-                src="/assets/editorial/festivals.jpg"
-                alt="Festive Diwali greeting card with glowing diyas"
+                src="/assets/aistudio/diwali_130e714a.jpg"
+                alt="Happy Diwali greeting graphic with glowing red diyas and lanterns"
                 loading="lazy"
-                className="aspect-[4/3] w-full shrink-0 rounded-xl object-cover sm:aspect-[3/4] sm:w-44"
+                className="aspect-square w-full shrink-0 rounded-xl bg-[#2A0505] object-contain sm:aspect-[3/4] sm:w-44"
               />
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-1 flex-col gap-2.5">
                 <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
                   Festival · Bilingual
                 </p>
@@ -431,7 +406,84 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
                 <p className="font-headline text-[18px] italic leading-relaxed text-[#514347]">
                   “May your home glow with peace, good health, and shared joy throughout the coming year.”
                 </p>
-                <p className="text-[13px] text-[#847377]">— From the Kapoors in London</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#847377]">
+                  <span>— From the Kapoors in London</span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectOccasion('Diwali / Festivals')}
+                    className="inline-flex items-center gap-1 font-semibold text-[#410C25] transition hover:text-[#8A4C59]"
+                  >
+                    <span>Create a Diwali wish</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="mt-1 border-t border-[#D6C1C6]/45 pt-2.5 text-[11px] leading-relaxed text-[#847377]">
+                  * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
+                </p>
+              </div>
+            </article>
+
+            <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
+              <img
+                src="/assets/aistudio/anniversary_couple_a3805b10.jpg"
+                alt="Couple embracing softly in warm evening lights"
+                loading="lazy"
+                className="aspect-[4/3] w-full shrink-0 rounded-xl object-cover object-top sm:aspect-[3/4] sm:w-44"
+              />
+              <div className="flex flex-1 flex-col gap-2.5">
+                <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
+                  Anniversary · English
+                </p>
+                <h3 className="font-headline text-[26px] font-semibold leading-tight text-[#410C25]">
+                  Happy Anniversary
+                </h3>
+                <p className="font-headline text-[18px] italic leading-relaxed text-[#514347]">
+                  “Ten years of laughter, quiet Sunday mornings, and building a home full of warmth. Wishing you many more adventures together.”
+                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#847377]">
+                  <span>— With love, Mom &amp; Dad</span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectOccasion('Anniversary')}
+                    className="inline-flex items-center gap-1 font-semibold text-[#410C25] transition hover:text-[#8A4C59]"
+                  >
+                    <span>Create an anniversary wish</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="mt-1 border-t border-[#D6C1C6]/45 pt-2.5 text-[11px] leading-relaxed text-[#847377]">
+                  * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
+                </p>
+              </div>
+            </article>
+
+            <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
+              <img
+                src="/assets/aistudio/festivals_lights_f0e9e316.jpg"
+                alt="Crowd celebrating beneath glowing festival lights"
+                loading="lazy"
+                className="aspect-[4/3] w-full shrink-0 rounded-xl object-cover sm:aspect-[3/4] sm:w-44"
+              />
+              <div className="flex flex-1 flex-col gap-2.5">
+                <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
+                  Festival · English
+                </p>
+                <h3 className="font-headline text-[26px] font-semibold leading-tight text-[#410C25]">
+                  Warm Festival Wishes
+                </h3>
+                <p className="font-headline text-[18px] italic leading-relaxed text-[#514347]">
+                  “On this joyous festival, sending warm wishes from our family.”
+                </p>
+                <div className="pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onSelectOccasion('Diwali / Festivals')}
+                    className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#410C25] transition hover:text-[#8A4C59]"
+                  >
+                    <span>Create a festival wish</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
                 <p className="mt-1 border-t border-[#D6C1C6]/45 pt-2.5 text-[11px] leading-relaxed text-[#847377]">
                   * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
                 </p>
@@ -446,11 +498,14 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
           <div className="overflow-hidden rounded-3xl border border-[#D6C1C6]/60 bg-[#F7F3ED] p-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.08)] lg:col-span-7">
             <img
-              src="/assets/editorial/hero-card.jpg"
-              alt="Woman holding a personalised ivory and blush greeting card at a sunlit table"
+              src="/assets/aistudio/PHOTO_c6e9e097.jpg"
+              alt="Hands holding a smartphone beside a book and a warm blush bedside lamp"
               loading="lazy"
-              className="aspect-[4/3] w-full rounded-2xl object-cover"
+              className="aspect-[16/10] w-full rounded-2xl object-cover object-left"
             />
+            <p className="px-2 pb-1 pt-2.5 text-[11px] leading-relaxed text-[#847377]">
+              * Footnote: This sample features an AI-generated image. Any likeness to any real person is purely coincidental.
+            </p>
           </div>
 
           <div className="lg:col-span-5">
