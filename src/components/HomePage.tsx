@@ -118,8 +118,13 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
   const toggleMute = () => {
     const video = heroVideoRef.current;
     if (!video) return;
-    video.muted = !video.muted;
-    setIsMuted(video.muted);
+    const nextMuted = !video.muted;
+    video.muted = nextMuted;
+    if (!nextMuted && video.paused) {
+      video.play().catch(() => {});
+      setIsPlaying(true);
+    }
+    setIsMuted(nextMuted);
   };
 
   return (
@@ -179,13 +184,14 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
                   className="h-full w-full cursor-pointer object-cover"
                   poster="/assets/editorial/hero-video-poster.jpg"
                   autoPlay
-                  muted
+                  muted={isMuted}
                   loop
                   playsInline
                   preload="metadata"
                   onClick={togglePlay}
                   onPlay={() => setIsPlaying(true)}
                   onPause={() => setIsPlaying(false)}
+                  onVolumeChange={(e) => setIsMuted(e.currentTarget.muted)}
                   aria-label="MyWarmWishes introduction video"
                 >
                   <source src="/assets/editorial/mywarmwishes-intro.mp4" type="video/mp4" />
@@ -204,18 +210,19 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
                   <button
                     type="button"
                     onClick={toggleMute}
-                    aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                    aria-pressed={isMuted}
+                    aria-label={isMuted ? 'Muted — click to turn sound on' : 'Sound on — click to mute'}
                     className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#FDF9F3]/60 bg-[#FDF9F3]/90 px-3 py-2 text-xs font-semibold text-[#410C25] backdrop-blur-sm transition hover:bg-white"
                   >
                     {isMuted ? (
                       <>
                         <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Sound on</span>
+                        <span>Muted</span>
                       </>
                     ) : (
                       <>
                         <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Mute</span>
+                        <span>Sound on</span>
                       </>
                     )}
                   </button>
@@ -358,13 +365,13 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
             <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
               <img
-                src="/assets/editorial/angel-birthday-card.jpg"
+                src="/assets/aistudio/angel_happy_birthda_2y_e44807ae.png"
                 alt="Happy Birthday Angel greeting card with roses and gift box"
                 loading="eager"
                 decoding="async"
-                width={844}
+                width={850}
                 height={768}
-                className="aspect-[844/768] w-full shrink-0 rounded-xl border border-[#D6C1C6]/45 bg-[#F7F3ED] object-contain sm:aspect-[3/4] sm:w-44"
+                className="aspect-[850/768] w-full shrink-0 rounded-xl border border-[#D6C1C6]/45 bg-[#F7F3ED] object-contain sm:aspect-[3/4] sm:w-44"
               />
               <div className="flex flex-1 flex-col gap-2.5">
                 <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
