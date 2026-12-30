@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text, Rect, Circle, Group, Line } from 'react-konva';
-import { Sparkles, Download, Layers, AlertTriangle, CreditCard, CheckCircle2, X, Camera, User, Check, RefreshCw } from 'lucide-react';
+import { Sparkles, Download, AlertTriangle, CreditCard, CheckCircle2, X, User, RefreshCw, Image as ImageIcon, Check } from 'lucide-react';
 import { removeBackground } from '@imgly/background-removal';
 
 interface KonvaGreetingDesignerProps {
@@ -443,16 +443,16 @@ export function KonvaGreetingDesigner({
     return (
       <Layer>
         {designId === 1 && (
-          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#452B3F', 1, '#2D1B29']} />
+          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#410C25', 1, '#260615']} />
         )}
         {designId === 2 && (
-          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#FAF7F2', 1, '#F3E7E5']} />
+          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#FDF9F3', 1, '#F3DDE2']} />
         )}
         {designId === 3 && (
-          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#333039', 1, '#1A181D']} />
+          <Rect width={400} height={480} fillLinearGradientStartPoint={{x:0, y:0}} fillLinearGradientEndPoint={{x:400, y:480}} fillLinearGradientColorStops={[0, '#2B2A26', 1, '#141310']} />
         )}
         {designId === 4 && (
-          <Rect width={400} height={480} fill="#000000" />
+          <Rect width={400} height={480} fill="#1C1C18" />
         )}
 
         {isDestinationValid && destImg && (
@@ -462,7 +462,7 @@ export function KonvaGreetingDesigner({
         {photoOption === 'destination' ? (
           isDestinationValid && cutoutImg ? (
             <Group>
-              <Circle x={200} y={200} radius={105} fill="#C6A56B" shadowBlur={15} shadowColor="black" />
+              <Circle x={200} y={200} radius={105} fill="#E2C290" shadowBlur={15} shadowColor="black" />
               <KonvaImage
                 image={cutoutImg}
                 x={105}
@@ -474,15 +474,15 @@ export function KonvaGreetingDesigner({
             </Group>
           ) : (
             <Group>
-              <Rect width={400} height={480} fill="#111827" />
+              <Rect width={400} height={480} fill="#260615" />
               <Text
-                text={processingCutout ? "Processing AI Cutout..." : "Destination mode requires successful transparent person cutout."}
+                text={processingCutout ? "Preparing background cutout..." : "Destination mode requires a successful person cutout."}
                 x={40}
                 y={200}
                 width={320}
                 align="center"
                 fontSize={13}
-                fill="#f87171"
+                fill="#FFD9E4"
                 fontStyle="bold"
                 wrap="word"
               />
@@ -491,7 +491,7 @@ export function KonvaGreetingDesigner({
         ) : photoOption === 'cutout' ? (
           cutoutImg ? (
             <Group>
-              <Rect x={65} y={60} width={270} height={280} cornerRadius={18} fill="#1e293b" shadowBlur={15} shadowColor="black" />
+              <Rect x={65} y={60} width={270} height={280} cornerRadius={18} fill="#312028" shadowBlur={15} shadowColor="black" />
               <KonvaImage
                 image={cutoutImg}
                 x={75}
@@ -502,13 +502,13 @@ export function KonvaGreetingDesigner({
             </Group>
           ) : (
             <Group>
-              <Rect x={65} y={60} width={270} height={280} cornerRadius={18} fill="#1e293b" />
-              <Text text={processingCutout ? "Processing AI Cutout..." : "Cutout failed. Use Full Photo mode."} x={75} y={180} width={250} align="center" fontSize={12} fill="#f87171" wrap="word" />
+              <Rect x={65} y={60} width={270} height={280} cornerRadius={18} fill="#312028" />
+              <Text text={processingCutout ? "Preparing background cutout..." : "Cutout unavailable. Use Full Photo mode."} x={75} y={180} width={250} align="center" fontSize={12} fill="#FFD9E4" wrap="word" />
             </Group>
           )
         ) : (
           <Group>
-            <Rect x={55} y={50} width={290} height={300} cornerRadius={16} fill="#ffffff" shadowBlur={12} shadowColor="black" />
+            <Rect x={55} y={50} width={290} height={300} cornerRadius={16} fill="#ffffff" shadowBlur={12} shadowColor="black" shadowOpacity={0.18} />
             {photoImg ? (
               <KonvaImage
                 image={photoImg}
@@ -519,8 +519,8 @@ export function KonvaGreetingDesigner({
               />
             ) : (
               <Group>
-                <Rect x={65} y={60} width={270} height={280} fill="#FAF7F2" cornerRadius={16} />
-                <Text text="Please upload a photograph in Step 2" x={75} y={180} width={250} align="center" fontSize={12} fill="#C98791" fontStyle="bold" wrap="word" />
+                <Rect x={65} y={60} width={270} height={280} fill="#F7F3ED" cornerRadius={12} />
+                <Text text="Upload a photograph in Step 2" x={75} y={180} width={250} align="center" fontSize={13} fill="#8A4C59" fontStyle="bold" wrap="word" />
               </Group>
             )}
           </Group>
@@ -528,33 +528,33 @@ export function KonvaGreetingDesigner({
 
         {designId === 1 && presentationStyle === 'card' && (
           <Group>
-            <Rect x={20} y={20} width={360} height={440} stroke="#C6A56B" strokeWidth={2.5} cornerRadius={12} />
-            <Text text={getGreetingText()} x={25} y={380} width={350} align="center" fontSize={22} fill="#FAF7F2" fontStyle="bold" fontFamily="serif" wrap="word" />
-            <Text text={`"${customMessage}"`} x={30} y={420} width={340} align="center" fontSize={11} fill="#C6A56B" fontStyle="italic" wrap="word" />
+            <Rect x={20} y={20} width={360} height={440} stroke="#E2C290" strokeWidth={2} cornerRadius={12} />
+            <Text text={getGreetingText()} x={25} y={376} width={350} align="center" fontSize={21} fill="#FDF9F3" fontStyle="bold" fontFamily="Georgia, serif" wrap="word" />
+            <Text text={`"${customMessage}"`} x={32} y={418} width={336} align="center" fontSize={11} fill="#F3DDE2" fontStyle="italic" wrap="word" />
           </Group>
         )}
 
         {designId === 2 && presentationStyle === 'card' && (
           <Group>
-            <Rect x={25} y={25} width={350} height={430} stroke="#C98791" strokeWidth={2} cornerRadius={16} />
-            <Text text={getGreetingText()} x={30} y={375} width={340} align="center" fontSize={21} fill="#452B3F" fontStyle="bold" fontFamily="sans-serif" wrap="word" />
-            <Text text={`"${customMessage}"`} x={35} y={415} width={330} align="center" fontSize={11} fill="#333039" wrap="word" />
+            <Rect x={24} y={24} width={352} height={432} stroke="#8A4C59" strokeWidth={1.5} cornerRadius={14} />
+            <Text text={getGreetingText()} x={30} y={374} width={340} align="center" fontSize={21} fill="#410C25" fontStyle="bold" fontFamily="Georgia, serif" wrap="word" />
+            <Text text={`"${customMessage}"`} x={36} y={416} width={328} align="center" fontSize={11} fill="#514347" fontStyle="italic" wrap="word" />
           </Group>
         )}
 
         {designId === 3 && presentationStyle === 'card' && (
           <Group>
-            <Line points={[30, 30, 370, 30]} stroke="#C6A56B" strokeWidth={3} dash={[8, 8]} />
-            <Text text={getGreetingText()} x={30} y={375} width={340} align="center" fontSize={22} fill="#C6A56B" fontStyle="bold" wrap="word" />
-            <Text text={`"${customMessage}"`} x={35} y={415} width={330} align="center" fontSize={11} fill="#FAF7F2" wrap="word" />
+            <Line points={[32, 32, 368, 32]} stroke="#E2C290" strokeWidth={2.5} dash={[8, 6]} />
+            <Text text={getGreetingText()} x={30} y={374} width={340} align="center" fontSize={21} fill="#E2C290" fontStyle="bold" fontFamily="Georgia, serif" wrap="word" />
+            <Text text={`"${customMessage}"`} x={36} y={416} width={328} align="center" fontSize={11} fill="#FDF9F3" fontStyle="italic" wrap="word" />
           </Group>
         )}
 
         {designId === 4 && presentationStyle === 'card' && (
           <Group>
-            <Rect x={30} y={30} width={340} height={420} stroke="#C98791" strokeWidth={2} cornerRadius={20} />
-            <Text text={getGreetingText()} x={35} y={375} width={330} align="center" fontSize={21} fill="#FAF7F2" fontStyle="bold" wrap="word" />
-            <Text text={`"${customMessage}"`} x={40} y={415} width={320} align="center" fontSize={11} fill="#C6A56B" wrap="word" />
+            <Rect x={28} y={28} width={344} height={424} stroke="#D6C1C6" strokeWidth={1.5} cornerRadius={18} />
+            <Text text={getGreetingText()} x={36} y={374} width={328} align="center" fontSize={21} fill="#FDF9F3" fontStyle="bold" fontFamily="Georgia, serif" wrap="word" />
+            <Text text={`"${customMessage}"`} x={40} y={416} width={320} align="center" fontSize={11} fill="#F3DDE2" fontStyle="italic" wrap="word" />
           </Group>
         )}
       </Layer>
@@ -606,450 +606,508 @@ export function KonvaGreetingDesigner({
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-8 bg-[#FBF8F4] px-4 py-6 font-inter text-[#332431] sm:px-6 lg:px-10 lg:py-10">
+    <div className="mx-auto max-w-7xl space-y-8 bg-[#FDF9F3] px-4 py-8 font-body text-[#1C1C18] sm:px-6 lg:px-8 lg:py-12">
       {editingWishId && (
-        <div className="bg-[#452B3F] text-white p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md border border-[#C6A56B]/30">
-          <div className="flex items-center gap-2.5 text-xs font-medium">
-            <Sparkles className="w-5 h-5 text-[#C6A56B]" />
-            <span>Editing Saved Design (ID: {editingWishId})</span>
+        <div className="flex flex-col items-center justify-between gap-4 rounded-2xl bg-[#410C25] p-5 text-white shadow-stationery sm:flex-row">
+          <div className="flex items-center gap-3 text-sm">
+            <Sparkles className="h-4 w-4 text-[#FFD9E4]" />
+            <span>Editing saved creation</span>
+            <span className="font-mono-code text-xs text-[#FFD9E4]/85">{editingWishId}</span>
           </div>
           <div className="flex items-center gap-3">
-            {updateSuccess && <span className="text-xs text-emerald-300 font-bold">✓ Saved Successfully!</span>}
+            {updateSuccess && <span className="text-xs font-medium text-[#E2F4E7]">Saved</span>}
             <button
               disabled={updatingWish}
               onClick={handleUpdateWish}
-              className="bg-[#C6A56B] hover:bg-[#b59359] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-colors cursor-pointer shadow-sm"
+              className="cursor-pointer rounded-full bg-white px-5 py-2.5 text-sm font-medium text-[#410C25] transition-colors hover:bg-[#F3DDE2]"
             >
-              {updatingWish ? 'Saving Changes...' : 'Save Changes to Saved Design'}
+              {updatingWish ? 'Saving changes...' : 'Save changes'}
             </button>
           </div>
         </div>
       )}
 
-      {/* 5-Step Visual Progress Indicator matching reference mockup */}
-      <div className="bg-white p-5 rounded-3xl border border-[#C6A56B]/20 shadow-warm">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-          <div className="flex flex-col items-center space-y-1">
-            <div className="w-8 h-8 rounded-full bg-[#452B3F] text-white font-bold flex items-center justify-center text-xs shadow-xs">1</div>
-            <span className="text-xs font-bold text-[#452B3F]">Occasion</span>
-          </div>
-          <div className="flex flex-col items-center space-y-1">
-            <div className="w-8 h-8 rounded-full bg-[#452B3F] text-white font-bold flex items-center justify-center text-xs shadow-xs">2</div>
-            <span className="text-xs font-bold text-[#452B3F]">Personalise</span>
-          </div>
-          <div className="flex flex-col items-center space-y-1">
-            <div className="w-8 h-8 rounded-full bg-[#452B3F] text-white font-bold flex items-center justify-center text-xs shadow-xs">3</div>
-            <span className="text-xs font-bold text-[#452B3F]">Design</span>
-          </div>
-          <div className="flex flex-col items-center space-y-1">
-            <div className="w-8 h-8 rounded-full bg-[#452B3F] text-white font-bold flex items-center justify-center text-xs shadow-xs">4</div>
-            <span className="text-xs font-bold text-[#452B3F]">Preview</span>
-          </div>
-          <div className="flex flex-col items-center space-y-1 sm:col-span-1 col-span-2">
-            <div className="w-8 h-8 rounded-full bg-[#C6A56B] text-white font-bold flex items-center justify-center text-xs shadow-xs">5</div>
-            <span className="text-xs font-bold text-[#C6A56B]">Checkout</span>
-          </div>
-        </div>
-      </div>
+      {/* Editorial Studio Header */}
+      <header className="rounded-3xl border border-[#D6C1C6]/50 bg-white px-6 py-10 text-center shadow-stationery sm:px-10 sm:py-12">
+        <p className="text-xs font-medium uppercase tracking-widest text-[#8A4C59]">Greeting Studio</p>
+        <h1 className="mt-2 font-headline text-4xl font-semibold tracking-tight text-[#410C25] sm:text-5xl">
+          Create a greeting worth keeping.
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-[#514347]">
+          Pair a favourite photograph with a few warm words and preview four curated stationery editions free before you download.
+        </p>
+      </header>
 
-      {/* Studio Header */}
-      <div className="relative overflow-hidden rounded-[2rem] border border-[#E9DED5] bg-white px-6 py-10 text-center shadow-[0_18px_55px_rgba(69,43,63,.07)] sm:px-10 sm:py-14"><div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#C98791] via-[#C6A56B] to-[#452B3F]"/>
-        <span className="inline-flex items-center gap-1.5 bg-[#F3E7E5] text-[#452B3F] px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider border border-[#C98791]/30">
-          <Sparkles className="w-4 h-4 text-[#C6A56B]" /> Standard Greeting Studio
-        </span>
-        <h1 className="mt-2 font-playfair text-4xl font-medium tracking-tight text-[#452B3F] sm:text-5xl lg:text-6xl">Create a greeting worth keeping.</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#766A72] sm:text-base">A favourite photograph, a few thoughtful words and a design chosen with care. Create your personal greeting in a few simple steps.</p>
-      </div>
-
-      <nav aria-label="Greeting creation steps" className="rounded-2xl border border-[#E9DED5] bg-white px-3 py-4 shadow-sm sm:px-6">
-        <ol className="grid grid-cols-5 gap-2">
+      {/* Single Consolidated Step Indicator */}
+      <nav aria-label="Greeting creation steps" className="rounded-2xl border border-[#D6C1C6]/50 bg-[#F7F3ED] px-4 py-4 sm:px-6">
+        <ol className="grid grid-cols-5 gap-2 sm:gap-4">
           {[
-            ['1','Personalise'],['2','Photograph'],['3','Photo style'],['4','Card style'],['5','Preview']
-          ].map(([number,label]) => (
-            <li key={number} className="flex min-w-0 flex-col items-center gap-2 text-center">
-              <span className="grid h-8 w-8 place-items-center rounded-full border border-[#DCCBC0] bg-[#FBF8F4] font-semibold text-[#70485F]">{number}</span>
-              <span className="text-[10px] font-semibold leading-tight text-[#766A72] sm:text-xs">{label}</span>
+            { num: '1', label: 'Details', done: Boolean(recipient.trim() && customMessage.trim()) },
+            { num: '2', label: 'Photograph', done: hasValidPhoto },
+            { num: '3', label: 'Photo style', done: Boolean(photoOption) },
+            { num: '4', label: 'Card style', done: Boolean(presentationStyle) },
+            { num: '5', label: 'Preview & pay', done: Object.keys(purchasedDesigns).length > 0 }
+          ].map((step) => (
+            <li key={step.num} className="flex min-w-0 flex-col items-center gap-1.5 text-center sm:flex-row sm:justify-center sm:gap-2.5">
+              <span
+                className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold transition-colors ${
+                  step.done
+                    ? 'bg-[#410C25] text-white'
+                    : 'border border-[#D6C1C6] bg-white text-[#514347]'
+                }`}
+              >
+                {step.done ? <Check className="h-3.5 w-3.5" /> : step.num}
+              </span>
+              <span className={`text-[11px] font-medium leading-tight sm:text-xs ${step.done ? 'text-[#410C25]' : 'text-[#514347]'}`}>
+                {step.label}
+              </span>
             </li>
           ))}
         </ol>
       </nav>
 
-      {/* Step 1: Occasion and Recipient */}
-      <div className="space-y-6 rounded-[1.75rem] border border-[#E9DED5] bg-white p-6 shadow-[0_12px_38px_rgba(69,43,63,.055)] sm:p-9">
-        <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
-          <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">1</div>
-          <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Occasion and Recipient Details</h3>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div>
-            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Occasion</label>
-            <select
-              value={occasion}
-              onChange={(e) => setOccasion(e.target.value)}
-              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
-            >
-              <option value="Birthday">Birthday</option>
-              <option value="Anniversary">Anniversary</option>
-              <option value="Wedding">Wedding</option>
-              <option value="Diwali / Festivals">Diwali / Festivals</option>
-              <option value="Christmas & New Year">Christmas & New Year</option>
-              <option value="Congratulations">Congratulations</option>
-              <option value="Get Well Soon">Get Well Soon</option>
-              <option value="Business Greeting">Business Greeting</option>
-            </select>
+      {/* Asymmetric Controls Layout (Steps 1-4) */}
+      <div className="space-y-6">
+        {/* Step 1: Occasion and Recipient */}
+        <section className="space-y-6 rounded-2xl border border-[#D6C1C6]/55 bg-white p-6 shadow-stationery sm:p-8">
+          <div className="flex items-center gap-3 border-b border-[#D6C1C6]/35 pb-4">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F3DDE2] font-headline text-sm font-semibold text-[#410C25]">1</span>
+            <div>
+              <h2 className="font-headline text-2xl font-semibold text-[#410C25]">Occasion and recipient</h2>
+              <p className="text-xs text-[#514347]">Choose the celebration, language, and personal message for your card.</p>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Language</label>
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
-            >
-              {(supportedLanguages.length ? supportedLanguages : ['English','Hindi','Gujarati']).map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#514347]">Occasion</label>
+              <select
+                value={occasion}
+                onChange={(e) => setOccasion(e.target.value)}
+                className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25] focus:ring-2 focus:ring-[#410C25]/15"
+              >
+                <option value="Birthday">Birthday</option>
+                <option value="Anniversary">Anniversary</option>
+                <option value="Wedding">Wedding</option>
+                <option value="Diwali / Festivals">Diwali / Festivals</option>
+                <option value="Christmas & New Year">Christmas & New Year</option>
+                <option value="Congratulations">Congratulations</option>
+                <option value="Get Well Soon">Get Well Soon</option>
+                <option value="Business Greeting">Business Greeting</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#514347]">Language</label>
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25] focus:ring-2 focus:ring-[#410C25]/15"
+              >
+                {(supportedLanguages.length ? supportedLanguages : ['English', 'Hindi', 'Gujarati']).map((item) => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#514347]">Recipient name</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Anuja"
+                value={recipient}
+                onChange={(e) => setRecipient(e.target.value)}
+                className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25] focus:ring-2 focus:ring-[#410C25]/15"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#514347]">Relationship</label>
+              <input
+                type="text"
+                placeholder="e.g. Friend, Family, Spouse"
+                value={relationship}
+                onChange={(e) => setRelationship(e.target.value)}
+                className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25] focus:ring-2 focus:ring-[#410C25]/15"
+              />
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-4">
+              <label className="mb-1.5 block text-xs font-medium text-[#514347]">Personal greeting message</label>
+              <textarea
+                rows={2}
+                required
+                placeholder="Write a warm note to appear across all four greeting designs"
+                value={customMessage}
+                onChange={(e) => setCustomMessage(e.target.value)}
+                className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25] focus:ring-2 focus:ring-[#410C25]/15"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Step 2: Upload Photograph */}
+        <section className="space-y-6 rounded-2xl border border-[#D6C1C6]/55 bg-white p-6 shadow-stationery sm:p-8">
+          <div className="flex items-center gap-3 border-b border-[#D6C1C6]/35 pb-4">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F3DDE2] font-headline text-sm font-semibold text-[#410C25]">2</span>
+            <div>
+              <h2 className="font-headline text-2xl font-semibold text-[#410C25]">Upload photograph</h2>
+              <p className="text-xs text-[#514347]">JPEG, PNG, or WebP up to 10 MB. Required before purchasing a download.</p>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Recipient Name *</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Amitbhai"
-              value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
-              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
-            />
-          </div>
+          <div className="flex flex-col items-center gap-6 rounded-2xl border border-dashed border-[#D6C1C6] bg-[#FDF9F3] p-5 sm:flex-row">
+            <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#D6C1C6]/60 bg-white">
+              {photoSrc ? (
+                <img src={photoSrc} alt="Customer Upload" className="h-full w-full object-cover" />
+              ) : (
+                <User className="h-10 w-10 text-[#8A4C59]/70" />
+              )}
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Relationship</label>
-            <input
-              type="text"
-              placeholder="e.g. Friend, Family, Spouse"
-              value={relationship}
-              onChange={(e) => setRelationship(e.target.value)}
-              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
-            />
-          </div>
+            <div className="w-full flex-1 space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#410C25] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#5C223B]">
+                  <ImageIcon className="h-4 w-4" />
+                  <span>{photoSrc ? 'Replace photograph' : 'Choose photograph'}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/jpg"
+                    onChange={handlePhotoUpload}
+                    className="sr-only"
+                  />
+                </label>
+                {hasValidPhoto ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2E6B40]">
+                    <CheckCircle2 className="h-4 w-4" /> Photo ready for preview and print
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C3A08]">
+                    <AlertTriangle className="h-4 w-4 text-[#8C5A12]" /> Upload a photo to enable checkout
+                  </span>
+                )}
+              </div>
 
-          <div className="sm:col-span-2 lg:col-span-4">
-            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1.5">Custom Greeting Message *</label>
-            <textarea
-              rows={2}
-              required
-              placeholder="Enter greeting message to display across all 4 design previews"
-              value={customMessage}
-              onChange={(e) => setCustomMessage(e.target.value)}
-              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#C98791] focus:outline-hidden"
-            />
+              {photoQualityWarning && (
+                <p className="flex items-center gap-1.5 rounded-xl bg-[#FBF0DC] px-3 py-2 text-xs font-medium text-[#5C3A08]">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#8C5A12]" /> Uploaded photograph appears low resolution and may look soft when printed.
+                </p>
+              )}
+              {photoError && (
+                <div className="flex items-center gap-2 rounded-xl bg-[#FFDAD6] px-3.5 py-2.5 text-xs font-medium text-[#93000A]">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{photoError}</span>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Step 2: Upload Photograph */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm space-y-6">
-        <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
-          <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">2</div>
-          <div>
-            <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Upload Photograph</h3>
-            <p className="text-xs text-[#333039]/70">Required for Standard Greeting purchase. Supported formats: JPEG, PNG, WebP (Max 10MB).</p>
-          </div>
-        </div>
+        {/* Steps 3 & 4 side by side on desktop */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Step 3: Photo Presentation Mode */}
+          <section className="space-y-5 rounded-2xl border border-[#D6C1C6]/55 bg-white p-6 shadow-stationery sm:p-8 lg:col-span-7">
+            <div className="flex items-center gap-3 border-b border-[#D6C1C6]/35 pb-4">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F3DDE2] font-headline text-sm font-semibold text-[#410C25]">3</span>
+              <div>
+                <h2 className="font-headline text-2xl font-semibold text-[#410C25]">Photo presentation</h2>
+                <p className="text-xs text-[#514347]">Choose the original photograph, a clean cutout, or a scenic destination.</p>
+              </div>
+            </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-6">
-          <div className="w-28 h-28 rounded-2xl bg-[#FAF7F2] border border-[#C6A56B]/30 flex items-center justify-center overflow-hidden shadow-inner shrink-0 relative">
-            {photoSrc ? (
-              <img src={photoSrc} alt="Customer Upload" className="w-full h-full object-cover" />
-            ) : (
-              <User className="w-10 h-10 text-[#C98791]" />
-            )}
-          </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button
+                onClick={() => setPhotoOption('full')}
+                className={`cursor-pointer rounded-xl border p-4 text-left transition-all ${
+                  photoOption === 'full'
+                    ? 'border-[#410C25] bg-[#410C25] text-white shadow-stationery'
+                    : 'border-[#D6C1C6]/70 bg-[#FDF9F3] text-[#1C1C18] hover:border-[#8A4C59]'
+                }`}
+              >
+                <p className="text-sm font-semibold">Full original</p>
+                <p className={`mt-1 text-xs ${photoOption === 'full' ? 'text-[#FFD9E4]' : 'text-[#514347]'}`}>
+                  Keeps the complete photograph intact.
+                </p>
+              </button>
 
-          <div className="flex-1 space-y-3 w-full">
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/jpg"
-              onChange={handlePhotoUpload}
-              className="text-xs text-[#333039] file:mr-4 file:py-2.5 file:px-5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#452B3F] file:text-[#FAF7F2] hover:file:bg-[#333039] cursor-pointer"
-            />
-            {hasValidPhoto ? (
-              <p className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" /> Valid photograph uploaded and successfully verified.
-              </p>
-            ) : (
-              <p className="text-xs text-amber-700 font-semibold flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4" /> A valid uploaded photograph is required before purchase.
-              </p>
-            )}
-            {photoQualityWarning && (
-              <p className="text-xs text-amber-600 font-semibold flex items-center gap-1">
-                <AlertTriangle className="w-3.5 h-3.5" /> Warning: Uploaded photo resolution is low.
-              </p>
-            )}
-            {photoError && (
-              <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{photoError}</span>
+              <button
+                disabled={!cutoutImg || processingCutout || !!cutoutError}
+                onClick={() => setPhotoOption('cutout')}
+                className={`rounded-xl border p-4 text-left transition-all ${
+                  !cutoutImg || processingCutout || !!cutoutError
+                    ? 'cursor-not-allowed border-[#D6C1C6]/40 bg-[#F1EDE7] text-[#847377] opacity-70'
+                    : photoOption === 'cutout'
+                    ? 'cursor-pointer border-[#410C25] bg-[#410C25] text-white shadow-stationery'
+                    : 'cursor-pointer border-[#D6C1C6]/70 bg-[#FDF9F3] text-[#1C1C18] hover:border-[#8A4C59]'
+                }`}
+              >
+                <p className="text-sm font-semibold">Person cutout</p>
+                <p className={`mt-1 text-xs ${photoOption === 'cutout' ? 'text-[#FFD9E4]' : 'text-[#514347]'}`}>
+                  Removes background cleanly in browser.
+                </p>
+              </button>
+
+              <button
+                disabled={!isDestinationEnabled}
+                onClick={() => {
+                  if (isDestinationEnabled) setPhotoOption('destination');
+                }}
+                className={`rounded-xl border p-4 text-left transition-all ${
+                  !isDestinationEnabled
+                    ? 'cursor-not-allowed border-[#D6C1C6]/40 bg-[#F1EDE7] text-[#847377] opacity-70'
+                    : photoOption === 'destination'
+                    ? 'cursor-pointer border-[#410C25] bg-[#410C25] text-white shadow-stationery'
+                    : 'cursor-pointer border-[#D6C1C6]/70 bg-[#FDF9F3] text-[#1C1C18] hover:border-[#8A4C59]'
+                }`}
+              >
+                <p className="text-sm font-semibold">Destination scene</p>
+                <p className={`mt-1 text-xs ${photoOption === 'destination' ? 'text-[#FFD9E4]' : 'text-[#514347]'}`}>
+                  Places cutout over a landmark backdrop.
+                </p>
+              </button>
+            </div>
+
+            {photoOption === 'destination' && isDestinationEnabled && (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#514347]">Landmark destination</label>
+                <select
+                  value={destinationBg}
+                  onChange={(e: any) => setDestinationBg(e.target.value)}
+                  className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25]"
+                >
+                  <option value="london">London Bridge / Big Ben</option>
+                  <option value="niagara">Niagara Falls</option>
+                  <option value="statue">Statue of Liberty</option>
+                </select>
               </div>
             )}
-          </div>
-        </div>
-      </div>
 
-      {/* Step 3: Choose Photograph Presentation Mode */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm space-y-6">
-        <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
-          <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">3</div>
-          <div>
-            <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Choose Photograph Presentation Mode</h3>
-            <p className="text-xs text-[#333039]/70">Select full photo, AI person cutout, or destination background compositing.</p>
-          </div>
-        </div>
+            {processingCutout && (
+              <p className="text-xs font-medium text-[#8A4C59]">Preparing transparent cutout in your browser...</p>
+            )}
+            {cutoutError && (
+              <div className="space-y-2.5 rounded-xl bg-[#FFDAD6]/75 p-4 text-xs text-[#93000A]">
+                <div className="flex items-center gap-2 font-medium">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{cutoutError}</span>
+                </div>
+                <button
+                  onClick={handleRetryCutout}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#93000A] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#BA1A1A]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Retry cutout
+                </button>
+              </div>
+            )}
+          </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <button
-            onClick={() => setPhotoOption('full')}
-            className={`p-4 rounded-2xl border text-left space-y-1 transition-all cursor-pointer ${
-              photoOption === 'full' ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-md' : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30 hover:border-[#C6A56B]'
-            }`}
-          >
-            <p className="font-bold text-sm">A. Full Original Photo</p>
-            <p className={`text-xs ${photoOption === 'full' ? 'text-[#FAF7F2]/80' : 'text-[#333039]/70'}`}>Keeps your complete original photograph intact.</p>
-          </button>
-
-          <button
-            disabled={!cutoutImg || processingCutout || !!cutoutError}
-            onClick={() => setPhotoOption('cutout')}
-            className={`p-4 rounded-2xl border text-left space-y-1 transition-all ${
-              !cutoutImg || processingCutout || !!cutoutError
-                ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
-                : photoOption === 'cutout'
-                ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-md cursor-pointer'
-                : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30 hover:border-[#C6A56B] cursor-pointer'
-            }`}
-          >
-            <p className="font-bold text-sm">B. AI Person Cutout</p>
-            <p className="text-xs opacity-80">Removes background cleanly using browser AI.</p>
-          </button>
-
-          <button
-            disabled={!isDestinationEnabled}
-            onClick={() => {
-              if (isDestinationEnabled) setPhotoOption('destination');
-            }}
-            className={`p-4 rounded-2xl border text-left space-y-1 transition-all ${
-              !isDestinationEnabled
-                ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
-                : photoOption === 'destination'
-                ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-md cursor-pointer'
-                : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30 hover:border-[#C6A56B] cursor-pointer'
-            }`}
-          >
-            <p className="font-bold text-sm">C. Destination Background</p>
-            <p className="text-xs opacity-80">Composites cutout onto landmark scenes.</p>
-          </button>
-        </div>
-
-        {photoOption === 'destination' && isDestinationEnabled && (
-          <div className="pt-2">
-            <label className="block text-xs font-bold text-[#452B3F] uppercase mb-1">Select Landmark Destination</label>
-            <select
-              value={destinationBg}
-              onChange={(e: any) => setDestinationBg(e.target.value)}
-              className="w-full bg-[#FAF7F2] border border-[#C6A56B]/30 rounded-xl px-4 py-3 text-xs font-semibold"
-            >
-              <option value="london">London Bridge / Big Ben</option>
-              <option value="niagara">Niagara Falls</option>
-              <option value="statue">Statue of Liberty</option>
-            </select>
-          </div>
-        )}
-
-        {processingCutout && (
-          <p className="text-xs text-[#C6A56B] font-semibold animate-pulse pt-1">Running browser-side AI background removal...</p>
-        )}
-        {cutoutError && (
-          <div className="bg-rose-50 text-rose-700 text-xs p-4 rounded-2xl border border-rose-200 space-y-2">
-            <div className="flex items-center gap-2 font-medium">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{cutoutError}</span>
+          {/* Step 4: Card Presentation Style */}
+          <section className="space-y-5 rounded-2xl border border-[#D6C1C6]/55 bg-white p-6 shadow-stationery sm:p-8 lg:col-span-5">
+            <div className="flex items-center gap-3 border-b border-[#D6C1C6]/35 pb-4">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#F3DDE2] font-headline text-sm font-semibold text-[#410C25]">4</span>
+              <div>
+                <h2 className="font-headline text-2xl font-semibold text-[#410C25]">Card style</h2>
+                <p className="text-xs text-[#514347]">Add letterpress borders & text, or keep photo-only.</p>
+              </div>
             </div>
-            <button
-              onClick={handleRetryCutout}
-              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" /> Retry Background Removal
-            </button>
-          </div>
-        )}
-      </div>
 
-      {/* Step 4: Choose Greeting Presentation Style */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#C6A56B]/20 shadow-warm space-y-6">
-        <div className="flex items-center gap-3 border-b border-[#F3E7E5] pb-4">
-          <div className="w-8 h-8 rounded-xl bg-[#452B3F] text-[#FAF7F2] font-playfair font-bold flex items-center justify-center text-sm shadow-xs">4</div>
-          <div>
-            <h3 className="text-lg font-playfair font-bold text-[#452B3F]">Choose Greeting Presentation Style</h3>
-            <p className="text-xs text-[#333039]/70">Select card style with decorative borders and text or clean photo-only composition.</p>
-          </div>
-        </div>
-
-        <div className="flex gap-4">
-          <button
-            onClick={() => setPresentationStyle('card')}
-            className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-              presentationStyle === 'card' ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-sm' : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30'
-            }`}
-          >
-            Card Style (Text & Borders)
-          </button>
-          <button
-            onClick={() => setPresentationStyle('photoOnly')}
-            className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-              presentationStyle === 'photoOnly' ? 'bg-[#452B3F] text-[#FAF7F2] border-[#452B3F] shadow-sm' : 'bg-[#FAF7F2] text-[#333039] border-[#C6A56B]/30'
-            }`}
-          >
-            Photo-Only Composition
-          </button>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <button
+                onClick={() => setPresentationStyle('card')}
+                className={`cursor-pointer rounded-xl border px-4 py-3.5 text-left transition-all ${
+                  presentationStyle === 'card'
+                    ? 'border-[#410C25] bg-[#410C25] text-white shadow-stationery'
+                    : 'border-[#D6C1C6]/70 bg-[#FDF9F3] text-[#1C1C18] hover:border-[#8A4C59]'
+                }`}
+              >
+                <p className="text-sm font-semibold">Card style (borders & message)</p>
+                <p className={`mt-0.5 text-xs ${presentationStyle === 'card' ? 'text-[#FFD9E4]' : 'text-[#514347]'}`}>
+                  Framed greeting with your headline and note.
+                </p>
+              </button>
+              <button
+                onClick={() => setPresentationStyle('photoOnly')}
+                className={`cursor-pointer rounded-xl border px-4 py-3.5 text-left transition-all ${
+                  presentationStyle === 'photoOnly'
+                    ? 'border-[#410C25] bg-[#410C25] text-white shadow-stationery'
+                    : 'border-[#D6C1C6]/70 bg-[#FDF9F3] text-[#1C1C18] hover:border-[#8A4C59]'
+                }`}
+              >
+                <p className="text-sm font-semibold">Photo-only composition</p>
+                <p className={`mt-0.5 text-xs ${presentationStyle === 'photoOnly' ? 'text-[#FFD9E4]' : 'text-[#514347]'}`}>
+                  Clean portrait canvas without text overlays.
+                </p>
+              </button>
+            </div>
+          </section>
         </div>
       </div>
 
       {/* Step 5: Preview 4 Distinct Designs & Purchase */}
-      <div className="space-y-8 rounded-[2rem] border border-[#E9DED5] bg-[#F2EAE6] p-5 shadow-[0_16px_45px_rgba(69,43,63,.07)] sm:p-9">
-        <div className="flex flex-col justify-between gap-3 border-b border-[#E5D8D0] px-1 pb-5 text-xs font-medium text-[#5F4D59] sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[#C6A56B] text-white font-bold flex items-center justify-center text-xs">5</div>
-            <span className="text-amber-300 font-bold text-sm">Preview 4 Distinct Design Options (Preview Free • ₹{standardPrice} per Selected Design)</span>
+      <section className="space-y-6 rounded-3xl border border-[#D6C1C6]/60 bg-[#F7F3ED] p-5 sm:p-8">
+        <div className="flex flex-col justify-between gap-3 border-b border-[#D6C1C6]/45 pb-5 sm:flex-row sm:items-end">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#410C25] font-headline text-sm font-semibold text-white">5</span>
+            <div>
+              <h2 className="font-headline text-2xl font-semibold text-[#410C25] sm:text-3xl">
+                Preview your four stationery editions
+              </h2>
+              <p className="mt-1 text-sm text-[#514347]">
+                Preview free · <span className="tabular-nums font-medium text-[#410C25]">₹{standardPrice}</span> per selected high-resolution download
+              </p>
+            </div>
           </div>
-          <span className="text-slate-300 font-medium">Recipient: {recipient || 'Dear'} • {language} • {occasion}</span>
+          <p className="text-xs font-medium text-[#514347]">
+            For {recipient || 'Dear'} · {language} · {occasion}
+          </p>
         </div>
 
         {!hasValidPhoto && (
-          <div className="bg-amber-500/20 text-amber-200 text-xs p-4 rounded-2xl border border-amber-500/30 font-semibold flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>Please upload a valid photograph in Step 2 to enable purchasing Standard Greetings.</span>
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#8C5A12]/25 bg-[#FBF0DC] px-4 py-3 text-xs font-medium text-[#5C3A08]">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#8C5A12]" />
+            <span>Upload a valid photograph in Step 2 to unlock downloads and checkout.</span>
           </div>
         )}
 
         {purchaseError && (
-          <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl border border-rose-200 font-medium flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
+          <div className="flex items-center gap-2.5 rounded-xl bg-[#FFDAD6] px-4 py-3 text-xs font-medium text-[#93000A]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{purchaseError}</span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {[
-            { id: 'des_1', name: 'Design 1: Royal Baroque', ref: stageRef1 },
-            { id: 'des_2', name: 'Design 2: Minimalist Floral', ref: stageRef2 },
-            { id: 'des_3', name: 'Design 3: Festive Garland', ref: stageRef3 },
-            { id: 'des_4', name: 'Design 4: Scenic Vignette', ref: stageRef4 }
-          ].map(d => {
+            { id: 'des_1', name: 'Deep Plum Keepsake', ref: stageRef1 },
+            { id: 'des_2', name: 'Ivory Letterpress', ref: stageRef2 },
+            { id: 'des_3', name: 'Warm Espresso Editorial', ref: stageRef3 },
+            { id: 'des_4', name: 'Classic Ink Vignette', ref: stageRef4 }
+          ].map((d) => {
             const purchaseKey = savedWishId ? `${savedWishId}_${d.id}` : null;
             const isPurchased = purchaseKey ? Boolean(purchasedDesigns[purchaseKey]) : false;
             const purchaseId = purchaseKey ? purchasedDesigns[purchaseKey] : undefined;
 
             return (
-              <div key={d.id} className="flex flex-col items-center space-y-4 rounded-[1.5rem] border border-[#E7DCD4] bg-white p-4 shadow-[0_10px_30px_rgba(69,43,63,.07)] sm:p-6">
-                <div className="flex justify-between items-center w-full text-xs">
-                  <span className="font-bold text-amber-300 text-sm font-playfair">{d.name}</span>
+              <article
+                key={d.id}
+                className="flex flex-col items-center space-y-5 rounded-2xl border border-[#D6C1C6]/55 bg-white p-5 shadow-stationery sm:p-6"
+              >
+                <div className="flex w-full items-center justify-between gap-3">
+                  <h3 className="font-headline text-xl font-semibold text-[#410C25]">{d.name}</h3>
                   {isPurchased ? (
-                    <span className="bg-emerald-500/20 text-emerald-400 font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Purchased
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E2F4E7] px-3 py-1 text-xs font-medium text-[#184626]">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Purchased
                     </span>
                   ) : (
-                    <span className="text-slate-300 font-medium bg-white/5 px-3 py-1 rounded-full">Preview Free (₹{standardPrice})</span>
+                    <span className="tabular-nums text-xs font-medium text-[#514347]">
+                      Preview free · ₹{standardPrice}
+                    </span>
                   )}
                 </div>
 
-                <div className="max-w-full scale-[0.88] origin-top overflow-hidden rounded-2xl border border-[#E9DED5] bg-[#F7F1ED] shadow-inner">
-                  <Stage width={400} height={480} ref={d.ref}>
-                    {renderDesignContent(parseInt(d.id.replace('des_', '')))}
-                  </Stage>
+                <div className="flex w-full justify-center overflow-hidden rounded-xl border border-[#D6C1C6]/45 bg-[#F1EDE7] p-3">
+                  <div className="origin-center scale-[0.82] sm:scale-[0.88] -my-8 sm:-my-5">
+                    <Stage width={400} height={480} ref={d.ref}>
+                      {renderDesignContent(parseInt(d.id.replace('des_', '')))}
+                    </Stage>
+                  </div>
                 </div>
 
-                <div className="w-full pt-1">
+                <div className="w-full">
                   {isPurchased && purchaseId ? (
                     <button
                       onClick={() => handleDownload(purchaseId, d.name)}
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all"
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2E6B40] px-5 py-3 text-sm font-medium text-white shadow-stationery transition-colors hover:bg-[#184626]"
                     >
-                      <Download className="w-4 h-4" /> Download Again (Free)
+                      <Download className="h-4 w-4" /> Download again (free)
                     </button>
                   ) : (
                     <button
                       disabled={savingWish || !hasValidPhoto}
                       onClick={() => handlePurchaseClick(d.id, d.ref, d.name)}
-                      className={`w-full font-bold py-3.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all ${
+                      className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition-colors ${
                         !hasValidPhoto
-                          ? 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-60'
-                          : 'bg-gradient-to-r from-[#C98791] to-[#C6A56B] text-[#FAF7F2] hover:opacity-95 cursor-pointer'
+                          ? 'cursor-not-allowed bg-[#EBE8E2] text-[#847377]'
+                          : 'cursor-pointer bg-[#410C25] text-white shadow-stationery hover:bg-[#5C223B]'
                       }`}
                     >
-                      <CreditCard className="w-4 h-4" /> {savingWish ? 'Saving...' : !hasValidPhoto ? 'Upload Photo to Purchase' : `Purchase & Download (₹${standardPrice})`}
+                      <CreditCard className="h-4 w-4" />
+                      <span className="tabular-nums">
+                        {savingWish ? 'Preparing card...' : !hasValidPhoto ? 'Upload photo to purchase' : `Purchase & download · ₹${standardPrice}`}
+                      </span>
                     </button>
                   )}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
-      </div>
+      </section>
 
       {/* Purchase Confirmation Modal */}
       {confirmingDesign && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6">
-            <button onClick={() => setConfirmingDesign(null)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600 cursor-pointer">
-              <X className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1C18]/50 p-4 backdrop-blur-xs">
+          <div className="stationery-enter relative w-full max-w-md space-y-6 rounded-3xl border border-[#D6C1C6]/60 bg-white p-7 shadow-stationery sm:p-8">
+            <button
+              onClick={() => setConfirmingDesign(null)}
+              aria-label="Close confirmation"
+              className="absolute right-5 top-5 cursor-pointer rounded-full p-1.5 text-[#514347] transition-colors hover:bg-[#F3DDE2] hover:text-[#410C25]"
+            >
+              <X className="h-5 w-5" />
             </button>
-            <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
-                <CreditCard className="w-6 h-6" />
+
+            <div className="space-y-2 text-center">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#F3DDE2] text-[#410C25]">
+                <CreditCard className="h-5 w-5" />
               </div>
-              <h3 className="text-2xl font-bold text-slate-900">Confirm Greeting Purchase</h3>
-              <p className="text-xs text-slate-500">Review purchase details before confirming wallet charge.</p>
+              <h3 className="font-headline text-2xl font-semibold text-[#410C25]">Confirm greeting download</h3>
+              <p className="text-sm text-[#514347]">Review your wallet summary before completing this purchase.</p>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500 font-medium">Selected Design:</span>
-                <span className="font-bold text-slate-900">{confirmingDesign.name}</span>
+            <div className="space-y-3 rounded-2xl border border-[#D6C1C6]/50 bg-[#FDF9F3] p-4 text-sm">
+              <div className="flex justify-between gap-3">
+                <span className="text-[#514347]">Selected edition</span>
+                <span className="font-medium text-[#1C1C18] text-right">{confirmingDesign.name}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500 font-medium">Download Price:</span>
-                <span className="font-bold text-rose-600">₹{standardPrice}</span>
+              <div className="flex justify-between gap-3">
+                <span className="text-[#514347]">Download price</span>
+                <span className="tabular-nums font-semibold text-[#410C25]">₹{standardPrice.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500 font-medium">Current Wallet Balance:</span>
-                <span className="font-bold text-slate-900">₹{customerBalance !== undefined ? customerBalance.toFixed(2) : '0.00'}</span>
+              <div className="flex justify-between gap-3">
+                <span className="text-[#514347]">Current balance</span>
+                <span className="tabular-nums font-medium text-[#1C1C18]">
+                  ₹{customerBalance !== undefined ? customerBalance.toFixed(2) : '0.00'}
+                </span>
               </div>
-              <div className="border-t border-slate-200 pt-2 flex justify-between">
-                <span className="text-slate-700 font-bold">Balance Remaining After:</span>
-                <span className="font-extrabold text-emerald-600">
+              <div className="flex justify-between gap-3 border-t border-[#D6C1C6]/45 pt-3">
+                <span className="font-medium text-[#1C1C18]">Balance after download</span>
+                <span
+                  className={`tabular-nums font-semibold ${
+                    (customerBalance ?? 0) - standardPrice < 0 ? 'text-[#93000A]' : 'text-[#2E6B40]'
+                  }`}
+                >
                   ₹{customerBalance !== undefined ? (customerBalance - standardPrice).toFixed(2) : '0.00'}
                 </span>
               </div>
             </div>
 
-            <p className="text-[11px] text-slate-500 text-center leading-relaxed">
-              Only the selected design will be charged. Re-downloading this design later is completely free.
+            <p className="text-center text-xs leading-relaxed text-[#514347]">
+              Only this selected edition is charged. Re-downloading from your account later is free.
             </p>
 
-            <div className="flex gap-3">
-              <button
-                onClick={executePurchase}
-                className="flex-1 bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3 rounded-xl text-xs shadow-md hover:opacity-95 cursor-pointer"
-              >
-                Confirm Purchase (₹{standardPrice})
-              </button>
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row">
               <button
                 onClick={() => setConfirmingDesign(null)}
-                className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-5 rounded-xl text-xs cursor-pointer"
+                className="cursor-pointer rounded-full border border-[#D6C1C6] bg-white px-5 py-3 text-sm font-medium text-[#410C25] transition-colors hover:bg-[#F3DDE2]/60"
               >
                 Cancel
+              </button>
+              <button
+                onClick={executePurchase}
+                className="flex-1 cursor-pointer rounded-full bg-[#410C25] px-5 py-3 text-sm font-medium text-white shadow-stationery transition-colors hover:bg-[#5C223B]"
+              >
+                <span className="tabular-nums">Confirm & download · ₹{standardPrice}</span>
               </button>
             </div>
           </div>

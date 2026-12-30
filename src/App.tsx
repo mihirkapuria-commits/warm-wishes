@@ -33,7 +33,11 @@ import {
   FileText,
   X,
   Volume2,
-  VolumeX
+  VolumeX,
+  Menu,
+  Eye,
+  EyeOff,
+  Wallet
 } from 'lucide-react';
 
 interface DesignOption {
@@ -169,6 +173,7 @@ export default function App() {
   const [countryCodeInput, setCountryCodeInput] = useState('+91');
   const [phoneInput, setPhoneInput] = useState('');
   const [authError, setAuthError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Wallet Topup state
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
@@ -636,170 +641,160 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50/70 via-amber-50/40 to-sky-50/50 text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#FDF9F3] text-[#1C1C18] flex flex-col font-body">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-rose-100 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setActiveTab('home')}>
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-rose-500/20">
-              <Heart className="w-6 h-6 fill-white/20" />
-            </div>
-            <div>
-              <span className="text-xl font-bold bg-gradient-to-r from-rose-600 to-amber-600 bg-clip-text text-transparent">
-                MyWarmWishes.com
-              </span>
-              <p className="text-xs text-slate-500 font-medium">Personalized Warm Wishes & Image Studio</p>
-            </div>
-          </div>
+      <header className="sticky top-0 z-40 bg-[#FDF9F3]/95 backdrop-blur-md border-b border-[#D6C1C6]/55">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab('home')}
+            className="flex items-center gap-2.5 shrink-0 whitespace-nowrap group focus-visible:outline-2 focus-visible:outline-[#410C25] rounded-lg"
+          >
+            <span className="w-9 h-9 rounded-full bg-[#410C25] text-white flex items-center justify-center shadow-sm">
+              <Heart className="w-4 h-4 fill-white/15" aria-hidden="true" />
+            </span>
+            <span className="font-headline text-[22px] font-semibold tracking-tight text-[#410C25]">
+              MyWarmWishes
+            </span>
+          </button>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-1 lg:space-x-6 text-sm font-medium">
-            <button
-              onClick={() => setActiveTab('home')}
-              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'home' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
-            >
-              Home
-            </button>
-            <button
-              onClick={() => setActiveTab('create')}
-              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${activeTab === 'create' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
-            >
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              Create Greeting
-            </button>
-            <button
-              onClick={() => setActiveTab('occasions')}
-              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'occasions' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
-            >
-              Occasions
-            </button>
-            <button
-              onClick={() => setActiveTab('wallet')}
-              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${activeTab === 'wallet' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
-            >
-              <CreditCard className="w-4 h-4 text-emerald-600" />
-              Wallet & Account
-            </button>
-            <button
-              onClick={() => setActiveTab('blog')}
-              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'blog' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
-            >
-              Blog
-            </button>
-            <button
-              onClick={() => setActiveTab('utilities')}
-              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'utilities' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
-            >
-              Utilities
-            </button>
-            <button
-              onClick={() => setActiveTab('about')}
-              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'about' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
-            >
-              About
-            </button>
-            <button
-              onClick={() => setActiveTab('contact')}
-              className={`px-3 py-2 rounded-lg transition-colors cursor-pointer ${activeTab === 'contact' ? 'text-rose-600 bg-rose-50 font-semibold' : 'text-slate-600 hover:text-rose-600'}`}
-            >
-              Contact Us
-            </button>
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium" aria-label="Main navigation">
+            {[
+              { id: 'occasions' as const, label: 'Occasions' },
+              { id: 'blog' as const, label: 'Journal' },
+              { id: 'utilities' as const, label: 'Utilities' },
+              { id: 'contact' as const, label: 'Contact' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`whitespace-nowrap shrink-0 py-1.5 transition-colors ${
+                  activeTab === item.id
+                    ? 'text-[#410C25] font-semibold border-b-2 border-[#410C25]'
+                    : 'text-[#514347] hover:text-[#410C25]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
 
-          {/* Customer Auth / Wallet Balance */}
-          <div className="hidden md:flex items-center space-x-3">
+          {/* Right Action Zone */}
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            {adminToken && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('admin')}
+                className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#D6C1C6] bg-[#F7F3ED] px-3.5 py-2 text-xs font-semibold text-[#410C25] hover:bg-[#F3DDE2] transition-colors"
+              >
+                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Admin Panel</span>
+              </button>
+            )}
+
             {authToken && customer ? (
-              <div className="flex items-center space-x-3 bg-rose-50/80 border border-rose-200/60 px-3.5 py-1.5 rounded-full">
-                <div
-                  className="flex items-center space-x-2 cursor-pointer"
-                  onClick={() => setActiveTab('wallet')}
-                >
-                  <div className="w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center font-bold text-xs">
-                    {customer.email[0].toUpperCase()}
-                  </div>
-                  <div className="text-left">
-                    <p className="text-xs font-bold text-slate-700 truncate max-w-[120px]">{customer.name || customer.email}</p>
-                    <p className="text-[11px] font-semibold text-emerald-600">Wallet: ₹{customer.balance.toFixed(2)}</p>
-                  </div>
-                </div>
+              <div className="flex items-center gap-2 rounded-full border border-[#D6C1C6]/70 bg-[#F7F3ED] pl-2.5 pr-1.5 py-1">
                 <button
-                  onClick={() => setTopUpModalOpen(true)}
-                  className="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-xs transition-transform active:scale-95"
+                  type="button"
+                  onClick={() => setActiveTab('wallet')}
+                  className="flex items-center gap-2 whitespace-nowrap shrink-0 text-left"
                 >
-                  + Recharge
+                  <span className="w-7 h-7 rounded-full bg-[#410C25] text-white flex items-center justify-center font-semibold text-xs">
+                    {(customer.name || customer.email)[0].toUpperCase()}
+                  </span>
+                  <span className="text-xs font-semibold text-[#1C1C18] tabular-nums">
+                    ₹{customer.balance.toFixed(2)}
+                  </span>
                 </button>
                 <button
-                  onClick={handleLogout}
-                  title="Logout"
-                  className="text-slate-400 hover:text-rose-600 p-1"
+                  type="button"
+                  onClick={() => setTopUpModalOpen(true)}
+                  className="whitespace-nowrap shrink-0 rounded-full bg-[#F3DDE2] hover:bg-[#E7C9D0] text-[#410C25] text-xs font-semibold px-3 py-1.5 transition-colors"
                 >
-                  <LogOut className="w-4 h-4" />
+                  + Add
                 </button>
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }}
-                className="bg-gradient-to-r from-rose-600 to-amber-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-md shadow-rose-500/20 hover:opacity-95 transition-all flex items-center gap-2 cursor-pointer"
+                className="whitespace-nowrap shrink-0 rounded-full px-4 py-2 text-sm font-medium text-[#410C25] hover:bg-[#F3DDE2]/70 transition-colors"
               >
-                <LogIn className="w-4 h-4" />
-                Login / Register
+                My Account
               </button>
             )}
 
-            {!adminToken ? (
-              <button
-                onClick={() => setAdminModalOpen(true)}
-                className="text-slate-400 hover:text-slate-700 p-2 rounded-lg text-xs font-medium flex items-center gap-1 border border-slate-200 cursor-pointer"
-                title="Admin Login"
-              >
-                <Shield className="w-3.5 h-3.5" />
-                Admin
-              </button>
-            ) : (
-              <button
-                onClick={() => setActiveTab('admin')}
-                className="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer"
-              >
-                <Shield className="w-3.5 h-3.5 text-amber-400" />
-                Admin Panel
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('create')}
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-sm font-semibold px-5 py-2.5 shadow-sm transition-colors"
+            >
+              <span>Create Greeting</span>
+            </button>
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center">
+          <div className="md:hidden flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-slate-600 hover:text-rose-600"
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F3ED] border border-[#D6C1C6]/60 text-[#410C25]"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <span className="font-bold text-sm">Menu</span>}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-rose-100 px-4 pt-2 pb-6 space-y-3 shadow-lg">
-            <button onClick={() => { setActiveTab('home'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Home</button>
-            <button onClick={() => { setActiveTab('create'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-rose-600 bg-rose-50 rounded-lg">Create Greeting</button>
-            <button onClick={() => { setActiveTab('occasions'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Occasions</button>
-            <button onClick={() => { setActiveTab('wallet'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Wallet & Account</button>
-            <button onClick={() => { setActiveTab('blog'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Blog</button>
-            <button onClick={() => { setActiveTab('utilities'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Utilities</button>
-            <button onClick={() => { setActiveTab('about'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">About</button>
-            <button onClick={() => { setActiveTab('contact'); setMobileMenuOpen(false); }} className="block w-full text-left px-3 py-2 font-medium text-slate-700">Contact Us</button>
-            <div className="pt-2 border-t border-slate-100">
+          <div className="md:hidden bg-[#F7F3ED] border-t border-[#D6C1C6]/55 px-4 pt-3 pb-6 space-y-1.5 shadow-lg">
+            {[
+              { id: 'home' as const, label: 'Home' },
+              { id: 'occasions' as const, label: 'Occasions' },
+              { id: 'blog' as const, label: 'Journal' },
+              { id: 'utilities' as const, label: 'Utilities' },
+              { id: 'about' as const, label: 'About Us' },
+              { id: 'contact' as const, label: 'Contact' },
+              { id: 'wallet' as const, label: 'My Account & Wallet' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => { setActiveTab(item.id); setMobileMenuOpen(false); }}
+                className={`block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  activeTab === item.id ? 'bg-[#F3DDE2] text-[#410C25] font-semibold' : 'text-[#1C1C18] hover:bg-[#F1EDE7]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => { setActiveTab('create'); setMobileMenuOpen(false); }}
+              className="mt-2 block w-full text-center rounded-full bg-[#410C25] text-white py-2.5 text-sm font-semibold"
+            >
+              Create Your Greeting
+            </button>
+            <div className="pt-3 mt-2 border-t border-[#D6C1C6]/50">
               {authToken && customer ? (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between px-3 py-2 bg-rose-50 rounded-lg">
-                    <span className="text-xs font-bold text-slate-700">{customer.email}</span>
-                    <span className="text-xs font-bold text-emerald-600">₹{customer.balance.toFixed(2)}</span>
+                  <div className="flex items-center justify-between px-3 py-2 bg-white rounded-xl border border-[#D6C1C6]/50">
+                    <span className="text-xs font-medium text-[#1C1C18] truncate max-w-[180px]">{customer.email}</span>
+                    <span className="text-xs font-semibold text-[#2E6B40] tabular-nums">₹{customer.balance.toFixed(2)}</span>
                   </div>
-                  <button onClick={() => { setTopUpModalOpen(true); setMobileMenuOpen(false); }} className="w-full bg-amber-500 text-white py-2 rounded-lg text-xs font-bold">Top Up Wallet</button>
-                  <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="w-full text-center py-2 text-xs font-semibold text-rose-600">Logout</button>
+                  <button type="button" onClick={() => { setTopUpModalOpen(true); setMobileMenuOpen(false); }} className="w-full rounded-full bg-[#F3DDE2] text-[#410C25] py-2 text-xs font-semibold">Recharge Wallet</button>
+                  <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="w-full text-center py-2 text-xs font-semibold text-[#8A4C59]">Sign out</button>
                 </div>
               ) : (
-                <button onClick={() => { setAuthMode('login'); setAuthModalOpen(true); setMobileMenuOpen(false); }} className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-center py-2.5 rounded-xl text-sm font-bold">Login / Register</button>
+                <button type="button" onClick={() => { setAuthMode('login'); setAuthModalOpen(true); setMobileMenuOpen(false); }} className="w-full rounded-full border border-[#D6C1C6] bg-white text-[#410C25] text-center py-2.5 text-sm font-semibold">Sign in / Register</button>
+              )}
+              {adminToken ? (
+                <button type="button" onClick={() => { setActiveTab('admin'); setMobileMenuOpen(false); }} className="mt-2 w-full rounded-full bg-[#1C1C18] text-white py-2 text-xs font-semibold">Admin Panel</button>
+              ) : (
+                <button type="button" onClick={() => { setAdminModalOpen(true); setMobileMenuOpen(false); }} className="mt-2 w-full text-center py-2 text-xs font-medium text-[#514347]">Admin Portal</button>
               )}
             </div>
           </div>
@@ -818,7 +813,7 @@ export default function App() {
         )}
 
         {activeTab === 'create' && (
-          <div className="py-12 bg-[#FAF7F2] min-h-screen">
+          <div className="py-10 sm:py-12 bg-[#FDF9F3] min-h-screen">
             <KonvaGreetingDesigner
               initialOccasion={occasion}
               initialRecipient={recipientName}
@@ -839,274 +834,336 @@ export default function App() {
         )}
 
         {activeTab === 'occasions' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="text-center max-w-2xl mx-auto">
-              <h1 className="text-3xl font-bold text-slate-900">Occasions Library</h1>
-              <p className="text-slate-600 text-sm mt-1">Explore supported occasions for English, Hindi, and Gujarati greetings.</p>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-10">
+            <div className="max-w-2xl">
+              <h1 className="font-headline text-4xl font-semibold tracking-[-0.015em] text-[#410C25]">Occasions Library</h1>
+              <p className="text-[#514347] text-[16px] mt-2 leading-relaxed">Choose a celebration to begin crafting a personalised greeting in your preferred language.</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {['Birthday', 'Anniversary', 'Wedding', 'Diwali / Festivals', 'Christmas & New Year', 'Congratulations', 'Get Well Soon', 'Business Greeting'].map((occ, i) => (
-                <div key={i} className="bg-white p-6 rounded-3xl border border-rose-100 shadow-sm space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
-                    {occ[0]}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {[
+                { name: 'Birthday', note: 'Milestone years and warm family notes' },
+                { name: 'Anniversary', note: 'Celebrate shared journeys together' },
+                { name: 'Wedding', note: 'Blessings for a joyful beginning' },
+                { name: 'Diwali / Festivals', note: 'Glow and warmth for festive seasons' },
+                { name: 'Christmas & New Year', note: 'Year-end wishes across the miles' },
+                { name: 'Congratulations', note: 'Honour proud milestones and news' },
+                { name: 'Get Well Soon', note: 'Gentle comfort and thoughtful care' },
+                { name: 'Business Greeting', note: 'Refined notes for clients and teams' },
+              ].map((occ) => (
+                <button
+                  key={occ.name}
+                  type="button"
+                  onClick={() => { setOccasion(occ.name); setActiveTab('create'); }}
+                  className="group bg-white p-6 rounded-2xl border border-[#D6C1C6]/60 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] text-left flex flex-col justify-between gap-5 transition hover:-translate-y-0.5 hover:border-[#8A4C59]/70"
+                >
+                  <div className="space-y-2.5">
+                    <div className="w-10 h-10 rounded-full bg-[#F3DDE2] text-[#410C25] flex items-center justify-center font-headline text-lg font-semibold">
+                      {occ.name[0]}
+                    </div>
+                    <h3 className="font-headline text-[22px] font-medium text-[#1C1C18] group-hover:text-[#410C25]">{occ.name}</h3>
+                    <p className="text-[13px] leading-relaxed text-[#514347]">{occ.note}</p>
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900">{occ}</h3>
-                  <button onClick={() => { setOccasion(occ); setActiveTab('create'); }} className="text-xs font-bold text-rose-600 hover:underline flex items-center gap-1">
-                    Create Greeting <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                  <span className="text-[13px] font-semibold text-[#410C25] inline-flex items-center gap-1">
+                    Personalise <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </button>
               ))}
             </div>
           </div>
         )}
 
         {activeTab === 'wallet' && (
-          <div className="mx-auto max-w-[1320px] space-y-8 bg-[#FBF8F4] px-4 py-8 font-inter text-[#332431] sm:px-6 lg:px-10 lg:py-12">
+          <div className="min-h-[70vh] bg-[#FDF9F3]">
             {authToken && customer ? (
-              <div className="space-y-8">
-                {/* Prominent Wallet & Profile Hero Card */}
-                <div className="relative isolate overflow-hidden rounded-[2rem] border border-[#6B4A61] bg-[#452B3F] p-7 text-white shadow-[0_24px_65px_rgba(69,43,63,.2)] sm:p-10"><div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-[#C98791]/20 blur-3xl"/><div className="pointer-events-none absolute -bottom-28 left-1/3 -z-10 h-64 w-64 rounded-full bg-[#C6A56B]/15 blur-3xl"/><div className="flex flex-col items-center justify-between gap-8 md:flex-row">
-                  <div className="space-y-2 text-center md:text-left">
-                    <div className="inline-flex items-center gap-1.5 bg-[#C6A56B]/20 text-[#C6A56B] px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
-                      <Shield className="w-3.5 h-3.5" /> Verified Customer Dashboard
+              <div className="mx-auto flex max-w-7xl flex-col lg:flex-row">
+                {/* 256px Persistent Desktop Sidebar */}
+                <aside className="w-full shrink-0 border-b border-[#D6C1C6]/55 bg-[#F7F3ED] p-5 lg:w-64 lg:border-b-0 lg:border-r lg:min-h-[72vh] flex flex-col justify-between gap-6">
+                  <div className="space-y-6">
+                    <div className="flex items-center gap-3 pb-4 border-b border-[#D6C1C6]/50">
+                      <div className="w-10 h-10 rounded-full bg-[#410C25] text-white flex items-center justify-center font-headline text-lg font-semibold shrink-0">
+                        {(customer.name || customer.email)[0].toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-headline text-[18px] font-semibold text-[#410C25] truncate">{customer.name || 'My Account'}</p>
+                        <p className="text-[12px] text-[#514347] truncate">{customer.email}</p>
+                      </div>
                     </div>
-                    <h1 className="text-3xl font-playfair font-bold text-white">{customer.name || customer.email}</h1>
-                    <p className="text-[#FAF7F2]/70 text-xs">{customer.email}</p>
+
+                    <nav className="flex flex-row lg:flex-col gap-1.5 overflow-x-auto" aria-label="Account navigation">
+                      {[
+                        { id: 'wallet' as const, label: 'Wallet Ledger', count: ledger.length, icon: Wallet },
+                        { id: 'creations' as const, label: 'My Creations', count: wishes.length, icon: Sparkles },
+                        { id: 'purchases' as const, label: 'Downloads', count: purchases.length, icon: Download },
+                      ].map(({ id, label, count, icon: Icon }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setDashboardSubTab(id)}
+                          className={`flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                            dashboardSubTab === id
+                              ? 'bg-[#F3DDE2] text-[#410C25] font-semibold'
+                              : 'text-[#514347] hover:bg-[#EBE8E2] hover:text-[#1C1C18]'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2.5">
+                            <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span>{label}</span>
+                          </span>
+                          <span className="font-mono-code text-[11px] tabular-nums opacity-75">{count}</span>
+                        </button>
+                      ))}
+                    </nav>
                   </div>
-                  <div className="w-full min-w-[240px] space-y-3 rounded-2xl border border-white/15 bg-white/10 p-6 text-center backdrop-blur-md md:w-auto">
-                    <p className="text-xs uppercase tracking-wider text-[#FAF7F2]/80 font-bold">Current Wallet Balance</p>
-                    <p className="text-4xl font-extrabold text-[#C6A56B] tabular-nums">₹{customer.balance.toFixed(2)}</p>
-                    <button onClick={() => setTopUpModalOpen(true)} className="w-full bg-[#C6A56B] hover:bg-[#b59359] text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition-all cursor-pointer">
-                      + Recharge Wallet (INR)
+
+                  <div className="hidden lg:flex flex-col gap-2 pt-4 border-t border-[#D6C1C6]/50">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('create')}
+                      className="w-full rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-xs font-semibold py-2.5 transition-colors"
+                    >
+                      Create Greeting
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-medium text-[#514347] hover:text-[#410C25] hover:bg-[#EBE8E2] transition-colors"
+                    >
+                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Sign out</span>
                     </button>
                   </div>
-                </div></div>
+                </aside>
 
-                {/* Segmented Sub-Navigation Tabs */}
-                <div className="flex flex-wrap items-center gap-2 p-1.5 bg-white rounded-2xl border border-[#C6A56B]/20 shadow-xs">
-                  <button
-                    onClick={() => setDashboardSubTab('wallet')}
-                    className={`flex-1 min-w-[140px] py-3 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${dashboardSubTab === 'wallet' ? 'bg-[#452B3F] text-white shadow-md' : 'text-[#333039]/70 hover:text-[#452B3F]'}`}
-                  >
-                    <CreditCard className="w-4 h-4 text-[#C6A56B]" />
-                    Wallet & Transactions ({ledger.length})
-                  </button>
-                  <button
-                    onClick={() => setDashboardSubTab('creations')}
-                    className={`flex-1 min-w-[140px] py-3 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${dashboardSubTab === 'creations' ? 'bg-[#452B3F] text-white shadow-md' : 'text-[#333039]/70 hover:text-[#452B3F]'}`}
-                  >
-                    <Sparkles className="w-4 h-4 text-[#C6A56B]" />
-                    My Creations ({wishes.length})
-                  </button>
-                  <button
-                    onClick={() => setDashboardSubTab('purchases')}
-                    className={`flex-1 min-w-[140px] py-3 px-4 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${dashboardSubTab === 'purchases' ? 'bg-[#452B3F] text-white shadow-md' : 'text-[#333039]/70 hover:text-[#452B3F]'}`}
-                  >
-                    <Gift className="w-4 h-4 text-[#C6A56B]" />
-                    My Purchases & Downloads ({purchases.length})
-                  </button>
-                </div>
-
-                {/* Section 1: Wallet & Transactions */}
-                {dashboardSubTab === 'wallet' && (
-                  <div className="space-y-6 rounded-[1.75rem] border border-[#E9DED5] bg-white p-6 shadow-[0_12px_38px_rgba(69,43,63,.055)] sm:p-8">
-                    <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
-                      <div>
-                        <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Wallet Transaction Ledger</h3>
-                        <p className="text-xs text-[#333039]/70 mt-0.5">Real INR wallet credits and debits history.</p>
-                      </div>
-                      <span className="text-xs font-bold text-[#C6A56B] bg-[#F3E7E5] px-3 py-1 rounded-full">
-                        Balance: ₹{customer.balance.toFixed(2)}
-                      </span>
+                {/* Fluid Main Workspace */}
+                <div className="flex-1 p-5 sm:p-8 lg:p-10 space-y-8">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                      <h1 className="font-headline text-3xl sm:text-[34px] font-semibold text-[#410C25]">
+                        Welcome back, {(customer.name || customer.email.split('@')[0]).split(' ')[0]}
+                      </h1>
+                      <p className="text-[14px] text-[#514347] mt-1">
+                        Manage your stationery wallet, saved drafts, and completed downloads.
+                      </p>
                     </div>
-
-                    {ledger.length === 0 ? (
-                      <div className="text-center py-12 space-y-3">
-                        <div className="w-12 h-12 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center mx-auto">
-                          <CreditCard className="w-6 h-6 text-[#C6A56B]" />
-                        </div>
-                        <p className="text-sm font-bold text-[#452B3F]">No wallet transactions yet</p>
-                        <p className="text-xs text-[#333039]/70">Top up your wallet to start creating and downloading greetings.</p>
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs text-[#333039]">
-                          <thead className="bg-[#FAF7F2] text-[#452B3F] font-bold uppercase tracking-wider">
-                            <tr>
-                              <th className="p-3.5 rounded-l-xl">Type</th>
-                              <th className="p-3.5">Amount (INR)</th>
-                              <th className="p-3.5">Description / Reason</th>
-                              <th className="p-3.5 rounded-r-xl">Date & Time</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#F3E7E5]">
-                            {ledger.map((item, idx) => {
-                              const isCredit = item.type === 'recharge_webhook' || item.type === 'credit';
-                              return (
-                                <tr key={item.id || idx} className="hover:bg-[#FAF7F2]/50 transition-colors">
-                                  <td className="p-3.5 font-bold">
-                                    <span className={`px-2.5 py-1 rounded-full text-[11px] ${isCredit ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                                      {isCredit ? 'Credited (+)' : 'Debited (-)'}
-                                    </span>
-                                  </td>
-                                  <td className={`p-3.5 font-extrabold tabular-nums ${isCredit ? 'text-emerald-700' : 'text-rose-700'}`}>
-                                    {isCredit ? `+₹${Number(item.amount_inr).toFixed(2)}` : `-₹${Number(item.amount_inr).toFixed(2)}`}
-                                  </td>
-                                  <td className="p-3.5 font-medium text-[#333039]">{item.notes || item.type}</td>
-                                  <td className="p-3.5 text-[#333039]/70 tabular-nums">{new Date(item.created_at).toLocaleString()}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setTopUpModalOpen(true)}
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-sm font-semibold px-6 py-2.5 shadow-sm transition-colors self-start sm:self-auto"
+                    >
+                      <span>Recharge Wallet</span>
+                    </button>
                   </div>
-                )}
 
-                {/* Section 2: My Creations */}
-                {dashboardSubTab === 'creations' && (
-                  <div className="space-y-6 rounded-[1.75rem] border border-[#E9DED5] bg-white p-6 shadow-[0_12px_38px_rgba(69,43,63,.055)] sm:p-8">
-                    <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
-                      <div>
-                        <h3 className="text-xl font-playfair font-bold text-[#452B3F]">My Saved Creations</h3>
-                        <p className="text-xs text-[#333039]/70 mt-0.5">Your saved greeting designs. Deleting a saved design will not affect completed purchases.</p>
-                      </div>
-                      <button onClick={() => setActiveTab('create')} className="bg-[#452B3F] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs hover:bg-[#333039] transition-colors cursor-pointer">
-                        + Create New Greeting
-                      </button>
+                  {/* Crisp KPI Strip */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="rounded-2xl border border-[#D6C1C6]/60 bg-white p-5">
+                      <p className="text-[12px] font-medium text-[#514347]">Available wallet balance</p>
+                      <p className="mt-1.5 font-headline text-3xl font-semibold text-[#410C25] tabular-nums">
+                        ₹{customer.balance.toFixed(2)}
+                      </p>
                     </div>
+                    <div className="rounded-2xl border border-[#D6C1C6]/60 bg-white p-5">
+                      <p className="text-[12px] font-medium text-[#514347]">Saved creations</p>
+                      <p className="mt-1.5 font-headline text-3xl font-semibold text-[#1C1C18] tabular-nums">
+                        {wishes.length}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-[#D6C1C6]/60 bg-white p-5">
+                      <p className="text-[12px] font-medium text-[#514347]">Completed purchases</p>
+                      <p className="mt-1.5 font-headline text-3xl font-semibold text-[#1C1C18] tabular-nums">
+                        {purchases.length}
+                      </p>
+                    </div>
+                  </div>
 
-                    {wishes.length === 0 ? (
-                      <div className="text-center py-16 space-y-3">
-                        <div className="w-12 h-12 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center mx-auto">
-                          <Sparkles className="w-6 h-6 text-[#C6A56B]" />
+                  {/* Section 1: Wallet & Transactions */}
+                  {dashboardSubTab === 'wallet' && (
+                    <div className="rounded-2xl border border-[#D6C1C6]/60 bg-white shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] overflow-hidden">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-5 border-b border-[#D6C1C6]/45">
+                        <div>
+                          <h2 className="font-headline text-[24px] font-semibold text-[#410C25]">Wallet transaction ledger</h2>
+                          <p className="text-[13px] text-[#514347]">Every credit and greeting debit in INR.</p>
                         </div>
-                        <p className="text-sm font-bold text-[#452B3F]">No saved greeting designs yet</p>
-                        <p className="text-xs text-[#333039]/70">Create a personalized greeting card to see it saved here.</p>
-                        <button onClick={() => setActiveTab('create')} className="mt-2 bg-[#452B3F] text-white text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer">
-                          Start Creating Now
+                      </div>
+
+                      {ledger.length === 0 ? (
+                        <div className="text-center py-14 px-6 space-y-2.5">
+                          <Wallet className="w-8 h-8 text-[#8A4C59] mx-auto" aria-hidden="true" />
+                          <p className="font-headline text-xl font-medium text-[#410C25]">No wallet transactions yet</p>
+                          <p className="text-[13px] text-[#514347]">Add funds to your wallet to start purchasing high-resolution greetings.</p>
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-[13px] text-[#1C1C18]">
+                            <thead className="bg-[#F7F3ED] text-[#514347] text-[12px] font-semibold border-b border-[#D6C1C6]/45">
+                              <tr>
+                                <th className="px-6 py-3.5">Status</th>
+                                <th className="px-6 py-3.5">Amount</th>
+                                <th className="px-6 py-3.5">Description</th>
+                                <th className="px-6 py-3.5">Date &amp; time</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#D6C1C6]/35">
+                              {ledger.map((item, idx) => {
+                                const isCredit = item.type === 'recharge_webhook' || item.type === 'credit';
+                                return (
+                                  <tr key={item.id || idx} className="hover:bg-[#FDF9F3] transition-colors">
+                                    <td className={`px-6 py-4 font-semibold ${isCredit ? 'text-[#2E6B40]' : 'text-[#8A4C59]'}`}>
+                                      {isCredit ? 'Credited' : 'Debited'}
+                                    </td>
+                                    <td className={`px-6 py-4 font-mono-code font-medium tabular-nums ${isCredit ? 'text-[#2E6B40]' : 'text-[#1C1C18]'}`}>
+                                      {isCredit ? `+₹${Number(item.amount_inr).toFixed(2)}` : `-₹${Number(item.amount_inr).toFixed(2)}`}
+                                    </td>
+                                    <td className="px-6 py-4 text-[#514347]">{item.notes || item.type}</td>
+                                    <td className="px-6 py-4 font-mono-code text-[12px] text-[#847377] tabular-nums whitespace-nowrap">
+                                      {new Date(item.created_at).toLocaleString()}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Section 2: My Creations */}
+                  {dashboardSubTab === 'creations' && (
+                    <div className="space-y-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h2 className="font-headline text-[24px] font-semibold text-[#410C25]">Saved creations</h2>
+                          <p className="text-[13px] text-[#514347]">Deleting a draft will never affect completed purchases.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('create')}
+                          className="rounded-full border border-[#D6C1C6] bg-white hover:bg-[#F3DDE2]/70 text-[#410C25] text-xs font-semibold px-4 py-2 transition-colors self-start sm:self-auto"
+                        >
+                          + New Greeting
                         </button>
                       </div>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {wishes.map(wish => {
-                          const hasPurchased = purchases.some(p => p.wish_id === wish.id);
-                          return (
-                            <div key={wish.id} className="bg-[#FAF7F2] border border-[#C6A56B]/20 rounded-2xl p-5 space-y-4 flex flex-col justify-between shadow-xs">
-                              <div className="space-y-3">
-                                <WishThumbnail wish={wish} customerId={customer?.id || ''} token={authToken} />
-                                <div className="space-y-1">
-                                  <div className="flex items-center justify-between text-xs">
-                                    <span className="font-bold text-[#452B3F] bg-[#F3E7E5] px-2.5 py-1 rounded-full uppercase tracking-wider">
-                                      {wish.occasion}
-                                    </span>
-                                    <span className="text-[#333039]/60 tabular-nums">
-                                      {new Date(wish.created_at).toLocaleDateString()}
-                                    </span>
-                                  </div>
-                                  <h4 className="text-base font-playfair font-bold text-[#452B3F]">
-                                    For {wish.recipient_name}
-                                  </h4>
-                                  <div className="text-xs text-[#333039]/70 space-y-1">
-                                    <p>Language: <span className="font-semibold">{wish.language}</span></p>
-                                    {wish.relationship && <p>Relationship: <span className="font-semibold">{wish.relationship}</span></p>}
-                                    {hasPurchased && <p className="text-emerald-700 font-bold">✓ Purchased & Downloadable</p>}
+
+                      {wishes.length === 0 ? (
+                        <div className="rounded-2xl border border-[#D6C1C6]/60 bg-white text-center py-14 px-6 space-y-3">
+                          <Sparkles className="w-8 h-8 text-[#8A4C59] mx-auto" aria-hidden="true" />
+                          <p className="font-headline text-xl font-medium text-[#410C25]">No saved greeting designs yet</p>
+                          <p className="text-[13px] text-[#514347]">Create a personalised greeting card to see it saved here.</p>
+                          <button type="button" onClick={() => setActiveTab('create')} className="mt-1 rounded-full bg-[#410C25] text-white text-xs font-semibold px-6 py-2.5">
+                            Start creating
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                          {wishes.map((wish) => {
+                            const hasPurchased = purchases.some((p) => p.wish_id === wish.id);
+                            return (
+                              <div key={wish.id} className="bg-white border border-[#D6C1C6]/60 rounded-2xl p-4 space-y-4 flex flex-col justify-between shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)]">
+                                <div className="space-y-3">
+                                  <WishThumbnail wish={wish} customerId={customer?.id || ''} token={authToken} />
+                                  <div className="space-y-1">
+                                    <p className="text-[12px] text-[#8A4C59] font-medium tabular-nums">
+                                      {wish.occasion} · {new Date(wish.created_at).toLocaleDateString()}
+                                    </p>
+                                    <h3 className="font-headline text-[21px] font-medium text-[#410C25]">
+                                      For {wish.recipient_name}
+                                    </h3>
+                                    <p className="text-[12px] text-[#514347]">
+                                      {wish.language}{wish.relationship ? ` · ${wish.relationship}` : ''}
+                                      {hasPurchased ? <span className="text-[#2E6B40] font-semibold"> · Purchased</span> : null}
+                                    </p>
                                   </div>
                                 </div>
+
+                                <div className="flex items-center gap-2 pt-3 border-t border-[#D6C1C6]/40">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleContinueEditing(wish)}
+                                    className="flex-1 rounded-full border border-[#D6C1C6] bg-[#FDF9F3] text-[#410C25] hover:bg-[#F3DDE2] text-xs font-semibold py-2 transition-colors"
+                                  >
+                                    Continue Editing
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => { setWishToDelete(wish); setDeleteModalOpen(true); }}
+                                    className="rounded-full px-3.5 py-2 text-xs font-semibold text-[#93000A] hover:bg-[#FFDAD6] transition-colors"
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
                               </div>
-
-                              <div className="flex items-center justify-between pt-3 border-t border-[#F3E7E5] gap-2">
-                                <button
-                                  onClick={() => handleContinueEditing(wish)}
-                                  className="flex-1 bg-white border border-[#C6A56B]/40 text-[#452B3F] hover:bg-[#F3E7E5]/50 text-xs font-bold py-2 rounded-xl transition-colors text-center cursor-pointer"
-                                >
-                                  Continue Editing
-                                </button>
-                                <button
-                                  onClick={() => { setWishToDelete(wish); setDeleteModalOpen(true); }}
-                                  className="bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-3 py-2 rounded-xl transition-colors cursor-pointer"
-                                  title="Delete Saved Design"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Section 3: My Purchases & Downloads */}
-                {dashboardSubTab === 'purchases' && (
-                  <div className="space-y-6 rounded-[1.75rem] border border-[#E9DED5] bg-white p-6 shadow-[0_12px_38px_rgba(69,43,63,.055)] sm:p-8">
-                    <div className="flex items-center justify-between border-b border-[#F3E7E5] pb-4">
-                      <div>
-                        <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Completed Purchases & Downloads</h3>
-                        <p className="text-xs text-[#333039]/70 mt-0.5">Download previously purchased greetings again without paying a second time.</p>
-                      </div>
-                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-                        {purchases.length} Successful Purchase{purchases.length === 1 ? '' : 's'}
-                      </span>
-                    </div>
-
-                    {purchases.length === 0 ? (
-                      <div className="text-center py-16 space-y-3">
-                        <div className="w-12 h-12 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center mx-auto">
-                          <Gift className="w-6 h-6 text-[#C6A56B]" />
+                            );
+                          })}
                         </div>
-                        <p className="text-sm font-bold text-[#452B3F]">No completed purchases yet</p>
-                        <p className="text-xs text-[#333039]/70">Purchased greetings will appear here with unlimited free re-downloads.</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        {purchases.map(p => (
-                          <div key={p.id} className="bg-[#FAF7F2] border border-[#C6A56B]/20 p-5 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                <span className="bg-emerald-100 text-emerald-800 font-bold text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                                  Purchased
-                                </span>
-                                <span className="text-xs text-[#333039]/60 tabular-nums">
-                                  {new Date(p.created_at).toLocaleString()}
-                                </span>
-                              </div>
-                              <h4 className="font-playfair font-bold text-[#452B3F] text-base">
-                                {p.occasion} Greeting for {p.recipient_name}
-                              </h4>
-                              <p className="text-xs text-[#333039]/70">
-                                Amount Paid: <span className="font-extrabold text-[#452B3F] tabular-nums">₹{p.price_inr}</span> • Design ID: {p.design_id}
-                              </p>
-                            </div>
+                      )}
+                    </div>
+                  )}
 
-                            <button
-                              onClick={() => handleSecureDownload(p.id)}
-                              className="w-full sm:w-auto bg-[#452B3F] hover:bg-[#333039] text-[#FAF7F2] text-xs font-bold px-6 py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                            >
-                              <Download className="w-4 h-4 text-[#C6A56B]" />
-                              Download Again (Free)
-                            </button>
-                          </div>
-                        ))}
+                  {/* Section 3: My Purchases & Downloads */}
+                  {dashboardSubTab === 'purchases' && (
+                    <div className="space-y-5">
+                      <div>
+                        <h2 className="font-headline text-[24px] font-semibold text-[#410C25]">Purchases &amp; downloads</h2>
+                        <p className="text-[13px] text-[#514347]">Re-download any purchased greeting anytime at no extra cost.</p>
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      {purchases.length === 0 ? (
+                        <div className="rounded-2xl border border-[#D6C1C6]/60 bg-white text-center py-14 px-6 space-y-2.5">
+                          <Gift className="w-8 h-8 text-[#8A4C59] mx-auto" aria-hidden="true" />
+                          <p className="font-headline text-xl font-medium text-[#410C25]">No completed purchases yet</p>
+                          <p className="text-[13px] text-[#514347]">Purchased greetings will appear here with unlimited free re-downloads.</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3.5">
+                          {purchases.map((p) => (
+                            <div key={p.id} className="bg-white border border-[#D6C1C6]/60 p-5 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.05)]">
+                              <div className="space-y-1">
+                                <p className="text-[12px] font-medium text-[#2E6B40] tabular-nums">
+                                  Purchased · <span className="font-mono-code text-[#847377]">{new Date(p.created_at).toLocaleString()}</span>
+                                </p>
+                                <h3 className="font-headline text-[22px] font-medium text-[#410C25]">
+                                  {p.occasion} greeting for {p.recipient_name}
+                                </h3>
+                                <p className="text-[13px] text-[#514347] tabular-nums">
+                                  Paid ₹{p.price_inr} · Design <span className="font-mono-code text-[12px]">{p.design_id}</span>
+                                </p>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSecureDownload(p.id)}
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-xs font-semibold px-6 py-3 transition-colors shrink-0"
+                              >
+                                <Download className="w-4 h-4" aria-hidden="true" />
+                                <span>Download Again</span>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
-              <div className="text-center py-20 bg-white rounded-3xl border border-[#C6A56B]/20 p-12 space-y-4 max-w-lg mx-auto shadow-warm">
-                <div className="w-12 h-12 rounded-2xl bg-[#F3E7E5] text-[#452B3F] flex items-center justify-center mx-auto">
-                  <User className="w-6 h-6 text-[#C6A56B]" />
+              <div className="mx-auto max-w-md px-4 py-20 text-center">
+                <div className="rounded-3xl border border-[#D6C1C6]/60 bg-white p-10 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.08)] space-y-4">
+                  <div className="w-12 h-12 rounded-full bg-[#F3DDE2] text-[#410C25] flex items-center justify-center mx-auto">
+                    <User className="w-6 h-6" aria-hidden="true" />
+                  </div>
+                  <h2 className="font-headline text-3xl font-semibold text-[#410C25]">Sign in to your account</h2>
+                  <p className="text-[14px] text-[#514347] leading-relaxed">
+                    Access your wallet balance, saved greeting drafts, and downloadable purchases.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }}
+                    className="w-full rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white font-semibold py-3 text-sm transition-colors"
+                  >
+                    Sign In or Register
+                  </button>
                 </div>
-                <h2 className="text-2xl font-playfair font-bold text-[#452B3F]">Customer Login Required</h2>
-                <p className="text-xs text-[#333039]/70 leading-relaxed">
-                  Please log in or register to access your wallet balance, saved creations, and downloadable purchases.
-                </p>
-                <button onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }} className="w-full bg-[#452B3F] text-[#FAF7F2] font-bold py-3.5 rounded-xl text-sm shadow-md cursor-pointer">
-                  Login Now
-                </button>
               </div>
             )}
           </div>
@@ -1116,35 +1173,39 @@ export default function App() {
           adminToken ? (
             <AdminPortal token={adminToken} onLogout={() => { setAdminToken(null); localStorage.removeItem('mww_admin_token'); setActiveTab('home'); }} />
           ) : (
-            <div className="max-w-md mx-auto px-4 py-12 text-center">
-              <div className="rounded-3xl border border-rose-100 bg-white p-8 shadow-xl space-y-4">
-                <Shield className="mx-auto h-10 w-10 text-rose-600" />
-                <h2 className="text-2xl font-bold text-slate-900">Admin login required</h2>
-                <p className="text-sm text-slate-500">Sign in with your authorised Google administrator account to open the management portal.</p>
-                <button onClick={() => setAdminModalOpen(true)} className="rounded-xl bg-rose-600 px-5 py-3 font-bold text-white">Google Admin Login</button>
+            <div className="max-w-md mx-auto px-4 py-20 text-center">
+              <div className="rounded-3xl border border-[#D6C1C6]/60 bg-white p-10 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.08)] space-y-4">
+                <div className="w-12 h-12 rounded-full bg-[#F3DDE2] text-[#410C25] flex items-center justify-center mx-auto">
+                  <Shield className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <h2 className="font-headline text-3xl font-semibold text-[#410C25]">Admin sign in required</h2>
+                <p className="text-[14px] text-[#514347]">Sign in with your authorised Google administrator account to open the management console.</p>
+                <button type="button" onClick={() => setAdminModalOpen(true)} className="w-full rounded-full bg-[#410C25] hover:bg-[#5C223B] px-5 py-3 text-sm font-semibold text-white transition-colors">
+                  Google Admin Sign In
+                </button>
               </div>
             </div>
           )
         )}
 
         {activeTab === 'about' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
-              <h1 className="text-3xl font-extrabold text-slate-900">About MyWarmWishes.com</h1>
-              <p className="text-slate-600 leading-relaxed">
-                MyWarmWishes.com is a production platform delivering thoughtful, personalized warm wishes and AI image greetings. Standard greetings preserve your original photograph and identity, while advanced AI scene editing is also available.
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-[#D6C1C6]/60 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] space-y-5">
+              <h1 className="font-headline text-4xl font-semibold text-[#410C25]">About MyWarmWishes</h1>
+              <p className="text-[16px] text-[#514347] leading-relaxed">
+                MyWarmWishes is a personalised greeting-card platform crafted for thoughtful family wishes and keepsakes. Standard greetings preserve your original photograph and identity, while advanced scene styling is also available when you choose it.
               </p>
             </div>
           </div>
         )}
 
         {activeTab === 'privacy' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6 text-slate-700 text-sm leading-relaxed">
-              <div className="border-b border-slate-200 pb-6 space-y-2">
-                <h1 className="text-3xl font-extrabold text-slate-900">PRIVACY POLICY</h1>
-                <p className="text-xs font-semibold text-rose-600">For My Warm Wishes (https://www.mywarmwishes.com)</p>
-                <p className="text-xs text-slate-500">Effective Date: December 24, 2026 | Last Updated: December 24, 2026</p>
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-[#D6C1C6]/60 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] space-y-6 text-[#514347] text-sm leading-relaxed">
+              <div className="border-b border-[#D6C1C6]/50 pb-6 space-y-1.5">
+                <h1 className="font-headline text-4xl font-semibold text-[#410C25]">Privacy Policy</h1>
+                <p className="text-[13px] font-medium text-[#8A4C59]">My Warm Wishes (https://www.mywarmwishes.com)</p>
+                <p className="text-xs text-[#847377]">Effective Date: December 24, 2026 · Last Updated: December 24, 2026</p>
               </div>
 
               <div className="space-y-6">
@@ -1314,45 +1375,41 @@ export default function App() {
         )}
 
         {activeTab === 'contact' && (
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-rose-100 shadow-sm space-y-6">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+            <div className="bg-white p-8 sm:p-12 rounded-3xl border border-[#D6C1C6]/60 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] space-y-8">
               <div className="text-center space-y-2">
-                <h1 className="text-3xl font-extrabold text-slate-900">Contact Us</h1>
-                <p className="text-slate-600 text-sm">We'd love to hear from you. Get in touch with our team in Mumbai, India.</p>
+                <h1 className="font-headline text-4xl font-semibold text-[#410C25]">Contact Us</h1>
+                <p className="text-[#514347] text-[15px]">We would love to hear from you. Reach our team in Mumbai, India.</p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-100">
-                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3">
-                  <h3 className="font-bold text-slate-900 text-base">Office Address</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    My Warm Wishes<br />
-                    Mumbai, India
-                  </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                <div className="bg-[#F7F3ED] p-5 rounded-2xl border border-[#D6C1C6]/50 space-y-1.5">
+                  <h3 className="font-headline text-[20px] font-medium text-[#410C25]">Office Address</h3>
+                  <p className="text-[13px] text-[#514347] leading-relaxed">My Warm Wishes · Mumbai, India</p>
                 </div>
-                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3">
-                  <h3 className="font-bold text-slate-900 text-base">Email Support</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    For inquiries, support, or feedback:<br />
-                    <a href="mailto:support@mywarmwishes.com" className="text-rose-600 font-bold hover:underline">support@mywarmwishes.com</a>
+                <div className="bg-[#F7F3ED] p-5 rounded-2xl border border-[#D6C1C6]/50 space-y-1.5">
+                  <h3 className="font-headline text-[20px] font-medium text-[#410C25]">Email Support</h3>
+                  <p className="text-[13px] text-[#514347] leading-relaxed">
+                    <a href="mailto:support@mywarmwishes.com" className="text-[#410C25] font-semibold hover:underline">support@mywarmwishes.com</a>
                   </p>
                 </div>
               </div>
 
-              <form onSubmit={(e) => { e.preventDefault(); alert('Thank you for reaching out! Our support team will get back to you at support@mywarmwishes.com within 24 hours.'); }} className="space-y-4 pt-4">
-                <h3 className="font-bold text-slate-900 text-base">Send Us a Message</h3>
+              <form onSubmit={(e) => { e.preventDefault(); alert('Thank you for reaching out! Our support team will get back to you at support@mywarmwishes.com within 24 hours.'); }} className="space-y-4 pt-2 border-t border-[#D6C1C6]/40">
+                <h3 className="font-headline text-[22px] font-medium text-[#410C25] pt-2">Send a note</h3>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Your Name</label>
-                  <input type="text" required placeholder="Amit Patel" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                  <label className="block text-[12px] font-medium text-[#514347] mb-1.5">Your name</label>
+                  <input type="text" required placeholder="Amit Patel" className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-3 text-sm text-[#1C1C18]" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Email Address</label>
-                  <input type="email" required placeholder="amit@example.com" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                  <label className="block text-[12px] font-medium text-[#514347] mb-1.5">Email address</label>
+                  <input type="email" required placeholder="amit@example.com" className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-3 text-sm text-[#1C1C18]" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Message</label>
-                  <textarea rows={4} required placeholder="How can we help you today?" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+                  <label className="block text-[12px] font-medium text-[#514347] mb-1.5">Message</label>
+                  <textarea rows={4} required placeholder="How can we help you today?" className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-3 text-sm text-[#1C1C18]" />
                 </div>
-                <button type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3.5 rounded-xl shadow-sm text-sm transition-all cursor-pointer">
+                <button type="submit" className="w-full rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white font-semibold py-3.5 text-sm transition-colors">
                   Send Message
                 </button>
               </form>
@@ -1361,62 +1418,75 @@ export default function App() {
         )}
 
         {activeTab === 'blog' && (
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="text-center space-y-2">
-              <span className="text-xs font-bold bg-rose-50 text-rose-600 px-3 py-1 rounded-full uppercase tracking-wider">MyWarmWishes Journal</span>
-              <h1 className="text-3xl font-extrabold text-slate-950">Blog & Celebration Guides</h1>
-              <p className="text-slate-600 text-sm">Ideas, cultural insights and inspiration for every celebration.</p>
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
+            <div className="max-w-2xl">
+              <p className="text-[12px] font-medium text-[#8A4C59] mb-1.5">MyWarmWishes Journal</p>
+              <h1 className="font-headline text-4xl font-semibold text-[#410C25]">Celebration Guides &amp; Notes</h1>
+              <p className="text-[#514347] text-[15px] mt-2">Ideas, cultural insights, and inspiration for every milestone.</p>
             </div>
 
             {selectedBlogPost ? (
-              <article className="rounded-3xl border border-rose-100 bg-white p-8 shadow-sm space-y-4">
-                <button onClick={() => setSelectedBlogPost(null)} className="text-sm font-bold text-rose-600">← Back to all posts</button>
-                {selectedBlogPost.cover_image_url && <img src={selectedBlogPost.cover_image_url} alt="" className="w-full max-h-96 rounded-2xl object-cover"/>}
-                <p className="text-xs text-slate-500">{selectedBlogPost.category} · {selectedBlogPost.published_at}</p>
-                <h2 className="text-2xl font-extrabold">{selectedBlogPost.title}</h2>
-                <p className="whitespace-pre-wrap leading-7 text-slate-700">{selectedBlogPost.content}</p>
+              <article className="rounded-3xl border border-[#D6C1C6]/60 bg-white p-8 sm:p-10 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] space-y-5">
+                <button type="button" onClick={() => setSelectedBlogPost(null)} className="text-sm font-semibold text-[#410C25] hover:text-[#8A4C59]">← Back to all articles</button>
+                {selectedBlogPost.cover_image_url && <img src={selectedBlogPost.cover_image_url} alt="" className="w-full max-h-96 rounded-2xl object-cover" />}
+                <p className="text-xs text-[#8A4C59] tabular-nums">{selectedBlogPost.category} · {selectedBlogPost.published_at}</p>
+                <h2 className="font-headline text-3xl font-semibold text-[#410C25]">{selectedBlogPost.title}</h2>
+                <p className="whitespace-pre-wrap leading-7 text-[#514347]">{selectedBlogPost.content}</p>
               </article>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {(publicContent.posts || []).map((post:any) => (
-                  <button key={post.id} onClick={() => setSelectedBlogPost(post)} className="text-left bg-white p-6 rounded-2xl border border-slate-200 space-y-3 hover:shadow-md">
-                    {post.cover_image_url && <img src={post.cover_image_url} alt="" className="w-full h-44 rounded-xl object-cover"/>}
-                    <span className="text-xs font-bold text-rose-600">{post.category || 'Celebration Guide'}</span>
-                    <h3 className="text-lg font-bold text-slate-900">{post.title}</h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">{post.excerpt}</p>
-                    <span className="text-sm font-bold text-rose-600">Read article →</span>
+                {(publicContent.posts || []).map((post: any) => (
+                  <button
+                    key={post.id}
+                    type="button"
+                    onClick={() => setSelectedBlogPost(post)}
+                    className="group text-left bg-white p-6 rounded-2xl border border-[#D6C1C6]/60 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.05)] space-y-3 hover:-translate-y-0.5 hover:border-[#8A4C59]/70 transition"
+                  >
+                    {post.cover_image_url && <img src={post.cover_image_url} alt="" className="w-full h-44 rounded-xl object-cover" />}
+                    <p className="text-[12px] font-medium text-[#8A4C59]">{post.category || 'Celebration Guide'}</p>
+                    <h3 className="font-headline text-[23px] font-medium text-[#1C1C18] group-hover:text-[#410C25]">{post.title}</h3>
+                    <p className="text-[14px] text-[#514347] leading-relaxed">{post.excerpt}</p>
+                    <span className="text-[13px] font-semibold text-[#410C25] inline-flex items-center gap-1">Read article →</span>
                   </button>
                 ))}
-                {(!publicContent.posts || publicContent.posts.length===0) && <p className="col-span-2 rounded-2xl border bg-white p-8 text-center text-slate-500">New celebration guides will appear here soon.</p>}
+                {(!publicContent.posts || publicContent.posts.length === 0) && (
+                  <p className="col-span-2 rounded-2xl border border-[#D6C1C6]/60 bg-white p-10 text-center text-[#514347]">
+                    New celebration guides will appear here soon.
+                  </p>
+                )}
               </div>
             )}
           </div>
         )}
 
         {activeTab === 'utilities' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-            <div className="text-center space-y-2">
-              <span className="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full uppercase tracking-wider">MyWarmWishes Toolset</span>
-              <h1 className="text-3xl font-extrabold text-slate-950">Celebration Utilities & Tools</h1>
-              <p className="text-slate-600 text-sm">Useful tools for creating and planning greetings.</p>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
+            <div className="max-w-2xl">
+              <p className="text-[12px] font-medium text-[#8A4C59] mb-1.5">MyWarmWishes Toolset</p>
+              <h1 className="font-headline text-4xl font-semibold text-[#410C25]">Celebration Utilities &amp; Tools</h1>
+              <p className="text-[#514347] text-[15px] mt-2">Helpful tools for creating and planning thoughtful greetings.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
-                <h3 className="text-base font-bold text-slate-900">Greeting Studio</h3>
-                <p className="text-sm text-slate-600">Create and personalise a greeting design.</p>
-                <button onClick={() => setActiveTab('create')} className="bg-rose-600 text-white text-xs font-bold px-4 py-2 rounded-xl">Launch Greeting Studio</button>
+              <div className="bg-white p-6 rounded-2xl border border-[#D6C1C6]/60 space-y-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.05)]">
+                <h3 className="font-headline text-[22px] font-medium text-[#410C25]">Greeting Studio</h3>
+                <p className="text-[14px] text-[#514347]">Create and personalise a greeting design with your photo and message.</p>
+                <button type="button" onClick={() => setActiveTab('create')} className="rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-xs font-semibold px-5 py-2.5 transition-colors">Launch Greeting Studio</button>
               </div>
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
-                <h3 className="text-base font-bold text-slate-900">Wallet & Download History</h3>
-                <p className="text-sm text-slate-600">Review wallet balance, transactions and purchased greeting downloads.</p>
-                <button onClick={() => setActiveTab('wallet')} className="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">Open Wallet & History</button>
+              <div className="bg-white p-6 rounded-2xl border border-[#D6C1C6]/60 space-y-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.05)]">
+                <h3 className="font-headline text-[22px] font-medium text-[#410C25]">Wallet &amp; Download History</h3>
+                <p className="text-[14px] text-[#514347]">Review wallet balance, ledger transactions, and purchased downloads.</p>
+                <button type="button" onClick={() => setActiveTab('wallet')} className="rounded-full border border-[#D6C1C6] bg-[#FDF9F3] hover:bg-[#F3DDE2] text-[#410C25] text-xs font-semibold px-5 py-2.5 transition-colors">Open Account &amp; Wallet</button>
               </div>
-              {(publicContent.utilities || []).map((utility:any) => (
-                <div key={utility.id} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
-                  <h3 className="text-base font-bold text-slate-900">{utility.title}</h3>
-                  <p className="text-sm text-slate-600">{utility.description}</p>
-                  {utility.target_url && <a href={utility.target_url} target="_blank" rel="noreferrer" className="inline-block bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">Open utility</a>}
+              {(publicContent.utilities || []).map((utility: any) => (
+                <div key={utility.id} className="bg-white p-6 rounded-2xl border border-[#D6C1C6]/60 space-y-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.05)]">
+                  <h3 className="font-headline text-[22px] font-medium text-[#410C25]">{utility.title}</h3>
+                  <p className="text-[14px] text-[#514347]">{utility.description}</p>
+                  {utility.target_url && (
+                    <a href={utility.target_url} target="_blank" rel="noreferrer" className="inline-block rounded-full border border-[#D6C1C6] bg-[#FDF9F3] hover:bg-[#F3DDE2] text-[#410C25] text-xs font-semibold px-5 py-2.5 transition-colors">
+                      Open utility
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
@@ -1426,127 +1496,190 @@ export default function App() {
             />
           </div>
         )}
-                {activeTab !== 'admin' && <AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_footer_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} />}
+        {activeTab !== 'admin' && <AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_footer_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} />}
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-rose-100 py-12 mt-20">
+      <footer className="bg-[#F7F3ED] border-t border-[#D6C1C6]/60 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-slate-500">
-            <div className="space-y-2">
-              <span className="font-bold text-slate-900 text-sm cursor-pointer" onClick={() => setActiveTab('home')}>MyWarmWishes.com</span>
-              <p>Personalized AI greetings for every celebration.</p>
-              <p className="text-slate-600 font-medium">Address: Mumbai, India</p>
-              <p className="text-slate-600 font-medium">Support: support@mywarmwishes.com</p>
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => { setActiveTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className="font-headline text-[22px] font-semibold text-[#410C25]"
+              >
+                MyWarmWishes
+              </button>
+              <p className="text-[13px] text-[#514347]">Personalised greeting cards &amp; keepsakes crafted with care. Mumbai, India.</p>
             </div>
-            <div>
-              <h4 className="font-bold text-slate-700 uppercase mb-2">Greeting Options</h4>
-              <p>Standard & Advanced AI</p>
-              <p className="mb-3">Instant Download</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('occasions'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Occasions</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('wallet'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Wallet & Account</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setAuthMode('login'); setAuthModalOpen(true); }}>Login / Register</p>
-            </div>
-            <div>
-              <h4 className="font-bold text-slate-700 uppercase mb-2">this website</h4>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors" onClick={() => { setActiveTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Home</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('create'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Create Greeting</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('blog'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Blog</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('utilities'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Utilities</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('about'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>About Us</p>
-            </div>
-            <div>
-              <h4 className="font-bold text-slate-700 uppercase mb-2">Contact & Wallet</h4>
-              <p>Mumbai, India</p>
-              <p className="mb-2">support@mywarmwishes.com</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('contact'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Contact Us</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('privacy'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Privacy Policy</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('wallet'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Wallet & Account</p>
-              <p className="cursor-pointer hover:text-rose-600 transition-colors mt-1" onClick={() => { setActiveTab('admin'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Admin</p>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#514347]">
+              <button type="button" onClick={() => { setActiveTab('occasions'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Occasions</button>
+              <button type="button" onClick={() => { setActiveTab('create'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Create Greeting</button>
+              <button type="button" onClick={() => { setActiveTab('blog'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Journal</button>
+              <button type="button" onClick={() => { setActiveTab('utilities'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Utilities</button>
+              <button type="button" onClick={() => { setActiveTab('about'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">About</button>
+              <button type="button" onClick={() => { setActiveTab('contact'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Contact</button>
+              <button type="button" onClick={() => { setActiveTab('privacy'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Privacy Policy</button>
+              <button type="button" onClick={() => { setActiveTab('wallet'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Customer Account</button>
+              <button type="button" onClick={() => { setActiveTab('admin'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Admin Portal</button>
             </div>
           </div>
-          
-          <div className="pt-6 border-t border-slate-100 text-[11px] leading-relaxed text-slate-500 space-y-3">
+
+          <div className="pt-6 border-t border-[#D6C1C6]/45 flex flex-col gap-2 text-[11px] leading-relaxed text-[#847377]">
             <p>
-              You are bounded by our Terms of Service and Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 (as updated from time to time), issued by Ministry of Information and Technology, Government of India.
+              You are bound by our Terms of Service and the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, issued by the Ministry of Electronics and Information Technology, Government of India.
             </p>
-            <p>
-              By using our website and any of its resources you agree that we may terminate your access without any notice or reason if found violating our terms of service or any laws including non-refundable payments if it is non-acceptable behavior on our website and/or its service or found violating any laws. We may respond to any misuse or harmful conduct. By following these guidelines, you contribute to a safe, respectful and positive community where everyone can enjoy their experience on our website.
+            <p className="text-[#514347]">
+              Support: <a href="mailto:support@mywarmwishes.com" className="hover:underline">support@mywarmwishes.com</a> · © 2026 MyWarmWishes. All rights reserved.
             </p>
           </div>
         </div>
       </footer>
 
-      {/* Auth Modal */}
+      {/* Auth Modal — Split Editorial Stationery Card */}
       {authModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6">
-            <button onClick={() => setAuthModalOpen(false)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600 cursor-pointer">
-              <X className="w-5 h-5" />
-            </button>
-            <div className="text-center space-y-1">
-              <h3 className="text-2xl font-bold text-slate-900">{authMode === 'login' ? 'Customer Login' : 'Register Account'}</h3>
-              <p className="text-xs text-slate-500">Access your wallet, purchase history, and downloads.</p>
+        <div className="fixed inset-0 z-50 bg-[#1C1C18]/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-[#D6C1C6]/60 relative overflow-hidden grid grid-cols-1 md:grid-cols-12 max-h-[92vh] overflow-y-auto">
+            <div className="hidden md:block md:col-span-5 relative bg-[#F7F3ED]">
+              <img
+                src="/assets/editorial/hero-card.jpg"
+                alt="Personalised greeting stationery"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#410C25]/85 via-[#410C25]/25 to-transparent p-6 flex flex-col justify-end text-white">
+                <p className="font-headline text-2xl font-medium leading-snug">Keep every heartfelt wish in one place.</p>
+                <p className="mt-1.5 text-xs text-[#FFD9E4]">Private drafts, INR wallet, and instant downloads.</p>
+              </div>
             </div>
-            {authError && <div className="bg-rose-50 text-rose-700 text-xs p-3 rounded-xl font-medium">{authError}</div>}
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
-              {authMode === 'signup' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Full Name *</label>
-                    <input type="text" required placeholder="Amit Patel" value={nameInput} onChange={(e) => setNameInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Phone Number *</label>
-                    <div className="flex gap-2">
-                      <select value={countryCodeInput} onChange={(e) => setCountryCodeInput(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm font-medium cursor-pointer">
-                        <option value="+91">+91 (IN)</option>
-                        <option value="+1">+1 (US/CA)</option>
-                        <option value="+44">+44 (UK)</option>
-                        <option value="+61">+61 (AU)</option>
-                        <option value="+971">+971 (UAE)</option>
-                        <option value="+65">+65 (SG)</option>
-                        <option value="+49">+49 (DE)</option>
-                        <option value="+33">+33 (FR)</option>
-                        <option value="+81">+81 (JP)</option>
-                      </select>
-                      <input type="tel" required placeholder="9876543210" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
-                    </div>
-                  </div>
-                </>
+
+            <div className="md:col-span-7 p-7 sm:p-9 space-y-5 relative">
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                aria-label="Close"
+                className="absolute top-5 right-5 h-8 w-8 rounded-full flex items-center justify-center text-[#514347] hover:bg-[#F3DDE2] hover:text-[#410C25]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="space-y-1 pr-6">
+                <h3 className="font-headline text-3xl font-semibold text-[#410C25]">
+                  {authMode === 'login' ? 'Welcome back' : 'Create your account'}
+                </h3>
+                <p className="text-[13px] text-[#514347]">Access your wallet, saved drafts, and downloads.</p>
+              </div>
+
+              <div className="inline-flex rounded-full bg-[#F7F3ED] p-1 border border-[#D6C1C6]/50">
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('login'); setAuthError(''); }}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${authMode === 'login' ? 'bg-white text-[#410C25] shadow-xs' : 'text-[#514347]'}`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('signup'); setAuthError(''); }}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${authMode === 'signup' ? 'bg-white text-[#410C25] shadow-xs' : 'text-[#514347]'}`}
+                >
+                  Create Account
+                </button>
+              </div>
+
+              {authError && (
+                <div className="bg-[#FFDAD6] text-[#93000A] text-xs px-4 py-2.5 rounded-xl font-medium">
+                  {authError}
+                </div>
               )}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Email Address *</label>
-                <input type="email" required placeholder="amit@example.com" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Password * {authMode === 'signup' && <span className="text-[10px] text-rose-600 font-normal lowercase">(min. 8 characters)</span>}</label>
-                <input type="password" required minLength={8} placeholder="••••••••" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
-                {authMode === 'signup' && passwordInput.length > 0 && (
-                  <p className={`text-[11px] mt-1.5 font-medium flex items-center gap-1 ${passwordInput.length >= 8 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {passwordInput.length >= 8 ? '✓ Valid password length (8+ characters)' : `⚠️ ${passwordInput.length}/8 characters minimum`}
-                  </p>
+
+              <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+                {authMode === 'signup' && (
+                  <>
+                    <div>
+                      <label className="block text-[12px] font-medium text-[#514347] mb-1">Full name *</label>
+                      <input type="text" required placeholder="Amit Patel" value={nameInput} onChange={(e) => setNameInput(e.target.value)} className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-2.5 text-sm text-[#1C1C18]" />
+                    </div>
+                    <div>
+                      <label className="block text-[12px] font-medium text-[#514347] mb-1">Phone number *</label>
+                      <div className="flex gap-2">
+                        <select value={countryCodeInput} onChange={(e) => setCountryCodeInput(e.target.value)} className="bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-3 py-2.5 text-sm text-[#1C1C18]">
+                          <option value="+91">+91 (IN)</option>
+                          <option value="+1">+1 (US/CA)</option>
+                          <option value="+44">+44 (UK)</option>
+                          <option value="+61">+61 (AU)</option>
+                          <option value="+971">+971 (UAE)</option>
+                          <option value="+65">+65 (SG)</option>
+                          <option value="+49">+49 (DE)</option>
+                          <option value="+33">+33 (FR)</option>
+                          <option value="+81">+81 (JP)</option>
+                        </select>
+                        <input type="tel" required placeholder="9876543210" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} className="flex-1 bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-2.5 text-sm text-[#1C1C18]" />
+                      </div>
+                    </div>
+                  </>
                 )}
-              </div>
-              {authMode === 'signup' && (
+
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Confirm Password *</label>
-                  <input type="password" required minLength={8} placeholder="••••••••" value={confirmPasswordInput} onChange={(e) => setConfirmPasswordInput(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
-                  {confirmPasswordInput.length > 0 && (
-                    <p className={`text-[11px] mt-1.5 font-medium flex items-center gap-1 ${passwordInput === confirmPasswordInput ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      {passwordInput === confirmPasswordInput ? '✓ Passwords match' : '⚠️ Passwords do not match'}
+                  <label className="block text-[12px] font-medium text-[#514347] mb-1">Email address *</label>
+                  <input type="email" required placeholder="amit@example.com" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-2.5 text-sm text-[#1C1C18]" />
+                </div>
+
+                <div>
+                  <label className="block text-[12px] font-medium text-[#514347] mb-1">
+                    Password * {authMode === 'signup' && <span className="text-[11px] text-[#8A4C59]">(min. 8 characters)</span>}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      placeholder="••••••••"
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-2.5 pr-10 text-sm text-[#1C1C18]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#847377] hover:text-[#410C25]"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {authMode === 'signup' && passwordInput.length > 0 && (
+                    <p className={`text-[11px] mt-1 font-medium ${passwordInput.length >= 8 ? 'text-[#2E6B40]' : 'text-[#93000A]'}`}>
+                      {passwordInput.length >= 8 ? '✓ Valid password length (8+ characters)' : `${passwordInput.length}/8 characters minimum`}
                     </p>
                   )}
                 </div>
-              )}
-              <button type="submit" className="w-full bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm cursor-pointer">
-                {authMode === 'login' ? 'Login' : 'Register'}
-              </button>
-            </form>
-            <div className="text-center">
-              <button onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
-                {authMode === 'login' ? "Don't have an account? Sign up" : 'Already have an account? Login'}
-              </button>
+
+                {authMode === 'signup' && (
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#514347] mb-1">Confirm password *</label>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      placeholder="••••••••"
+                      value={confirmPasswordInput}
+                      onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                      className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-2.5 text-sm text-[#1C1C18]"
+                    />
+                    {confirmPasswordInput.length > 0 && (
+                      <p className={`text-[11px] mt-1 font-medium ${passwordInput === confirmPasswordInput ? 'text-[#2E6B40]' : 'text-[#93000A]'}`}>
+                        {passwordInput === confirmPasswordInput ? '✓ Passwords match' : 'Passwords do not match'}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <button type="submit" className="w-full rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white font-semibold py-3 text-sm transition-colors mt-2">
+                  {authMode === 'login' ? 'Sign In' : 'Create Account'}
+                </button>
+              </form>
             </div>
           </div>
         </div>
@@ -1554,27 +1687,36 @@ export default function App() {
 
       {/* Top Up Modal */}
       {topUpModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6">
-            <button onClick={() => setTopUpModalOpen(false)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600">
-              <X className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 bg-[#1C1C18]/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-[#D6C1C6]/60 relative space-y-6">
+            <button type="button" onClick={() => setTopUpModalOpen(false)} aria-label="Close" className="absolute top-5 right-5 h-8 w-8 rounded-full flex items-center justify-center text-[#514347] hover:bg-[#F3DDE2] hover:text-[#410C25]">
+              <X className="w-4 h-4" />
             </button>
-            <div className="text-center space-y-1">
-              <h3 className="text-2xl font-bold text-slate-900">Recharge Wallet</h3>
-              <p className="text-xs text-slate-500">Minimum recharge is ₹50. Funds never expire.</p>
+            <div className="space-y-1">
+              <h3 className="font-headline text-3xl font-semibold text-[#410C25]">Recharge Wallet</h3>
+              <p className="text-[13px] text-[#514347]">Minimum recharge is ₹50. Wallet funds never expire.</p>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Select Amount (₹)</label>
+                <label className="block text-[12px] font-medium text-[#514347] mb-2">Select amount (INR)</label>
                 <div className="grid grid-cols-3 gap-3">
-                  {['50', '100', '500'].map(amt => (
-                    <button key={amt} onClick={() => setTopUpAmount(amt)} className={`py-3 rounded-xl font-bold text-sm border ${topUpAmount === amt ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-700 border-slate-200'}`}>
+                  {['50', '100', '500'].map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setTopUpAmount(amt)}
+                      className={`py-3 rounded-xl font-semibold text-sm border tabular-nums transition-colors ${
+                        topUpAmount === amt
+                          ? 'bg-[#410C25] text-white border-[#410C25]'
+                          : 'bg-[#FDF9F3] text-[#1C1C18] border-[#D6C1C6] hover:bg-[#F3DDE2]/60'
+                      }`}
+                    >
                       ₹{amt}
                     </button>
                   ))}
                 </div>
               </div>
-              <button onClick={handleTopUp} className="w-full bg-gradient-to-r from-amber-500 to-rose-600 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
+              <button type="button" onClick={handleTopUp} className="w-full rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white font-semibold py-3.5 text-sm transition-colors tabular-nums">
                 Proceed to Pay ₹{topUpAmount}
               </button>
             </div>
@@ -1584,22 +1726,22 @@ export default function App() {
 
       {/* Advanced Warning Modal */}
       {advancedWarningModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-50 bg-[#1C1C18]/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-[#D6C1C6]/60 space-y-5">
+            <div className="w-12 h-12 rounded-full bg-[#FBF0DC] text-[#5C3A08] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-2">
-              <h3 className="text-xl font-bold text-slate-900">Advanced AI Editing Disclosure</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <h3 className="font-headline text-2xl font-semibold text-[#410C25]">Advanced Editing Disclosure</h3>
+              <p className="text-[13px] text-[#514347] leading-relaxed">
                 Advanced editing may alter facial appearance, background, or pose. Do you wish to confirm?
               </p>
             </div>
             <div className="flex gap-3">
-              <button onClick={() => { setIsAdvanced(true); setAdvancedWarningModal(false); }} className="flex-1 bg-rose-600 text-white font-bold py-3 rounded-xl text-xs">
-                Confirm & Continue
+              <button type="button" onClick={() => { setIsAdvanced(true); setAdvancedWarningModal(false); }} className="flex-1 rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white font-semibold py-3 text-xs transition-colors">
+                Confirm &amp; Continue
               </button>
-              <button onClick={() => setAdvancedWarningModal(false)} className="bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs">
+              <button type="button" onClick={() => setAdvancedWarningModal(false)} className="rounded-full border border-[#D6C1C6] bg-[#F7F3ED] text-[#1C1C18] font-semibold py-3 px-6 text-xs">
                 Cancel
               </button>
             </div>
@@ -1609,26 +1751,26 @@ export default function App() {
 
       {/* Delete Wish Confirmation Modal */}
       {deleteModalOpen && wishToDelete && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 border border-[#C6A56B]/30 font-inter">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-50 bg-[#1C1C18]/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-5 border border-[#D6C1C6]/60">
+            <div className="w-12 h-12 rounded-full bg-[#FFDAD6] text-[#93000A] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-2">
-              <h3 className="text-xl font-playfair font-bold text-[#452B3F]">Delete Saved Design?</h3>
-              <p className="text-xs text-[#333039]/70 leading-relaxed">
-                Are you sure you want to delete the saved design for <span className="font-bold text-[#452B3F]">{wishToDelete.recipient_name}</span> ({wishToDelete.occasion})?
+              <h3 className="font-headline text-2xl font-semibold text-[#410C25]">Delete saved design?</h3>
+              <p className="text-[13px] text-[#514347] leading-relaxed">
+                Remove the saved draft for <span className="font-semibold text-[#410C25]">{wishToDelete.recipient_name}</span> ({wishToDelete.occasion})?
               </p>
-              <p className="text-[11px] text-emerald-700 font-medium">
-                Note: Completed purchases and their download history are securely preserved and will never be deleted.
+              <p className="text-[12px] text-[#2E6B40] font-medium">
+                Completed purchases and download links are preserved permanently.
               </p>
             </div>
-            {deleteError && <div className="bg-rose-50 text-rose-800 text-xs p-3 rounded-xl font-medium">{deleteError}</div>}
+            {deleteError && <div className="bg-[#FFDAD6] text-[#93000A] text-xs p-3 rounded-xl font-medium">{deleteError}</div>}
             <div className="flex gap-3">
-              <button onClick={handleDeleteWish} className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl text-xs cursor-pointer transition-colors">
+              <button type="button" onClick={handleDeleteWish} className="flex-1 rounded-full bg-[#BA1A1A] hover:bg-[#93000A] text-white font-semibold py-3 text-xs transition-colors">
                 Yes, Delete Design
               </button>
-              <button onClick={() => { setDeleteModalOpen(false); setWishToDelete(null); setDeleteError(''); }} className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs cursor-pointer transition-colors">
+              <button type="button" onClick={() => { setDeleteModalOpen(false); setWishToDelete(null); setDeleteError(''); }} className="rounded-full border border-[#D6C1C6] bg-[#F7F3ED] text-[#1C1C18] font-semibold py-3 px-6 text-xs">
                 Cancel
               </button>
             </div>
@@ -1638,20 +1780,23 @@ export default function App() {
 
       {/* Admin Login Modal with Google Authentication */}
       {adminModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl relative space-y-6">
-            <button onClick={() => setAdminModalOpen(false)} className="absolute top-6 right-6 text-slate-400 hover:text-slate-600 cursor-pointer">
-              <X className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 bg-[#1C1C18]/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-[#D6C1C6]/60 relative space-y-5">
+            <button type="button" onClick={() => setAdminModalOpen(false)} aria-label="Close" className="absolute top-5 right-5 h-8 w-8 rounded-full flex items-center justify-center text-[#514347] hover:bg-[#F3DDE2] hover:text-[#410C25]">
+              <X className="w-4 h-4" />
             </button>
             <div className="text-center space-y-2">
-              <Shield className="w-10 h-10 text-rose-600 mx-auto" />
-              <h3 className="text-2xl font-bold text-slate-900">Admin Authentication</h3>
-              <p className="text-xs text-slate-500">Sign in with your authorized Google account to access the admin dashboard and management tools.</p>
+              <div className="w-11 h-11 rounded-full bg-[#F3DDE2] text-[#410C25] flex items-center justify-center mx-auto">
+                <Shield className="w-5 h-5" />
+              </div>
+              <h3 className="font-headline text-3xl font-semibold text-[#410C25]">Admin Authentication</h3>
+              <p className="text-[13px] text-[#514347]">Sign in with your authorised Google account to open the management console.</p>
             </div>
-            
+
             <button
+              type="button"
               onClick={handleGoogleAdminLogin}
-              className="w-full bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold py-3.5 px-4 rounded-xl shadow-xs transition-all flex items-center justify-center gap-3 cursor-pointer"
+              className="w-full bg-white hover:bg-[#F7F3ED] border border-[#D6C1C6] text-[#1C1C18] font-semibold py-3 px-4 rounded-full transition-colors flex items-center justify-center gap-3 text-sm"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -1659,40 +1804,40 @@ export default function App() {
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
               </svg>
-              Continue with Google Account
+              Continue with Google
             </button>
 
-            <div className="relative flex py-2 items-center">
-              <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink mx-4 text-slate-400 text-xs uppercase font-medium">Or admin password</span>
-              <div className="flex-grow border-t border-slate-200"></div>
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-[#D6C1C6]/60"></div>
+              <span className="flex-shrink mx-3 text-[#847377] text-[11px]">or admin password</span>
+              <div className="flex-grow border-t border-[#D6C1C6]/60"></div>
             </div>
 
-            <form onSubmit={handleAdminLogin} className="space-y-4">
+            <form onSubmit={handleAdminLogin} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Admin Email</label>
+                <label className="block text-[12px] font-medium text-[#514347] mb-1">Admin email</label>
                 <input
                   type="email"
                   required
                   placeholder="admin@mywarmwishes.com"
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
+                  className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-2.5 text-sm text-[#1C1C18]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Admin Password</label>
+                <label className="block text-[12px] font-medium text-[#514347] mb-1">Admin password</label>
                 <input
                   type="password"
                   required
                   placeholder="••••••••"
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-hidden"
+                  className="w-full bg-[#FDF9F3] border border-[#D6C1C6] rounded-xl px-4 py-2.5 text-sm text-[#1C1C18]"
                 />
               </div>
-              <button type="submit" className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl shadow-md transition-colors cursor-pointer">
-                Login with Password
+              <button type="submit" className="w-full rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white font-semibold py-3 text-sm transition-colors">
+                Sign In with Password
               </button>
             </form>
           </div>
@@ -1701,21 +1846,22 @@ export default function App() {
 
       {/* Success Download Modal */}
       {successModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl text-center space-y-6">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-              <Check className="w-8 h-8" />
+        <div className="fixed inset-0 z-50 bg-[#1C1C18]/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-[#D6C1C6]/60 text-center space-y-5">
+            <div className="w-14 h-14 rounded-full bg-[#E2F4E7] text-[#184626] flex items-center justify-center mx-auto">
+              <Check className="w-7 h-7" />
             </div>
-            <div className="space-y-2">
-              <h3 className="text-2xl font-bold text-slate-900">Greeting Purchased Successfully!</h3>
-              <p className="text-xs text-slate-600">Your clean, watermark-free high-resolution greeting image is ready for download.</p>
+            <div className="space-y-1.5">
+              <h3 className="font-headline text-3xl font-semibold text-[#410C25]">Greeting purchased</h3>
+              <p className="text-[13px] text-[#514347]">Your clean, high-resolution greeting image is ready to download.</p>
             </div>
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-1">
-              <p className="text-xs font-bold text-slate-800">{selectedDesign?.styleName}</p>
-              <p className="text-xs text-slate-600 italic">"{selectedDesign?.message}"</p>
+            <div className="bg-[#F7F3ED] p-4 rounded-2xl border border-[#D6C1C6]/50 text-left space-y-1">
+              <p className="text-xs font-semibold text-[#410C25]">{selectedDesign?.styleName}</p>
+              <p className="font-headline text-[17px] italic text-[#514347]">“{selectedDesign?.message}”</p>
             </div>
             <div className="flex gap-3">
               <button
+                type="button"
                 onClick={async () => {
                   if (!latestPurchaseId || !authToken) {
                     alert('Download reference missing.');
@@ -1740,11 +1886,11 @@ export default function App() {
                     alert('Download network error.');
                   }
                 }}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2"
+                className="flex-1 rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white font-semibold py-3 text-xs flex items-center justify-center gap-2 transition-colors"
               >
-                <Download className="w-4 h-4" /> Download High-Res Image
+                <Download className="w-4 h-4" /> Download Image
               </button>
-              <button onClick={() => setSuccessModal(false)} className="bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl text-xs">
+              <button type="button" onClick={() => setSuccessModal(false)} className="rounded-full border border-[#D6C1C6] bg-[#F7F3ED] text-[#1C1C18] font-semibold py-3 px-6 text-xs">
                 Close
               </button>
             </div>

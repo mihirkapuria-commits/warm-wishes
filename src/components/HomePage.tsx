@@ -1,7 +1,16 @@
 import React from 'react';
 import {
-  ArrowRight, Camera, CheckCircle2, Download, Gift, Heart,
-  ShieldCheck, Sparkles, WandSparkles, Flower2, Cake, PartyPopper
+  ArrowRight,
+  Download,
+  ImagePlus,
+  Languages,
+  Lock,
+  PartyPopper,
+  PenLine,
+  Printer,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
 } from 'lucide-react';
 
 type HomePageProps = {
@@ -10,102 +19,322 @@ type HomePageProps = {
   onSelectOccasion: (occasion: string) => void;
 };
 
-const occasions = [
-  { name: 'Birthday', note: 'Make their day feel extraordinary', image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=900&auto=format&fit=crop&q=85', icon: Cake },
-  { name: 'Anniversary', note: 'Celebrate a story made together', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=900&auto=format&fit=crop&q=85', icon: Heart },
-  { name: 'Wedding', note: 'Share blessings for a beautiful beginning', image: 'https://images.unsplash.com/photo-1519225421980-888cb7d46a68?w=900&auto=format&fit=crop&q=85', icon: Flower2 },
-  { name: 'Diwali / Festivals', note: 'Send warmth across every celebration', image: 'https://images.unsplash.com/photo-1606293926075-69a00db12fcd?w=900&auto=format&fit=crop&q=85', icon: PartyPopper }
+const OCCASIONS = [
+  {
+    name: 'Birthday',
+    description: 'Milestone years, surprise notes, and joyful family memories.',
+    image: '/assets/editorial/birthday.jpg',
+    alt: 'Personalised birthday greeting card beside an artisan cake',
+  },
+  {
+    name: 'Anniversary',
+    description: 'Romantic keepsakes celebrating years of shared life.',
+    image: '/assets/editorial/anniversary.jpg',
+    alt: 'Ivory anniversary greeting card with blush peonies and wax stamp',
+  },
+  {
+    name: 'Wedding',
+    description: 'Blessings and warm congratulations for the newlyweds.',
+    image: '/assets/editorial/wedding.jpg',
+    alt: 'Personalised wedding greeting suite with plum wax seal and silk ribbon',
+  },
+  {
+    name: 'Festivals & Holidays',
+    selectName: 'Diwali / Festivals',
+    description: 'Diwali, Eid, Christmas, New Year, and family gatherings.',
+    image: '/assets/editorial/festivals.jpg',
+    alt: 'Festive Diwali greeting card surrounded by warm glowing diyas and marigold petals',
+  },
 ];
 
-const benefits = [
-  { icon: Camera, title: 'Make it personal', body: 'Add a photograph, a name and a message that feels truly yours.' },
-  { icon: WandSparkles, title: 'Choose your style', body: 'Preview four greeting designs and select the one you love.' },
-  { icon: ShieldCheck, title: 'Your photo, your choice', body: 'Your original photograph is preserved in Standard Greeting mode.' },
-  { icon: Download, title: 'Keep and share', body: 'Purchase your chosen design and download a high-resolution greeting.' }
+const MORE_CELEBRATIONS = ['Thank You', 'New Baby', 'Graduation', 'Retirement'];
+
+const STEPS = [
+  {
+    icon: PartyPopper,
+    title: 'Choose occasion & language',
+    body: 'Select Birthday, Anniversary, Wedding, or a seasonal festival, then pick the language that feels closest to home.',
+  },
+  {
+    icon: ImagePlus,
+    title: 'Add your photo & message',
+    body: 'Upload a favourite photograph, enter your recipient’s name, and write a personal note you want them to keep.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Preview & download instantly',
+    body: 'See your finished card before paying. Check out with your wallet and download securely right away.',
+  },
+];
+
+const BENEFITS = [
+  {
+    icon: Languages,
+    title: 'Multilingual warmth',
+    body: 'Write and render greetings in English, Hindi, Spanish, French, and more.',
+  },
+  {
+    icon: Lock,
+    title: 'Private photo storage',
+    body: 'Your family photographs stay protected with private download access.',
+  },
+  {
+    icon: Wallet,
+    title: 'Simple wallet pay',
+    body: 'Pay per greeting transparently or keep a wallet balance for busy seasons.',
+  },
+  {
+    icon: Printer,
+    title: 'Print & share ready',
+    body: 'Crisp, high-resolution files that look as good on paper as on a phone.',
+  },
 ];
 
 export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePageProps) {
   return (
-    <div className="bg-[#FBF8F4] text-[#332431]">
-      <section className="relative isolate overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_18%,rgba(201,135,145,.16),transparent_38%),radial-gradient(ellipse_at_88%_78%,rgba(198,165,107,.18),transparent_34%)]" />
-        <div className="mx-auto grid max-w-[1320px] items-center gap-12 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1.02fr_.98fr] lg:gap-16 lg:px-12 lg:pb-28 lg:pt-20">
-          <div className="max-w-2xl">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#D9C6B4] bg-white/80 px-4 py-2 text-[11px] font-semibold uppercase tracking-[.18em] text-[#70485F] shadow-sm">
-              <Sparkles className="h-4 w-4 text-[#B38B52]" /> Thoughtful wishes, beautifully made
-            </div>
-            <h1 className="font-playfair text-[clamp(2.8rem,5.2vw,5.3rem)] font-medium leading-[1.04] tracking-[-.045em] text-[#452B3F]">
-              Make every wish <span className="italic text-[#B87986]">personal.</span>
+    <div className="bg-[#FDF9F3] text-[#1C1C18]">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden py-12 sm:py-16 lg:py-20">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+          <div className="flex flex-col gap-6 lg:col-span-6">
+            <h1 className="font-headline text-[clamp(2.4rem,4.6vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-[#410C25]">
+              Make Every Wish Personal.
             </h1>
-            <p className="mt-7 max-w-xl text-base leading-8 text-[#655963] sm:text-lg">
-              Turn a favourite photograph and a heartfelt message into a greeting they will want to keep.
-              Create something personal for birthdays, anniversaries, festivals and the moments in between.
+
+            <p className="max-w-xl text-[17px] leading-[1.6] text-[#514347]">
+              Turn your favourite photograph and heartfelt words into a timeless greeting card in minutes. Crafted in your preferred language for birthdays, weddings, anniversaries, and every cherished milestone.
             </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <button onClick={onCreate} className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#452B3F] px-8 text-sm font-semibold text-white shadow-[0_14px_32px_rgba(69,43,63,.2)] transition hover:-translate-y-0.5 hover:bg-[#57364F]">
-                Create your greeting <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onCreate}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#410C25] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(65,12,37,0.18)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#5C223B]"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Create Your Greeting</span>
               </button>
-              <button onClick={onOccasions} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-[#D7C5B6] bg-white/80 px-8 text-sm font-semibold text-[#452B3F] transition hover:border-[#A87983] hover:bg-white">
-                Explore occasions
+
+              <button
+                type="button"
+                onClick={onOccasions}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#D6C1C6] bg-white px-7 py-3.5 text-sm font-semibold text-[#410C25] transition duration-200 hover:bg-[#F3DDE2]/60"
+              >
+                <span>Explore Occasions</span>
               </button>
             </div>
-            <div className="mt-9 flex flex-wrap gap-x-7 gap-y-3 border-t border-[#E9DED5] pt-6 text-xs font-medium text-[#6F626B]">
-              <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#A77D4C]" /> Personal photo and message</span>
-              <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#A77D4C]" /> Multiple languages</span>
-              <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#A77D4C]" /> High-resolution download</span>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-2 text-[13px] text-[#514347]">
+              <span className="inline-flex items-center gap-1.5">
+                <Languages className="h-4 w-4 text-[#8A4C59]" aria-hidden="true" />
+                <span>12+ Languages</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="h-4 w-4 text-[#8A4C59]" aria-hidden="true" />
+                <span>Private Photo Storage</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Download className="h-4 w-4 text-[#8A4C59]" aria-hidden="true" />
+                <span>Instant Print-Ready Download</span>
+              </span>
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[610px]">
-            <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-[#E9D5D6]/60 blur-3xl" />
-            <div className="relative rounded-[2rem] border border-white/80 bg-white p-3 shadow-[0_28px_80px_rgba(69,43,63,.16)] sm:p-4">
-              <div className="relative overflow-hidden rounded-[1.5rem] bg-[#F0E4DD]">
-                <img src="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png" alt="Example personalised birthday greeting" className="aspect-[4/4.15] w-full object-cover" />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#241421]/80 via-[#241421]/25 to-transparent px-6 pb-7 pt-24 text-white sm:px-8">
-                  <span className="text-[10px] font-semibold uppercase tracking-[.22em] text-[#F2DDBA]">A greeting made personal</span>
-                  <p className="mt-2 font-playfair text-3xl sm:text-4xl">Happy Birthday</p>
-                  <p className="mt-1 font-cormorant text-xl italic text-white/85">A little note, a lot of love.</p>
+          <div className="lg:col-span-6">
+            <div className="relative rounded-3xl border border-[#D6C1C6]/60 bg-[#F7F3ED] p-3.5 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.08)] sm:p-4">
+              <img
+                src="/assets/editorial/hero-card.jpg"
+                alt="Woman holding a personalised ivory and blush greeting card at a sunlit table"
+                className="aspect-[4/3] w-full rounded-2xl object-cover"
+              />
+              <div className="flex items-center justify-between gap-4 px-2 pb-1 pt-4">
+                <div>
+                  <p className="font-headline text-[21px] font-medium leading-tight text-[#410C25]">
+                    Crafted with your photo &amp; voice
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-[#514347]">
+                    Ready to share digitally or print at home
+                  </p>
                 </div>
+                <span className="shrink-0 text-[13px] font-semibold text-[#51222C] tabular-nums">
+                  From ₹5
+                </span>
               </div>
-              <div className="flex items-center justify-between gap-3 px-2 pb-1 pt-4 sm:px-3">
-                <div><p className="text-sm font-semibold text-[#452B3F]">Made with a personal touch</p><p className="mt-1 text-xs text-[#8A7B83]">Your photo · Your words · Your design</p></div>
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F4E9E6] text-[#8C5A70]"><Heart className="h-5 w-5" /></div>
-              </div>
-            </div>
-            <div className="absolute -bottom-7 -left-5 hidden rounded-2xl border border-[#E9D9CA] bg-white px-5 py-4 shadow-xl sm:block">
-              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F6ECE9] text-[#8C5A70]"><Gift className="h-5 w-5" /></span><div><p className="text-xs font-semibold text-[#452B3F]">A thoughtful surprise</p><p className="mt-1 text-[11px] text-[#8A7B83]">Designed around someone special</p></div></div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="border-y border-[#EEE3DA] bg-white/75">
-        <div className="mx-auto grid max-w-[1320px] grid-cols-2 gap-6 px-5 py-7 sm:px-8 md:grid-cols-4 lg:px-12">
-          {benefits.map(({icon: Icon, title, body}) => <div key={title} className="flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F6ECE9] text-[#8B5C70]"><Icon className="h-5 w-5" /></span><div><p className="text-sm font-semibold text-[#452B3F]">{title}</p><p className="mt-1 text-xs leading-5 text-[#82747C]">{body}</p></div></div>)}
+      {/* How It Works */}
+      <section id="how-it-works" className="border-y border-[#D6C1C6]/45 bg-[#F7F3ED] py-14 sm:py-18 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-10 max-w-2xl">
+            <h2 className="font-headline text-3xl font-semibold tracking-[-0.01em] text-[#410C25] sm:text-[34px]">
+              Thoughtful greetings in three unhurried steps
+            </h2>
+            <p className="mt-2.5 text-[16px] leading-relaxed text-[#514347]">
+              No design experience needed. Bring a memory and a few warm words — we handle the stationery craft.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
+            {STEPS.map(({ icon: Icon, title, body }) => (
+              <article
+                key={title}
+                className="flex h-full flex-col gap-3.5 rounded-2xl border border-[#D6C1C6]/55 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)]"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F3DDE2] text-[#51222C]">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h3 className="font-headline text-[22px] font-medium leading-snug text-[#410C25]">
+                  {title}
+                </h3>
+                <p className="text-[15px] leading-relaxed text-[#514347]">{body}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1320px] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
-        <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div><p className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#A77D4C]">Find the right moment</p><h2 className="mt-3 font-playfair text-4xl font-medium tracking-tight text-[#452B3F] sm:text-5xl">For every reason to celebrate</h2><p className="mt-3 max-w-xl text-sm leading-7 text-[#766A72]">A personal greeting makes the little moments feel just as special as the big ones.</p></div>
-          <button onClick={onOccasions} className="inline-flex items-center gap-2 text-sm font-semibold text-[#70485F] hover:text-[#A77D4C]">View all occasions <ArrowRight className="h-4 w-4" /></button>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {occasions.map(({name,note,image,icon: Icon}) => <button key={name} onClick={() => onSelectOccasion(name)} className="group overflow-hidden rounded-[1.5rem] border border-[#E9DED5] bg-white text-left shadow-[0_8px_24px_rgba(69,43,63,.045)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(69,43,63,.12)]">
-            <div className="relative overflow-hidden"><img src={image} alt="" loading="lazy" className="aspect-[5/4] w-full object-cover transition duration-700 group-hover:scale-105" /><span className="absolute bottom-4 left-4 grid h-11 w-11 place-items-center rounded-full border border-white/60 bg-white/90 text-[#70485F] shadow-md"><Icon className="h-5 w-5" /></span></div>
-            <div className="p-5"><h3 className="font-playfair text-2xl text-[#452B3F]">{name}</h3><p className="mt-2 min-h-10 text-xs leading-5 text-[#82747C]">{note}</p><span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#8B5C70]">Create a greeting <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" /></span></div>
-          </button>)}
+      {/* Occasions Section */}
+      <section id="occasions" className="py-14 sm:py-18 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <h2 className="font-headline text-3xl font-semibold tracking-[-0.01em] text-[#410C25] sm:text-[34px]">
+                Cards for every moment worth remembering
+              </h2>
+              <p className="mt-2 text-[16px] text-[#514347]">
+                Choose an occasion to start with curated ivory, blush, and plum stationery layouts.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOccasions}
+              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[#410C25] transition hover:text-[#8A4C59]"
+            >
+              <span>View all celebrations</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {OCCASIONS.map((item) => (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() => onSelectOccasion(item.selectName || item.name)}
+                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#D6C1C6]/60 bg-white text-left shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] transition duration-200 hover:-translate-y-1 hover:border-[#8A4C59]/60 hover:shadow-[0_14px_32px_-10px_rgba(65,12,37,0.14)]"
+              >
+                <div className="overflow-hidden bg-[#F1EDE7]">
+                  <img
+                    src={item.image}
+                    alt={item.alt}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+                  <div>
+                    <h3 className="font-headline text-[22px] font-medium text-[#1C1C18] transition-colors group-hover:text-[#410C25]">
+                      {item.name}
+                    </h3>
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-[#514347]">
+                      {item.description}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#410C25]">
+                    <span>Personalise</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-2.5">
+            <span className="mr-1 text-[13px] font-medium text-[#514347]">More celebrations:</span>
+            {MORE_CELEBRATIONS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => onSelectOccasion(name)}
+                className="rounded-full border border-[#D6C1C6]/70 bg-[#F7F3ED] px-4 py-1.5 text-[13px] font-medium text-[#1C1C18] transition duration-150 hover:bg-[#F3DDE2] hover:text-[#410C25]"
+              >
+                {name}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="bg-[#F1E8E4]">
-        <div className="mx-auto grid max-w-[1320px] items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:px-12 lg:py-24">
-          <div className="order-2 overflow-hidden rounded-[1.75rem] border-[8px] border-white bg-[#452B3F] shadow-[0_24px_60px_rgba(69,43,63,.15)] lg:order-1">
-            <div className="relative aspect-video bg-[#241421]">
+      {/* Greeting Examples Showcase */}
+      <section id="examples" className="border-y border-[#D6C1C6]/45 bg-[#F7F3ED] py-14 sm:py-18 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-10 max-w-2xl">
+            <h2 className="font-headline text-3xl font-semibold tracking-[-0.01em] text-[#410C25] sm:text-[34px]">
+              See how personal wishes come to life
+            </h2>
+            <p className="mt-2 text-[16px] text-[#514347]">
+              Every card balances your uploaded photograph with refined typography and generous stationery margins.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+            <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
+              <img
+                src="/assets/editorial/couple.jpg"
+                alt="Smiling couple in golden hour light"
+                loading="lazy"
+                className="aspect-[4/3] w-full shrink-0 rounded-xl object-cover sm:aspect-[3/4] sm:w-44"
+              />
+              <div className="flex flex-col gap-2.5">
+                <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
+                  Anniversary · English
+                </p>
+                <h3 className="font-headline text-[26px] font-semibold leading-tight text-[#410C25]">
+                  Happy 10th Anniversary, Maya &amp; Arjun
+                </h3>
+                <p className="font-headline text-[18px] italic leading-relaxed text-[#514347]">
+                  “Ten years of laughter, quiet Sunday mornings, and building a home full of warmth. Wishing you many more adventures together.”
+                </p>
+                <p className="text-[13px] text-[#847377]">— With love, Mom &amp; Dad</p>
+              </div>
+            </article>
+
+            <article className="flex flex-col items-stretch gap-6 rounded-2xl border border-[#D6C1C6]/60 bg-white p-6 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.06)] sm:flex-row sm:items-center">
+              <img
+                src="/assets/editorial/festivals.jpg"
+                alt="Festive Diwali greeting card with glowing diyas"
+                loading="lazy"
+                className="aspect-[4/3] w-full shrink-0 rounded-xl object-cover sm:aspect-[3/4] sm:w-44"
+              />
+              <div className="flex flex-col gap-2.5">
+                <p className="text-[12px] font-medium tracking-wide text-[#8A4C59]">
+                  Festival · Bilingual
+                </p>
+                <h3 className="font-headline text-[26px] font-semibold leading-tight text-[#410C25]">
+                  Warm Diwali Wishes, Sharma Family
+                </h3>
+                <p className="font-headline text-[18px] italic leading-relaxed text-[#514347]">
+                  “May your home glow with peace, good health, and shared joy throughout the coming year.”
+                </p>
+                <p className="text-[13px] text-[#847377]">— From the Kapoors in London</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* Studio Video Preview */}
+      <section className="py-14 sm:py-18 lg:py-20">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+          <div className="overflow-hidden rounded-3xl border border-[#D6C1C6]/60 bg-[#F7F3ED] p-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.08)] lg:col-span-7">
+            <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#1C1C18]">
               <video
                 className="h-full w-full object-contain"
                 src="/assets/aistudio/final_uploaded2_458c6e30.mp4"
-                poster="/assets/aistudio/angel_happy_birthda_2y_44fc23c1.png"
+                poster="/assets/editorial/hero-card.jpg"
                 controls
                 playsInline
                 preload="metadata"
@@ -113,17 +342,89 @@ export function HomePage({ onCreate, onOccasions, onSelectOccasion }: HomePagePr
               />
             </div>
           </div>
-          <div className="order-1 lg:order-2"><p className="text-[11px] font-semibold uppercase tracking-[.2em] text-[#9A7048]">Simple by design</p><h2 className="mt-3 font-playfair text-4xl font-medium leading-tight text-[#452B3F] sm:text-5xl">A few thoughtful details make it yours.</h2><div className="mt-8 space-y-5">
-            {['Choose an occasion and language.','Add the recipient’s name, message and photograph.','Explore four designs, preview your favourite and purchase it securely.'].map((item,i)=><div key={item} className="flex gap-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#C7AA9A] bg-white font-playfair text-sm text-[#70485F]">{i+1}</span><p className="pt-1.5 text-sm leading-6 text-[#655963]">{item}</p></div>)}
-          </div><button onClick={onCreate} className="mt-9 inline-flex min-h-12 items-center gap-3 rounded-full bg-[#452B3F] px-7 text-sm font-semibold text-white transition hover:bg-[#57364F]">Start creating <ArrowRight className="h-4 w-4" /></button></div>
+
+          <div className="lg:col-span-5">
+            <h2 className="font-headline text-3xl font-semibold tracking-[-0.01em] text-[#410C25] sm:text-[34px]">
+              Simple by design, personal in every detail
+            </h2>
+            <p className="mt-3 text-[16px] leading-relaxed text-[#514347]">
+              Watch how quickly a favourite photo becomes a framed, print-ready greeting you can keep forever.
+            </p>
+            <ol className="mt-6 space-y-4">
+              {[
+                'Pick an occasion, language, and card style.',
+                'Upload your photograph and write a personal note.',
+                'Preview four finished layouts and download securely.',
+              ].map((line, index) => (
+                <li key={line} className="flex items-start gap-3.5 text-[15px] text-[#514347]">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F3DDE2] text-[12px] font-semibold text-[#410C25] tabular-nums">
+                    {index + 1}
+                  </span>
+                  <span className="pt-0.5 leading-relaxed">{line}</span>
+                </li>
+              ))}
+            </ol>
+            <button
+              type="button"
+              onClick={onCreate}
+              className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#410C25] px-7 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(65,12,37,0.16)] transition hover:bg-[#5C223B]"
+            >
+              <span>Start creating</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1320px] px-5 py-20 text-center sm:px-8 lg:px-12 lg:py-24">
-        <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[.2em] text-[#A77D4C]"><Heart className="h-4 w-4" /> Make it meaningful</span>
-        <h2 className="mx-auto mt-4 max-w-3xl font-playfair text-4xl font-medium leading-tight text-[#452B3F] sm:text-5xl">The best wishes are the ones that feel like they came from you.</h2>
-        <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-[#766A72]">Create a greeting with a familiar face, a personal message and a design chosen with care.</p>
-        <button onClick={onCreate} className="mt-8 inline-flex min-h-14 items-center gap-3 rounded-full bg-[#452B3F] px-9 text-sm font-semibold text-white shadow-lg shadow-[#452B3F]/15 transition hover:-translate-y-0.5 hover:bg-[#57364F]">Create your greeting <ArrowRight className="h-4 w-4" /></button>
+      {/* Benefits Section */}
+      <section id="benefits" className="border-t border-[#D6C1C6]/45 bg-[#FDF9F3] py-14 sm:py-18 lg:py-20">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+          <div className="lg:col-span-5">
+            <h2 className="font-headline text-3xl font-semibold tracking-[-0.01em] text-[#410C25] sm:text-[34px]">
+              Why families choose personalised greetings
+            </h2>
+            <p className="mt-3 text-[16px] leading-relaxed text-[#514347]">
+              Store-bought cards say what everyone else says. MyWarmWishes lets you send something unmistakably yours, kept private and ready whenever you need it.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-7">
+            {BENEFITS.map(({ icon: Icon, title, body }) => (
+              <div
+                key={title}
+                className="rounded-2xl border border-[#D6C1C6]/50 bg-[#F7F3ED] p-6"
+              >
+                <Icon className="mb-3.5 h-6 w-6 text-[#410C25]" aria-hidden="true" />
+                <h3 className="font-headline text-[21px] font-medium text-[#1C1C18]">
+                  {title}
+                </h3>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-[#514347]">
+                  {body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA Band */}
+      <section className="bg-[#410C25] py-16 text-white sm:py-20">
+        <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 text-center sm:px-6 lg:px-8">
+          <h2 className="font-headline text-3xl font-semibold leading-tight tracking-[-0.01em] text-white sm:text-[42px]">
+            Ready to send something they will truly keep?
+          </h2>
+          <p className="max-w-xl text-[16px] leading-relaxed text-[#FFD9E4]">
+            Create your first personalised greeting in just a few minutes — no subscription required.
+          </p>
+          <button
+            type="button"
+            onClick={onCreate}
+            className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-[#FDF9F3] px-8 py-3.5 text-sm font-semibold text-[#410C25] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#F3DDE2]"
+          >
+            <PenLine className="h-4 w-4" aria-hidden="true" />
+            <span>Create Your Greeting</span>
+          </button>
+        </div>
       </section>
     </div>
   );
