@@ -41,9 +41,9 @@ const OCCASIONS = [
   {
     name: 'Wedding',
     description: 'Blessings and warm congratulations for the newlyweds.',
-    image: '/assets/aistudio/wedding_9cee71be.jpg',
-    alt: 'Ivory wedding stationery border framed with gold geometric corners and pink blossoms',
-    imageClass: 'bg-[#FAF6EC] object-contain p-1.5 transition duration-500 group-hover:scale-[1.03]',
+    image: '/assets/aistudio/wedding_805e6387.jpg',
+    alt: 'Bride and groom smiling together under a golden floral wedding mandap at sunset',
+    imageClass: 'object-cover object-center transition duration-500 group-hover:scale-[1.03]',
   },
   {
     name: 'Festivals & Holidays',
