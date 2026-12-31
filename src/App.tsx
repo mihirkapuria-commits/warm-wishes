@@ -674,11 +674,12 @@ export default function App() {
           </button>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium" aria-label="Main navigation">
             {[
               { id: 'home' as const, label: 'Home' },
               { id: 'occasions' as const, label: 'Occasions' },
-              { id: 'blog' as const, label: 'Journal' },
+              { id: 'create' as const, label: 'Create Greeting' },
+              { id: 'blog' as const, label: 'Blog' },
               { id: 'utilities' as const, label: 'Utilities' },
               { id: 'contact' as const, label: 'Contact' },
             ].map((item) => (
@@ -745,7 +746,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigateTo('create')}
-              className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-sm font-semibold px-5 py-2.5 shadow-sm transition-colors"
+              className="lg:hidden whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-sm font-semibold px-5 py-2.5 shadow-sm transition-colors"
             >
               <span>Create Greeting</span>
             </button>
@@ -770,7 +771,8 @@ export default function App() {
             {[
               { id: 'home' as const, label: 'Home' },
               { id: 'occasions' as const, label: 'Occasions' },
-              { id: 'blog' as const, label: 'Journal' },
+              { id: 'create' as const, label: 'Create Greeting' },
+              { id: 'blog' as const, label: 'Blog' },
               { id: 'utilities' as const, label: 'Utilities' },
               { id: 'about' as const, label: 'About Us' },
               { id: 'contact' as const, label: 'Contact' },
@@ -787,13 +789,6 @@ export default function App() {
                 {item.label}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => { navigateTo('create'); setMobileMenuOpen(false); }}
-              className="mt-2 block w-full text-center rounded-full bg-[#410C25] text-white py-2.5 text-sm font-semibold"
-            >
-              Create Your Greeting
-            </button>
             <div className="pt-3 mt-2 border-t border-[#D6C1C6]/50">
               {authToken && customer ? (
                 <div className="space-y-2">
@@ -1436,7 +1431,7 @@ export default function App() {
         {activeTab === 'blog' && (
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
             <div className="max-w-2xl">
-              <p className="text-[12px] font-medium text-[#8A4C59] mb-1.5">MyWarmWishes Journal</p>
+              <p className="text-[12px] font-medium text-[#8A4C59] mb-1.5">MyWarmWishes Blog</p>
               <h1 className="font-headline text-4xl font-semibold text-[#410C25]">Celebration Guides &amp; Notes</h1>
               <p className="text-[#514347] text-[15px] mt-2">Ideas, cultural insights, and inspiration for every milestone.</p>
             </div>
@@ -1485,14 +1480,9 @@ export default function App() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="bg-white p-6 rounded-2xl border border-[#D6C1C6]/60 space-y-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.05)]">
-                <h3 className="font-headline text-[22px] font-medium text-[#410C25]">Greeting Studio</h3>
-                <p className="text-[14px] text-[#514347]">Create and personalise a greeting design with your photo and message.</p>
-                <button type="button" onClick={() => setActiveTab('create')} className="rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-xs font-semibold px-5 py-2.5 transition-colors">Launch Greeting Studio</button>
-              </div>
-              <div className="bg-white p-6 rounded-2xl border border-[#D6C1C6]/60 space-y-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.05)]">
                 <h3 className="font-headline text-[22px] font-medium text-[#410C25]">Wallet &amp; Download History</h3>
                 <p className="text-[14px] text-[#514347]">Review wallet balance, ledger transactions, and purchased downloads.</p>
-                <button type="button" onClick={() => setActiveTab('wallet')} className="rounded-full border border-[#D6C1C6] bg-[#FDF9F3] hover:bg-[#F3DDE2] text-[#410C25] text-xs font-semibold px-5 py-2.5 transition-colors">Open Account &amp; Wallet</button>
+                <button type="button" onClick={() => navigateTo('wallet')} className="rounded-full border border-[#D6C1C6] bg-[#FDF9F3] hover:bg-[#F3DDE2] text-[#410C25] text-xs font-semibold px-5 py-2.5 transition-colors">Open Account &amp; Wallet</button>
               </div>
               {(publicContent.utilities || []).map((utility: any) => (
                 <div key={utility.id} className="bg-white p-6 rounded-2xl border border-[#D6C1C6]/60 space-y-3 shadow-[0_8px_24px_-6px_rgba(65,12,37,0.05)]">
@@ -1506,10 +1496,6 @@ export default function App() {
                 </div>
               ))}
             </div>
-            <KonvaGreetingDesigner
-              customerBalance={customer?.balance}
-              onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
-            />
           </div>
         )}
         {activeTab !== 'admin' && <AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_footer_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} />}
@@ -1534,7 +1520,7 @@ export default function App() {
               <button type="button" onClick={() => navigateTo('home')} className={`hover:text-[#410C25] ${activeTab === 'home' ? 'font-semibold text-[#410C25]' : ''}`}>Home</button>
               <button type="button" onClick={() => navigateTo('occasions')} className={`hover:text-[#410C25] ${activeTab === 'occasions' ? 'font-semibold text-[#410C25]' : ''}`}>Occasions</button>
               <button type="button" onClick={() => navigateTo('create')} className={`hover:text-[#410C25] ${activeTab === 'create' ? 'font-semibold text-[#410C25]' : ''}`}>Create Greeting</button>
-              <button type="button" onClick={() => navigateTo('blog')} className={`hover:text-[#410C25] ${activeTab === 'blog' ? 'font-semibold text-[#410C25]' : ''}`}>Journal</button>
+              <button type="button" onClick={() => navigateTo('blog')} className={`hover:text-[#410C25] ${activeTab === 'blog' ? 'font-semibold text-[#410C25]' : ''}`}>Blog</button>
               <button type="button" onClick={() => navigateTo('utilities')} className={`hover:text-[#410C25] ${activeTab === 'utilities' ? 'font-semibold text-[#410C25]' : ''}`}>Utilities</button>
               <button type="button" onClick={() => navigateTo('about')} className={`hover:text-[#410C25] ${activeTab === 'about' ? 'font-semibold text-[#410C25]' : ''}`}>About</button>
               <button type="button" onClick={() => navigateTo('contact')} className={`hover:text-[#410C25] ${activeTab === 'contact' ? 'font-semibold text-[#410C25]' : ''}`}>Contact</button>
