@@ -161,6 +161,21 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'home' | 'create' | 'occasions' | 'wallet' | 'admin' | 'about' | 'privacy' | 'contact' | 'blog' | 'utilities'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
+
+  const navigateTo = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    scrollToTop();
+  };
+
+  useEffect(() => {
+    scrollToTop();
+  }, [activeTab]);
+
   // Customer Auth state
   const [authToken, setAuthToken] = useState<string | null>(localStorage.getItem('mww_token'));
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
@@ -647,7 +662,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           <button
             type="button"
-            onClick={() => setActiveTab('home')}
+            onClick={() => navigateTo('home')}
             className="flex items-center gap-2.5 shrink-0 whitespace-nowrap group focus-visible:outline-2 focus-visible:outline-[#410C25] rounded-lg"
           >
             <span className="w-9 h-9 rounded-full bg-[#410C25] text-white flex items-center justify-center shadow-sm">
@@ -661,6 +676,7 @@ export default function App() {
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-7 text-sm font-medium" aria-label="Main navigation">
             {[
+              { id: 'home' as const, label: 'Home' },
               { id: 'occasions' as const, label: 'Occasions' },
               { id: 'blog' as const, label: 'Journal' },
               { id: 'utilities' as const, label: 'Utilities' },
@@ -669,7 +685,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => navigateTo(item.id)}
                 className={`whitespace-nowrap shrink-0 py-1.5 transition-colors ${
                   activeTab === item.id
                     ? 'text-[#410C25] font-semibold border-b-2 border-[#410C25]'
@@ -686,7 +702,7 @@ export default function App() {
             {adminToken && (
               <button
                 type="button"
-                onClick={() => setActiveTab('admin')}
+                onClick={() => navigateTo('admin')}
                 className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#D6C1C6] bg-[#F7F3ED] px-3.5 py-2 text-xs font-semibold text-[#410C25] hover:bg-[#F3DDE2] transition-colors"
               >
                 <Shield className="w-3.5 h-3.5" aria-hidden="true" />
@@ -698,7 +714,7 @@ export default function App() {
               <div className="flex items-center gap-2 rounded-full border border-[#D6C1C6]/70 bg-[#F7F3ED] pl-2.5 pr-1.5 py-1">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('wallet')}
+                  onClick={() => navigateTo('wallet')}
                   className="flex items-center gap-2 whitespace-nowrap shrink-0 text-left"
                 >
                   <span className="w-7 h-7 rounded-full bg-[#410C25] text-white flex items-center justify-center font-semibold text-xs">
@@ -728,7 +744,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveTab('create')}
+              onClick={() => navigateTo('create')}
               className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#410C25] hover:bg-[#5C223B] text-white text-sm font-semibold px-5 py-2.5 shadow-sm transition-colors"
             >
               <span>Create Greeting</span>
@@ -763,7 +779,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => { setActiveTab(item.id); setMobileMenuOpen(false); }}
+                onClick={() => { navigateTo(item.id); setMobileMenuOpen(false); }}
                 className={`block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   activeTab === item.id ? 'bg-[#F3DDE2] text-[#410C25] font-semibold' : 'text-[#1C1C18] hover:bg-[#F1EDE7]'
                 }`}
@@ -773,7 +789,7 @@ export default function App() {
             ))}
             <button
               type="button"
-              onClick={() => { setActiveTab('create'); setMobileMenuOpen(false); }}
+              onClick={() => { navigateTo('create'); setMobileMenuOpen(false); }}
               className="mt-2 block w-full text-center rounded-full bg-[#410C25] text-white py-2.5 text-sm font-semibold"
             >
               Create Your Greeting
@@ -806,9 +822,9 @@ export default function App() {
         {activeTab !== 'admin' && <div className="mx-auto w-full max-w-7xl px-4"><AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_header_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} /><AdSenseSlot publisher={publicContent.ads?.adsense_publisher_id || ''} slot={publicContent.ads?.adsense_content_slot || ''} enabled={publicContent.ads?.adsense_enabled === '1' && (window.innerWidth >= 768 ? publicContent.ads?.adsense_desktop_enabled === '1' : publicContent.ads?.adsense_mobile_enabled === '1')} /></div>}
         {activeTab === 'home' && (
           <HomePage
-            onCreate={() => setActiveTab('create')}
-            onOccasions={() => setActiveTab('occasions')}
-            onSelectOccasion={(nextOccasion) => { setOccasion(nextOccasion); setActiveTab('create'); }}
+            onCreate={() => navigateTo('create')}
+            onOccasions={() => navigateTo('occasions')}
+            onSelectOccasion={(nextOccasion) => { setOccasion(nextOccasion); navigateTo('create'); }}
           />
         )}
 
@@ -1506,7 +1522,7 @@ export default function App() {
             <div className="space-y-1">
               <button
                 type="button"
-                onClick={() => { setActiveTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                onClick={() => navigateTo('home')}
                 className="font-headline text-[22px] font-semibold text-[#410C25]"
               >
                 MyWarmWishes
@@ -1515,15 +1531,16 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#514347]">
-              <button type="button" onClick={() => { setActiveTab('occasions'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Occasions</button>
-              <button type="button" onClick={() => { setActiveTab('create'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Create Greeting</button>
-              <button type="button" onClick={() => { setActiveTab('blog'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Journal</button>
-              <button type="button" onClick={() => { setActiveTab('utilities'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Utilities</button>
-              <button type="button" onClick={() => { setActiveTab('about'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">About</button>
-              <button type="button" onClick={() => { setActiveTab('contact'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Contact</button>
-              <button type="button" onClick={() => { setActiveTab('privacy'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Privacy Policy</button>
-              <button type="button" onClick={() => { setActiveTab('wallet'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Customer Account</button>
-              <button type="button" onClick={() => { setActiveTab('admin'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#410C25]">Admin Portal</button>
+              <button type="button" onClick={() => navigateTo('home')} className={`hover:text-[#410C25] ${activeTab === 'home' ? 'font-semibold text-[#410C25]' : ''}`}>Home</button>
+              <button type="button" onClick={() => navigateTo('occasions')} className={`hover:text-[#410C25] ${activeTab === 'occasions' ? 'font-semibold text-[#410C25]' : ''}`}>Occasions</button>
+              <button type="button" onClick={() => navigateTo('create')} className={`hover:text-[#410C25] ${activeTab === 'create' ? 'font-semibold text-[#410C25]' : ''}`}>Create Greeting</button>
+              <button type="button" onClick={() => navigateTo('blog')} className={`hover:text-[#410C25] ${activeTab === 'blog' ? 'font-semibold text-[#410C25]' : ''}`}>Journal</button>
+              <button type="button" onClick={() => navigateTo('utilities')} className={`hover:text-[#410C25] ${activeTab === 'utilities' ? 'font-semibold text-[#410C25]' : ''}`}>Utilities</button>
+              <button type="button" onClick={() => navigateTo('about')} className={`hover:text-[#410C25] ${activeTab === 'about' ? 'font-semibold text-[#410C25]' : ''}`}>About</button>
+              <button type="button" onClick={() => navigateTo('contact')} className={`hover:text-[#410C25] ${activeTab === 'contact' ? 'font-semibold text-[#410C25]' : ''}`}>Contact</button>
+              <button type="button" onClick={() => navigateTo('privacy')} className={`hover:text-[#410C25] ${activeTab === 'privacy' ? 'font-semibold text-[#410C25]' : ''}`}>Privacy Policy</button>
+              <button type="button" onClick={() => navigateTo('wallet')} className={`hover:text-[#410C25] ${activeTab === 'wallet' ? 'font-semibold text-[#410C25]' : ''}`}>Customer Account</button>
+              <button type="button" onClick={() => navigateTo('admin')} className={`hover:text-[#410C25] ${activeTab === 'admin' ? 'font-semibold text-[#410C25]' : ''}`}>Admin Portal</button>
             </div>
           </div>
 
