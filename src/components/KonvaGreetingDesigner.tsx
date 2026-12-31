@@ -55,6 +55,7 @@ export function KonvaGreetingDesigner({
   const [destinationBg, setDestinationBg] = useState<'london' | 'niagara' | 'statue'>('london');
   const [cutoutSrc, setCutoutSrc] = useState<string>('');
   const [processingCutout, setProcessingCutout] = useState(false);
+  const [cutoutProgress, setCutoutProgress] = useState<string>('');
   const [cutoutError, setCutoutError] = useState<string | null>(null);
 
   // Step 4: Greeting Presentation Style
@@ -115,10 +116,11 @@ export function KonvaGreetingDesigner({
       setPhotoSrc(initialPhotoUrl);
     }
     if (initialRecipient) setRecipient(initialRecipient);
+    if (initialRelationship) setRelationship(initialRelationship);
     if (initialOccasion) setOccasion(initialOccasion);
     if (initialLanguage) setLanguage(initialLanguage);
     if (initialMessage) setCustomMessage(initialMessage);
-  }, [initialPhotoUrl, initialRecipient, initialOccasion, initialLanguage, initialMessage]);
+  }, [initialPhotoUrl, initialRecipient, initialRelationship, initialOccasion, initialLanguage, initialMessage]);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -160,6 +162,7 @@ export function KonvaGreetingDesigner({
     if (lastProcessedPhotoRef.current === imgSrc) return;
     lastProcessedPhotoRef.current = imgSrc;
     setProcessingCutout(true);
+    setCutoutProgress('Starting background removal...');
     setCutoutError(null);
     if (cutoutSrc) {
       URL.revokeObjectURL(cutoutSrc);
@@ -167,19 +170,31 @@ export function KonvaGreetingDesigner({
     setCutoutSrc('');
     try {
       const blob = await removeBackground(imgSrc, {
-        publicPath: 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@latest/dist/'
+        publicPath: 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/',
+        model: 'isnet_quint8',
+        progress: (key, current, total) => {
+          if (total > 0) {
+            const pct = Math.min(100, Math.round((current / total) * 100));
+            const label = key.startsWith('fetch:')
+              ? `Downloading cutout model... ${pct}%`
+              : `Removing background... ${pct}%`;
+            setCutoutProgress(label);
+          }
+        },
       });
       const url = URL.createObjectURL(blob);
       setCutoutSrc(url);
     } catch (err: any) {
       console.warn('Background removal extraction error:', err);
-      setCutoutError('Background removal extraction failed. You can retry or use Full Photo mode.');
+      const detail = err?.message ? ` (${String(err.message).slice(0, 120)})` : '';
+      setCutoutError(`Background removal extraction failed. You can retry or use Full Photo mode.${detail}`);
       setCutoutSrc('');
       if (photoOption === 'destination' || photoOption === 'cutout') {
         setPhotoOption('full');
       }
     } finally {
       setProcessingCutout(false);
+      setCutoutProgress('');
     }
   };
 
@@ -430,11 +445,11 @@ export function KonvaGreetingDesigner({
       if (occasion === 'Wedding') return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને લગ્નજીવનની હાર્દિક શુભકામનાઓ!` : `લગ્નજીવનની હાર્દિક શુભકામનાઓ, ${recipient || 'પ્રિય'}!`;
       return gujRel ? `મારા ${gujRel} ${recipient || 'પ્રિય'} ને ${occasion} ની હાર્દિક શુભેચ્છાઓ!` : `${occasion} ની હાર્દિક શુભેચ્છાઓ, ${recipient || 'પ્રિય'}!`;
     }
-    // English
-    if (occasion === 'Birthday') return rel ? `Happy Birthday to my dearest ${rel}, ${recipient || 'Dear'}!` : `Happy Birthday ${recipient || 'Dear'}!`;
-    if (occasion === 'Anniversary') return rel ? `Happy Anniversary to my cherished ${rel}, ${recipient || 'Dear'}!` : `Happy Anniversary ${recipient || 'Dear'}!`;
-    if (occasion === 'Wedding') return rel ? `Heartiest Wedding Blessings to my dear ${rel}, ${recipient || 'Dear'}!` : `Happy Wedding ${recipient || 'Dear'}!`;
-    return rel ? `Warmest greetings to my ${rel}, ${recipient || 'Dear'}!` : `Happy ${occasion} ${recipient || 'Dear'}!`;
+    // English — keep recipient name before relationship so cards match the input order clearly
+    if (occasion === 'Birthday') return rel ? `Happy Birthday to ${recipient || 'Dear'}, my dearest ${rel}!` : `Happy Birthday ${recipient || 'Dear'}!`;
+    if (occasion === 'Anniversary') return rel ? `Happy Anniversary to ${recipient || 'Dear'}, my cherished ${rel}!` : `Happy Anniversary ${recipient || 'Dear'}!`;
+    if (occasion === 'Wedding') return rel ? `Heartiest Wedding Blessings to ${recipient || 'Dear'}, my dear ${rel}!` : `Happy Wedding ${recipient || 'Dear'}!`;
+    return rel ? `Warmest greetings to ${recipient || 'Dear'}, my ${rel}!` : `Happy ${occasion} ${recipient || 'Dear'}!`;
   };
 
   const renderDesignContent = (designId: number) => {
@@ -723,10 +738,10 @@ export function KonvaGreetingDesigner({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#514347]">Relationship</label>
+              <label className="mb-1.5 block text-xs font-medium text-[#514347]">Relationship (recipient is your…)</label>
               <input
                 type="text"
-                placeholder="e.g. Friend, Family, Spouse"
+                placeholder="e.g. Wife, Husband, Sister, Friend"
                 value={relationship}
                 onChange={(e) => setRelationship(e.target.value)}
                 className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25] focus:ring-2 focus:ring-[#410C25]/15"
@@ -884,7 +899,9 @@ export function KonvaGreetingDesigner({
             )}
 
             {processingCutout && (
-              <p className="text-xs font-medium text-[#8A4C59]">Preparing transparent cutout in your browser...</p>
+              <p className="text-xs font-medium text-[#8A4C59]">
+                {cutoutProgress || 'Preparing transparent cutout in your browser...'}
+              </p>
             )}
             {cutoutError && (
               <div className="space-y-2.5 rounded-xl bg-[#FFDAD6]/75 p-4 text-xs text-[#93000A]">
