@@ -233,6 +233,15 @@ export default {
           return json({ success: false, error: "Our greeting assistant is temporarily busy. Please try again in a little while." }, 503);
         }
         return json({ success: true, options });
+      } catch (err: any) {
+        const diagnostic = String(err?.message || err || "Unknown AI handler error")
+          .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
+          .slice(0, 180);
+        console.error("AI greeting message handler failed:", diagnostic);
+        return json({
+          success: false,
+          error: "Our greeting assistant is temporarily busy. Please try again in a little while."
+        }, 503);
       }
     }
 
