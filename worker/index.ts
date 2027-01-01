@@ -761,71 +761,71 @@ export default {
         const body = await request.json() as { occasion?: string; language?: string; backgroundDescription?: string; cakeEnabled?: boolean; cakeAction?: string };
         if (!body.occasion || !body.language || !body.backgroundDescription?.trim()) return json({ error: "Choose or describe a background." }, 400);
 
-        const requiredProviders = ["gemini", "pollinations", "aihorde", "cloudflare"];
         const providerResult = await env.DB.prepare(
           "SELECT provider_key, provider_name, model_id, is_enabled, priority_rank FROM ai_providers WHERE is_enabled = 1 ORDER BY priority_rank ASC"
         ).all();
         const enabledProviders = providerResult.results as Array<{ provider_key: string; provider_name: string; model_id: string; is_enabled: number; priority_rank: number }>;
-        const byKey: Record<string, typeof enabledProviders[number]> = {};
-        for (const provider of enabledProviders) byKey[provider.provider_key] = provider;
-        const missing = requiredProviders.filter(key => !byKey[key]);
-        if (missing.length) {
-          return json({
-            error: "Please enable all four image providers in Admin → AI Providers: Gemini, Pollinations AI, AI Horde and Cloudflare Workers AI. " +
-              "Currently missing or disabled: " + missing.join(", ") + "."
-          }, 503);
-        }
-        const providers = requiredProviders.map(key => byKey[key]).sort((a, b) => Number(a.priority_rank) - Number(b.priority_rank));
-        if (!env.GEMINI_API_KEY) return json({ error: "Gemini API key is not configured." }, 503);
-        if (!env.AI) return json({ error: "Cloudflare Workers AI is not connected yet. Enable the AI binding for this Worker and deploy it before generating backgrounds." }, 503);
+        const supportedKeys = ["gemini", "pollinations", "aihorde", "cloudflare"];
+        const requestedKeys = Array.isArray(body.retryProviderKeys)
+          ? body.retryProviderKeys.map((key: unknown) => String(key)).filter((key: string) => supportedKeys.includes(key))
+          : supportedKeys;
+        const providers = enabledProviders.filter(provider => requestedKeys.includes(provider.provider_key))
+          .sort((a, b) => Number(a.priority_rank) - Number(b.priority_rank));
+        if (!providers.length) return json({ error: "No enabled image providers are available. Enable at least one provider in Admin → AI Providers." }, 503);
 
-        const batchId = "wish_bg_" + generateSecureToken().substring(0, 12);
-        const styles = [
-          { id: "des_1", name: "Warm cinematic", style: "warm cinematic photography, golden-hour light, rich depth and elegant composition" },
-          { id: "des_2", name: "Bright joyful", style: "bright joyful premium travel photography, fresh colours and natural daylight" },
-          { id: "des_3", name: "Luxury editorial", style: "luxury editorial photography, refined palette, sophisticated lighting and composition" },
-          { id: "des_4", name: "Dreamlike celebration", style: "magical but photorealistic celebration photography, tasteful bokeh and subtle festive details" }
-        ];
-        const designs: Array<{ id: string; name: string; providerName: string; previewUrl: string }> = [];
-        const uploadedKeys: string[] = [];
-        try {
-          for (let index = 0; index < providers.length; index++) {
-            const provider = providers[index];
-            const style = styles[index];
-            const cakeText = body.cakeEnabled
-              ? "Include one realistic celebration cake as a separate prop placed beside the future portrait area, with this requested presentation: " + (body.cakeAction || "cake displayed beside the person") + ". Do not depict a person interacting with the cake."
-              : "Do not include a cake.";
+        const suppliedBatchId = String(body.batchId || "");
+        const batchId = suppliedBatchId.startsWith("wish_bg_") && suppliedBatchId.length <= 64
+          ? suppliedBatchId : "wish_bg_" + generateSecureToken().substring(0, 12);
+        const stylesByProvider: Record<string, { id: string; name: string; style: string }> = {
+          gemini: { id: "des_1", name: "Gemini · Warm cinematic", style: "warm cinematic photography, golden-hour light, rich depth and elegant composition" },
+          pollinations: { id: "des_2", name: "Pollinations · Bright joyful", style: "bright joyful premium travel photography, fresh colours and natural daylight" },
+          aihorde: { id: "des_3", name: "AI Horde · Luxury editorial", style: "luxury editorial photography, refined palette, sophisticated lighting and composition" },
+          cloudflare: { id: "des_4", name: "Cloudflare · Dreamlike celebration", style: "magical but photorealistic celebration photography, tasteful bokeh and subtle festive details" }
+        };
+        const cakeText = body.cakeEnabled
+          ? "Include one realistic celebration cake as a separate prop placed beside the future portrait area, with this requested presentation: " + (body.cakeAction || "cake displayed beside the person") + ". Do not depict a person interacting with the cake."
+          : "Do not include a cake.";
+
+        const outcomes = await Promise.all(providers.map(async provider => {
+          const style = stylesByProvider[provider.provider_key];
+          if (!style) return { providerKey: provider.provider_key, providerName: provider.provider_name, ok: false, error: "No image style is configured for this provider." };
+          try {
             const prompt = "Create a premium photorealistic BACKGROUND PLATE for a personal greeting photo composition. " +
-              "Scene/location: " + body.backgroundDescription.trim() + ". Occasion: " + body.occasion + ". " +
+              "Scene/location: " + body.backgroundDescription!.trim() + ". Occasion: " + body.occasion + ". " +
               "Visual direction: " + style.style + ". " + cakeText + " " +
               "IMPORTANT: background only. Absolutely no people, humans, faces, bodies, silhouettes, portraits, hands, or characters. " +
               "No text, lettering, logos, watermarks, borders, or greeting-card typography. " +
               "Leave a clear uncluttered foreground/central area where a real person's original photo cutout will be composited later. " +
               "Do not invent or imply any person. High-quality realistic image, square format.";
-
             const generated = await generateProviderImage(provider, prompt, env);
             const objectKey = "generated/" + ownerId + "/" + batchId + "/bg_" + style.id + ".jpg";
-            await env.IMAGES_BUCKET.put(objectKey, generated.data, {
+            await env.IMAGES_BUCKET!.put(objectKey, generated.data, {
               httpMetadata: { contentType: generated.contentType },
               customMetadata: { batchId, designId: style.id, customerId: ownerId, assetType: "background-only", provider: provider.provider_key }
             });
-            uploadedKeys.push(objectKey);
-            designs.push({
-              id: style.id,
-              name: style.name,
-              providerName: provider.provider_name,
-              previewUrl: "/api/wishes/preview?customer=" + ownerId + "&wish=" + batchId + "&design=" + style.id + "&type=bg"
-            });
+            return {
+              providerKey: provider.provider_key, providerName: provider.provider_name, ok: true,
+              design: {
+                id: style.id, name: style.name, providerName: provider.provider_name,
+                previewUrl: "/api/wishes/preview?customer=" + ownerId + "&wish=" + batchId + "&design=" + style.id + "&type=bg"
+              }
+            };
+          } catch (providerError: any) {
+            const message = String(providerError?.message || "Provider image generation failed.")
+              .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]").slice(0, 220);
+            console.warn("Independent image provider failed:", provider.provider_key, message);
+            return { providerKey: provider.provider_key, providerName: provider.provider_name, ok: false, error: message };
           }
-        } catch (providerError: any) {
-          for (const key of uploadedKeys) { try { await env.IMAGES_BUCKET.delete(key); } catch {} }
-          console.error("Four-provider background generation failed:", providerError);
-          return json({
-            error: String(providerError?.message || "One of the four image providers could not generate its assigned background.") +
-              " No incomplete preview batch was saved. Please try again later."
-          }, 502);
-        }
-        return json({ success: true, batchId, designs });
+        }));
+        const designs = outcomes.filter((item: any) => item.ok).map((item: any) => item.design);
+        const failedProviders = outcomes.filter((item: any) => !item.ok).map((item: any) => ({
+          providerKey: item.providerKey, providerName: item.providerName, error: item.error
+        }));
+        if (!designs.length) return json({
+          success: false, batchId, designs: [], failedProviders,
+          error: "All selected image providers failed. You can retry the failed providers."
+        }, 502);
+        return json({ success: true, batchId, designs, failedProviders });
       } catch (err: any) {
         console.error("Background generation failed:", err);
         return json({ error: err?.message || "Background generation failed." }, 502);
@@ -842,9 +842,11 @@ export default {
         const session = await env.DB.prepare("SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?").bind(tokenHash).first() as any;
         if (!session || new Date(session.expires_at) < new Date()) return json({ error: "Session expired." }, 401);
         const body = await request.json() as { occasion: string; language: string; recipientName: string; relationship?: string; advancedPrompt?: string; designs: Array<{ designId: string; dataUrl: string }> };
-        const expected = ["des_1", "des_2", "des_3", "des_4"];
-        if (!Array.isArray(body.designs) || body.designs.length !== 4 || new Set(body.designs.map(d => d.designId)).size !== 4 || !expected.every(id => body.designs.some(d => d.designId === id))) {
-          return json({ error: "Exactly four unique final designs are required." }, 400);
+        const allowedDesignIds = ["des_1", "des_2", "des_3", "des_4"];
+        if (!Array.isArray(body.designs) || body.designs.length < 1 || body.designs.length > 4 ||
+            new Set(body.designs.map(d => d.designId)).size !== body.designs.length ||
+            !body.designs.every(d => allowedDesignIds.includes(d.designId))) {
+          return json({ error: "Provide between one and four unique valid final designs." }, 400);
         }
         let total = 0;
         for (const d of body.designs) {
