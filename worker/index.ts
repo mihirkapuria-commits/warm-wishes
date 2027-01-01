@@ -741,15 +741,16 @@ export default {
           "SELECT provider_key, provider_name, model_id, is_enabled, priority_rank FROM ai_providers WHERE is_enabled = 1 ORDER BY priority_rank ASC"
         ).all();
         const enabledProviders = providerResult.results as Array<{ provider_key: string; provider_name: string; model_id: string; is_enabled: number; priority_rank: number }>;
-        const byKey = new Map(enabledProviders.map(provider => [provider.provider_key, provider]));
-        const missing = requiredProviders.filter(key => !byKey.has(key));
+        const byKey: Record<string, typeof enabledProviders[number]> = {};
+        for (const provider of enabledProviders) byKey[provider.provider_key] = provider;
+        const missing = requiredProviders.filter(key => !byKey[key]);
         if (missing.length) {
           return json({
             error: "Please enable all four image providers in Admin → AI Providers: Gemini, Pollinations AI, AI Horde and Sikasio. " +
               "Currently missing or disabled: " + missing.join(", ") + "."
           }, 503);
         }
-        const providers = requiredProviders.map(key => byKey.get(key)!).sort((a, b) => Number(a.priority_rank) - Number(b.priority_rank));
+        const providers = requiredProviders.map(key => byKey[key]).sort((a, b) => Number(a.priority_rank) - Number(b.priority_rank));
         if (!env.GEMINI_API_KEY) return json({ error: "Gemini API key is not configured." }, 503);
         if (!env.SIKASIO_API_KEY) return json({ error: "Before generating four options, add the SIKASIO_API_KEY Worker secret in Cloudflare. Sikasio's free plan requires its own API key." }, 503);
 
