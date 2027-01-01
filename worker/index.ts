@@ -47,13 +47,19 @@ function json(data: unknown, status = 200): Response {
 
 // Generate images through the Gemini Developer API's supported Interactions API.
 // Keep a small model fallback chain so a temporary model outage does not stop the greeting flow.
+const GREETING_IMAGE_MODELS = [
+  "gemini-3.1-flash-image",
+  "gemini-3.1-flash-lite-image",
+  "gemini-3-pro-image",
+  "gemini-2.5-flash-image"
+];
+
+function fallbackModelsForDesign(index: number): string {
+  return GREETING_IMAGE_MODELS[index % GREETING_IMAGE_MODELS.length];
+}
+
 async function generateGreetingImage(ai: GoogleGenAI, prompt: string, preferredModel?: string): Promise<string> {
-  const fallbackModels = [
-    "gemini-nano-banana-3",
-    "gemini-nano-banana-2.1",
-    "gemini-3.1-flash-image",
-    "gemini-3.1-flash-lite-image"
-  ];
+  const fallbackModels = GREETING_IMAGE_MODELS;
   const models = preferredModel && fallbackModels.includes(preferredModel)
     ? [preferredModel, ...fallbackModels.filter(model => model !== preferredModel)]
     : fallbackModels;
@@ -627,7 +633,8 @@ export default {
           { id: "des_4", name: "Dreamlike celebration", style: "magical but photorealistic celebration photography, tasteful bokeh and subtle festive details" }
         ];
         const designs = [];
-        for (const style of styles) {
+        for (let styleIndex = 0; styleIndex < styles.length; styleIndex++) {
+          const style = styles[styleIndex];
           const cakeText = body.cakeEnabled
             ? "Include one realistic celebration cake as a separate prop placed beside the future portrait area, with this requested presentation: " + (body.cakeAction || "cake displayed beside the person") + ". Do not depict a person interacting with the cake."
             : "Do not include a cake.";
@@ -638,7 +645,7 @@ export default {
             "No text, lettering, logos, watermarks, borders, or greeting-card typography. " +
             "Leave a clear uncluttered foreground/central area where a real person's original photo cutout will be composited later. " +
             "Do not invent or imply any person. Distinct composition from the other concepts. High-quality realistic image, square format.";
-          const imageBase64 = await generateGreetingImage(ai, prompt, imageModel);
+          const imageBase64 = await generateGreetingImage(ai, prompt, fallbackModelsForDesign(styleIndex));
           const buffer = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0)).buffer;
           await env.IMAGES_BUCKET.put("generated/" + ownerId + "/" + batchId + "/bg_" + style.id + ".jpg", buffer, {
             httpMetadata: { contentType: "image/jpeg" },
@@ -759,11 +766,12 @@ export default {
           { id: "des_4", name: "Royal & Elegant", promptStyle: "sophisticated royal gold and deep rich tones" }
         ];
 
-        for (const style of styles) {
+        for (let styleIndex = 0; styleIndex < styles.length; styleIndex++) {
+          const style = styles[styleIndex];
           try {
             const promptText = `Advanced AI greeting card image for ${body.occasion} directed to ${body.recipientName} in ${body.language} language. Style: ${style.name} (${style.promptStyle}). Scene details: ${body.advancedPrompt || 'Celebration scene'}. High resolution, professional composition.`;
 
-            const base64Bytes = await generateGreetingImage(ai, promptText, imageModel);
+            const base64Bytes = await generateGreetingImage(ai, promptText, fallbackModelsForDesign(styleIndex));
             const imageBuffer = Uint8Array.from(atob(base64Bytes), c => c.charCodeAt(0)).buffer;
             const r2ObjectKey = `generated/${session.customer_id}/${wishId}/${style.id}.jpg`;
 
