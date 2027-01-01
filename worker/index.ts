@@ -189,7 +189,7 @@ Return only valid JSON in this exact format:
 {"options":[{"id":"1","styleName":"Warm & Heartfelt","message":"..."},{"id":"2","styleName":"Simple & Sincere","message":"..."},{"id":"3","styleName":"Cheerful & Personal","message":"..."}]}`;
 
         const response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
+          model: "gemini-3.5-flash-lite",
           contents: prompt,
           config: { temperature: 0.8, responseMimeType: "application/json" }
         });
