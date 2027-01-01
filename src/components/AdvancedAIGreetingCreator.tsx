@@ -12,6 +12,10 @@ interface Props {
   relationship: string;
   message: string;
   customerBalance?: number;
+  isAuthenticated?: boolean;
+  onRequireAuth?: () => void;
+  onGeneratedOptions?: () => void;
+  onResetGeneratedOptions?: () => void;
   onBalanceUpdate?: (balance: number) => void;
   onWishSaved?: () => void;
 }
@@ -45,7 +49,8 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 export function AdvancedAIGreetingCreator({
   photoSrc, cutoutSrc, recipient, occasion, language, relationship, message,
-  customerBalance, onBalanceUpdate, onWishSaved
+  customerBalance, isAuthenticated, onRequireAuth, onGeneratedOptions, onResetGeneratedOptions,
+  onBalanceUpdate, onWishSaved
 }: Props) {
   const [backgroundChoice, setBackgroundChoice] = useState('statue');
   const [customBackground, setCustomBackground] = useState('');
@@ -86,14 +91,16 @@ export function AdvancedAIGreetingCreator({
       return;
     }
     const token = getToken();
-    if (!token) {
-      setError('Please log in before generating an AI greeting.');
+    if (!token || isAuthenticated === false) {
+      setError('Please register or sign in before generating four AI options.');
+      onRequireAuth?.();
       return;
     }
     setGenerating(true);
     setError('');
     setDesigns([]);
     setSavedWishId('');
+    onResetGeneratedOptions?.();
     try {
       const response = await fetch('/api/wishes/generate-backgrounds', {
         method: 'POST',
@@ -114,6 +121,7 @@ export function AdvancedAIGreetingCreator({
       setDesigns(loaded);
       setBatchId(data.batchId || '');
       setSelectedDesign('des_1');
+      onGeneratedOptions?.();
     } catch (e: any) {
       setError(e?.message || 'AI generation failed. Please try again.');
     } finally {

@@ -14,6 +14,8 @@ interface KonvaGreetingDesignerProps {
   initialRelationship?: string;
   editingWishId?: string | null;
   customerBalance?: number;
+  isAuthenticated?: boolean;
+  onRequireAuth?: () => void;
   onBalanceUpdate?: (newBalance: number) => void;
   onWishSaved?: () => void;
 }
@@ -28,6 +30,8 @@ export function KonvaGreetingDesigner({
   initialRelationship = 'Friend / Family',
   editingWishId,
   customerBalance,
+  isAuthenticated,
+  onRequireAuth,
   onBalanceUpdate,
   onWishSaved
 }: KonvaGreetingDesignerProps) {
@@ -66,6 +70,11 @@ export function KonvaGreetingDesigner({
 
   // Step 4: Greeting Presentation Style
   const [presentationStyle, setPresentationStyle] = useState<'card' | 'photoOnly'>('card');
+
+  // Gate the 4 preview cards until registered and 4 AI options have been generated
+  const [hasGeneratedFourOptions, setHasGeneratedFourOptions] = useState(false);
+  const isLoggedIn = isAuthenticated ?? Boolean(localStorage.getItem('mww_token'));
+  const showFourPreviews = isLoggedIn && hasGeneratedFourOptions;
 
   // Pricing & Purchases state
   const [standardPrice, setStandardPrice] = useState<number>(5.0);
@@ -1083,6 +1092,10 @@ export function KonvaGreetingDesigner({
         relationship={relationship}
         message={customMessage}
         customerBalance={customerBalance}
+        isAuthenticated={isLoggedIn}
+        onRequireAuth={onRequireAuth}
+        onGeneratedOptions={() => setHasGeneratedFourOptions(true)}
+        onResetGeneratedOptions={() => setHasGeneratedFourOptions(false)}
         onBalanceUpdate={onBalanceUpdate}
         onWishSaved={onWishSaved}
       />
@@ -1106,90 +1119,121 @@ export function KonvaGreetingDesigner({
           </p>
         </div>
 
-        {!hasValidPhoto && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#8C5A12]/25 bg-[#FBF0DC] px-4 py-3 text-xs font-medium text-[#5C3A08]">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-[#8C5A12]" />
-            <span>Upload a valid photograph in Step 2 to unlock downloads and checkout.</span>
-          </div>
-        )}
-
-        {purchaseError && (
-          <div className="flex items-center gap-2.5 rounded-xl bg-[#FFDAD6] px-4 py-3 text-xs font-medium text-[#93000A]">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{purchaseError}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {[
-            { id: 'des_1', name: 'Image 1', ref: stageRef1 },
-            { id: 'des_2', name: 'Image 2', ref: stageRef2 },
-            { id: 'des_3', name: 'Image 3', ref: stageRef3 },
-            { id: 'des_4', name: 'Image 4', ref: stageRef4 }
-          ].map((d) => {
-            const purchaseKey = savedWishId ? `${savedWishId}_${d.id}` : null;
-            const isPurchased = purchaseKey ? Boolean(purchasedDesigns[purchaseKey]) : false;
-            const purchaseId = purchaseKey ? purchasedDesigns[purchaseKey] : undefined;
-
-            return (
-              <article
-                key={d.id}
-                className="flex flex-col items-center space-y-5 rounded-2xl border border-[#D6C1C6]/55 bg-white p-5 shadow-stationery sm:p-6"
+        {!showFourPreviews ? (
+          <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-[#D6C1C6] bg-white px-6 py-12 text-center">
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-[#F3DDE2] text-[#410C25]">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="max-w-md space-y-1.5">
+              <h3 className="font-headline text-xl font-semibold text-[#410C25]">
+                {!isLoggedIn
+                  ? 'Register to unlock your four previews'
+                  : 'Generate four AI options to view previews'}
+              </h3>
+              <p className="text-sm leading-relaxed text-[#514347]">
+                {!isLoggedIn
+                  ? 'Please register or sign in to your account, then click Generate four AI options above to unlock your four greeting previews.'
+                  : 'Upload your photograph above and click Generate four AI options in the Advanced AI Studio to reveal Image 1 through Image 4.'}
+              </p>
+            </div>
+            {!isLoggedIn && onRequireAuth && (
+              <button
+                type="button"
+                onClick={onRequireAuth}
+                className="cursor-pointer rounded-full bg-[#410C25] px-6 py-2.5 text-sm font-semibold text-white shadow-stationery transition-colors hover:bg-[#5C223B]"
               >
-                <div className="flex w-full items-center justify-between gap-3">
-                  <h3 className="font-headline text-xl font-semibold text-[#410C25]">{d.name}</h3>
-                  {isPurchased ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E2F4E7] px-3 py-1 text-xs font-medium text-[#184626]">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Purchased
-                    </span>
-                  ) : (
-                    <span className="tabular-nums text-xs font-medium text-[#514347]">
-                      Preview free · ₹{standardPrice}
-                    </span>
-                  )}
-                </div>
+                Register / Sign in
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {!hasValidPhoto && (
+              <div className="flex items-center gap-2.5 rounded-xl border border-[#8C5A12]/25 bg-[#FBF0DC] px-4 py-3 text-xs font-medium text-[#5C3A08]">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#8C5A12]" />
+                <span>Upload a valid photograph in Step 2 to unlock downloads and checkout.</span>
+              </div>
+            )}
 
-                <div className="flex w-full justify-center overflow-hidden rounded-xl border border-[#D6C1C6]/45 bg-[#F1EDE7] p-3">
-                  <div className="origin-center scale-[0.82] sm:scale-[0.88] -my-8 sm:-my-5">
-                    <Stage width={400} height={480} ref={d.ref}>
-                      {renderDesignContent(parseInt(d.id.replace('des_', '')))}
-                    </Stage>
-                  </div>
-                </div>
+            {purchaseError && (
+              <div className="flex items-center gap-2.5 rounded-xl bg-[#FFDAD6] px-4 py-3 text-xs font-medium text-[#93000A]">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{purchaseError}</span>
+              </div>
+            )}
 
-                <div className="w-full">
-                  {isPurchased && purchaseId ? (
-                    <button
-                      onClick={() => handleDownload(purchaseId, d.name)}
-                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2E6B40] px-5 py-3 text-sm font-medium text-white shadow-stationery transition-colors hover:bg-[#184626]"
-                    >
-                      <Download className="h-4 w-4" /> Download again (free)
-                    </button>
-                  ) : (
-                    <button
-                      disabled={savingWish || !hasValidPhoto}
-                      onClick={() => handlePurchaseClick(d.id, d.ref, d.name)}
-                      className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition-colors ${
-                        !hasValidPhoto
-                          ? 'cursor-not-allowed bg-[#EBE8E2] text-[#847377]'
-                          : 'cursor-pointer bg-[#410C25] text-white shadow-stationery hover:bg-[#5C223B]'
-                      }`}
-                    >
-                      <CreditCard className="h-4 w-4" />
-                      <span className="tabular-nums">
-                        {savingWish ? 'Preparing card...' : !hasValidPhoto ? 'Upload photo to purchase' : `Purchase & download · ₹${standardPrice}`}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {[
+                { id: 'des_1', name: 'Image 1', ref: stageRef1 },
+                { id: 'des_2', name: 'Image 2', ref: stageRef2 },
+                { id: 'des_3', name: 'Image 3', ref: stageRef3 },
+                { id: 'des_4', name: 'Image 4', ref: stageRef4 }
+              ].map((d) => {
+                const purchaseKey = savedWishId ? `${savedWishId}_${d.id}` : null;
+                const isPurchased = purchaseKey ? Boolean(purchasedDesigns[purchaseKey]) : false;
+                const purchaseId = purchaseKey ? purchasedDesigns[purchaseKey] : undefined;
 
-        <p className="border-t border-[#D6C1C6]/45 pt-4 text-[12px] leading-relaxed text-[#514347]">
-          * Footnote: AI image tools cannot guarantee perfect identity preservation in every output. Hence customers are advised to check the image before downloading.
-        </p>
+                return (
+                  <article
+                    key={d.id}
+                    className="flex flex-col items-center space-y-5 rounded-2xl border border-[#D6C1C6]/55 bg-white p-5 shadow-stationery sm:p-6"
+                  >
+                    <div className="flex w-full items-center justify-between gap-3">
+                      <h3 className="font-headline text-xl font-semibold text-[#410C25]">{d.name}</h3>
+                      {isPurchased ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E2F4E7] px-3 py-1 text-xs font-medium text-[#184626]">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Purchased
+                        </span>
+                      ) : (
+                        <span className="tabular-nums text-xs font-medium text-[#514347]">
+                          Preview free · ₹{standardPrice}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex w-full justify-center overflow-hidden rounded-xl border border-[#D6C1C6]/45 bg-[#F1EDE7] p-3">
+                      <div className="origin-center scale-[0.82] sm:scale-[0.88] -my-8 sm:-my-5">
+                        <Stage width={400} height={480} ref={d.ref}>
+                          {renderDesignContent(parseInt(d.id.replace('des_', '')))}
+                        </Stage>
+                      </div>
+                    </div>
+
+                    <div className="w-full">
+                      {isPurchased && purchaseId ? (
+                        <button
+                          onClick={() => handleDownload(purchaseId, d.name)}
+                          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2E6B40] px-5 py-3 text-sm font-medium text-white shadow-stationery transition-colors hover:bg-[#184626]"
+                        >
+                          <Download className="h-4 w-4" /> Download again (free)
+                        </button>
+                      ) : (
+                        <button
+                          disabled={savingWish || !hasValidPhoto}
+                          onClick={() => handlePurchaseClick(d.id, d.ref, d.name)}
+                          className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition-colors ${
+                            !hasValidPhoto
+                              ? 'cursor-not-allowed bg-[#EBE8E2] text-[#847377]'
+                              : 'cursor-pointer bg-[#410C25] text-white shadow-stationery hover:bg-[#5C223B]'
+                          }`}
+                        >
+                          <CreditCard className="h-4 w-4" />
+                          <span className="tabular-nums">
+                            {savingWish ? 'Preparing card...' : !hasValidPhoto ? 'Upload photo to purchase' : `Purchase & download · ₹${standardPrice}`}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <p className="border-t border-[#D6C1C6]/45 pt-4 text-[12px] leading-relaxed text-[#514347]">
+              * Footnote: AI image tools cannot guarantee perfect identity preservation in every output. Hence customers are advised to check the image before downloading.
+            </p>
+          </>
+        )}
       </section>
 
       {/* Purchase Confirmation Modal */}

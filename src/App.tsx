@@ -833,6 +833,12 @@ export default function App() {
               initialMessage={customGreetingMessage}
               initialRelationship={relationship}
               editingWishId={editingWishId}
+              isAuthenticated={Boolean(authToken && customer)}
+              onRequireAuth={() => {
+                setAuthMode('signup');
+                setAuthError('');
+                setAuthModalOpen(true);
+              }}
               customerBalance={customer?.balance}
               onBalanceUpdate={(newBalance) => setCustomer(prev => prev ? { ...prev, balance: newBalance } : null)}
               onWishSaved={() => {
