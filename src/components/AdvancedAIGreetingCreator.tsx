@@ -300,9 +300,12 @@ export function AdvancedAIGreetingCreator({
           <div className="grid gap-4 sm:grid-cols-2">
             {designs.map(d => (
               <button type="button" key={d.id} onClick={() => setSelectedDesign(d.id)} className={`overflow-hidden rounded-2xl border-2 text-left ${selectedDesign === d.id ? 'border-[#410C25] ring-2 ring-[#410C25]/15' : 'border-[#D6C1C6]'}`}>
-                <div className="relative aspect-square bg-[#F1EDE7]">
-                  {d.backgroundUrl && <img src={d.backgroundUrl} alt={d.name + ' background'} className="h-full w-full object-cover" />}
-                  {photoSrc && <div className="absolute bottom-3 left-1/2 max-w-[65%] -translate-x-1/2 rounded-lg border-4 border-white bg-white/90 px-2 py-1 text-center text-xs font-semibold text-[#410C25] shadow-lg">Your original photograph will be composited here</div>}
+                <div className="relative aspect-square overflow-hidden bg-[#F1EDE7]">
+                  {d.backgroundUrl && <img src={d.backgroundUrl} alt={d.name + ' background'} className="absolute inset-0 h-full w-full object-cover" />}
+                  {photoSrc && (cutoutSrc
+                    ? <img src={cutoutSrc} alt="Your original person cutout" className="absolute bottom-0 left-1/2 max-h-[86%] max-w-[82%] -translate-x-1/2 object-contain drop-shadow-xl" />
+                    : <div className="absolute inset-x-[16%] bottom-[10%] top-[8%] flex items-center justify-center border-[10px] border-white bg-white shadow-xl"><img src={photoSrc} alt="Your original photograph" className="max-h-full max-w-full object-contain" /></div>
+                  )}
                 </div>
                 <div className="flex items-center justify-between gap-2 p-3">
                   <span className="text-sm font-semibold text-[#410C25]">{d.name}</span>
