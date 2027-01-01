@@ -155,7 +155,7 @@ export function AdvancedAIGreetingCreator({
               merged.set(loadedDesign.id, loadedDesign);
               return Array.from(merged.values()).sort((a, b) => a.id.localeCompare(b.id));
             });
-            setSelectedDesign(previous => previous || loadedDesign.id);
+            setSelectedDesign(previous => previous === 'des_1' && loadedDesign.id !== 'des_1' ? loadedDesign.id : previous);
             setFailedProviders(previous => previous.filter(failure => failure.providerKey !== providerKey));
             onGeneratedOptions?.();
           } catch (loadError: any) {
