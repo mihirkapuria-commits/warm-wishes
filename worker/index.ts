@@ -749,7 +749,7 @@ export default {
 
         const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
         const modelSetting = await env.DB.prepare("SELECT setting_value FROM site_settings WHERE setting_key='greeting_image_model'").first() as any;
-        const imageModel = String(modelSetting?.setting_value || "imagen-3.0-generate-002");
+        const imageModel = String(modelSetting?.setting_value || "gemini-nano-banana-3");
         const wishId = "wish_adv_" + generateSecureToken().substring(0, 12);
         const designs = [];
         const styles = [
