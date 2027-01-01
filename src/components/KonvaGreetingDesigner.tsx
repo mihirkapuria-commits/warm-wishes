@@ -156,7 +156,7 @@ export function KonvaGreetingDesigner({
       });
       const data = await res.json();
       if (!res.ok || !data.success || !Array.isArray(data.options) || data.options.length === 0) {
-        setAiError(data.error || 'Could not generate AI message suggestions. Please try again.');
+        setAiError('Our greeting assistant is temporarily busy. Please try again in a little while.');
         return;
       }
       setAiSuggestions(data.options);
