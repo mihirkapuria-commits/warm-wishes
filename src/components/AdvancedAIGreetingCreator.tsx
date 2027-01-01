@@ -250,7 +250,7 @@ export function AdvancedAIGreetingCreator({
         <p className="text-xs font-semibold uppercase tracking-widest text-[#8A4C59]">Advanced AI Studio</p>
         <h2 className="font-headline text-2xl font-semibold text-[#410C25] sm:text-3xl">Create a new scene with your photograph</h2>
         <p className="text-sm leading-relaxed text-[#514347]">AI creates the background only. Your uploaded person is placed into the scene from the original photograph or its background-removed cutout.</p>
-        <p className="rounded-xl bg-[#F7F3ED] p-3 text-xs leading-relaxed text-[#514347]">Identity protection: the design must keep the same face, body build, proportions and apparent age. It must not turn an adult into a child, make a person thinner or heavier, or replace their face. The cake is placed beside the person; the AI will not invent a new hand or body pose.</p>
+        <p className="rounded-xl bg-[#F7F3ED] p-3 text-xs leading-relaxed text-[#514347]">Identity protection: the design keeps the same face, body build, proportions and apparent age. It must not turn an adult into a child, make a person thinner or heavier, or replace their face. In this first version, the person's clothing and pose also stay as in the uploaded photo; AI creates the background and cake only. The cake is placed beside the person.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
