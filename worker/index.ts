@@ -530,6 +530,108 @@ Return only valid JSON in this exact format:
       }
     }
 
+
+    // Generate four background-only concepts. The customer's person is composited in the browser
+    // from their uploaded photograph/cutout, never sent to Imagen for recreation.
+    if (path === "/api/wishes/generate-backgrounds" && method === "POST") {
+      try {
+        const auth = request.headers.get("Authorization");
+        const token = auth && auth.split(" ")[1];
+        if (!token || !env.DB || !env.IMAGES_BUCKET) return json({ error: "Login and image storage are required." }, 401);
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare("SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?").bind(tokenHash).first() as any;
+        if (!session || new Date(session.expires_at) < new Date()) return json({ error: "Session expired." }, 401);
+        if (!env.GEMINI_API_KEY) return json({ error: "Gemini API key is not configured." }, 503);
+
+        const body = await request.json() as { occasion?: string; language?: string; backgroundDescription?: string; cakeEnabled?: boolean; cakeAction?: string };
+        if (!body.occasion || !body.language || !body.backgroundDescription?.trim()) return json({ error: "Choose or describe a background." }, 400);
+        const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+        const modelSetting = await env.DB.prepare("SELECT setting_value FROM site_settings WHERE setting_key='greeting_image_model'").first() as any;
+        const imageModel = String(modelSetting?.setting_value || "imagen-3.0-generate-002");
+        const batchId = "wish_bg_" + generateSecureToken().substring(0, 12);
+        const styles = [
+          { id: "des_1", name: "Warm cinematic", style: "warm cinematic photography, golden-hour light, rich depth and elegant composition" },
+          { id: "des_2", name: "Bright joyful", style: "bright joyful premium travel photography, fresh colours and natural daylight" },
+          { id: "des_3", name: "Luxury editorial", style: "luxury editorial photography, refined palette, sophisticated lighting and composition" },
+          { id: "des_4", name: "Dreamlike celebration", style: "magical but photorealistic celebration photography, tasteful bokeh and subtle festive details" }
+        ];
+        const designs = [];
+        for (const style of styles) {
+          const cakeText = body.cakeEnabled
+            ? "Include one realistic celebration cake as a separate prop placed beside the future portrait area, with this requested presentation: " + (body.cakeAction || "cake displayed beside the person") + ". Do not depict a person interacting with the cake."
+            : "Do not include a cake.";
+          const prompt = "Create a premium photorealistic BACKGROUND PLATE for a personal greeting photo composition. " +
+            "Scene/location: " + body.backgroundDescription.trim() + ". Occasion: " + body.occasion + ". " +
+            "Visual direction: " + style.style + ". " + cakeText + " " +
+            "IMPORTANT: background only. Absolutely no people, humans, faces, bodies, silhouettes, portraits, hands, or characters. " +
+            "No text, lettering, logos, watermarks, borders, or greeting-card typography. " +
+            "Leave a clear uncluttered foreground/central area where a real person's original photo cutout will be composited later. " +
+            "Do not invent or imply any person. Distinct composition from the other concepts. High-quality realistic image, square format.";
+          const response = await ai.models.generateImages({
+            model: imageModel,
+            prompt,
+            config: { numberOfImages: 1, outputMimeType: "image/jpeg", aspectRatio: "1:1" }
+          });
+          const bytes = response.generatedImages?.[0]?.image?.imageBytes;
+          if (!bytes) return json({ error: "The image service did not return all four backgrounds. Please try again." }, 502);
+          const buffer = Uint8Array.from(atob(bytes), c => c.charCodeAt(0)).buffer;
+          await env.IMAGES_BUCKET.put("generated/" + session.customer_id + "/" + batchId + "/bg_" + style.id + ".jpg", buffer, {
+            httpMetadata: { contentType: "image/jpeg" },
+            customMetadata: { batchId, designId: style.id, customerId: session.customer_id, assetType: "background-only" }
+          });
+          designs.push({ id: style.id, name: style.name, previewUrl: "/api/wishes/preview?customer=" + session.customer_id + "&wish=" + batchId + "&design=" + style.id + "&type=bg" });
+        }
+        return json({ success: true, batchId, designs });
+      } catch (err: any) {
+        console.error("Background generation failed:", err);
+        return json({ error: err?.message || "Background generation failed." }, 502);
+      }
+    }
+
+    // Save the four final browser-composited advanced designs as paid advanced greetings.
+    if (path === "/api/wishes/save-advanced" && method === "POST") {
+      try {
+        const auth = request.headers.get("Authorization");
+        const token = auth && auth.split(" ")[1];
+        if (!token || !env.DB || !env.IMAGES_BUCKET) return json({ error: "Login and image storage are required." }, 401);
+        const tokenHash = await hashToken(token);
+        const session = await env.DB.prepare("SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?").bind(tokenHash).first() as any;
+        if (!session || new Date(session.expires_at) < new Date()) return json({ error: "Session expired." }, 401);
+        const body = await request.json() as { occasion: string; language: string; recipientName: string; relationship?: string; advancedPrompt?: string; designs: Array<{ designId: string; dataUrl: string }> };
+        const expected = ["des_1", "des_2", "des_3", "des_4"];
+        if (!Array.isArray(body.designs) || body.designs.length !== 4 || new Set(body.designs.map(d => d.designId)).size !== 4 || !expected.every(id => body.designs.some(d => d.designId === id))) {
+          return json({ error: "Exactly four unique final designs are required." }, 400);
+        }
+        let total = 0;
+        for (const d of body.designs) {
+          if (!d.dataUrl || !/^data:image\\/(jpeg|jpg);base64,/.test(d.dataUrl)) return json({ error: "Each final design must be a JPEG image." }, 400);
+          total += d.dataUrl.length;
+        }
+        if (total > 45 * 1024 * 1024) return json({ error: "The four images exceed the upload limit. Please use a smaller photograph." }, 413);
+        const wishId = "wish_adv_" + generateSecureToken().substring(0, 12);
+        const uploaded: string[] = [];
+        try {
+          for (const d of body.designs) {
+            const b64 = d.dataUrl.replace(/^data:image\\/(jpeg|jpg);base64,/, "");
+            const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+            const key = "generated/" + session.customer_id + "/" + wishId + "/" + d.designId + ".jpg";
+            await env.IMAGES_BUCKET.put(key, bytes, { httpMetadata: { contentType: "image/jpeg" }, customMetadata: { wishId, designId: d.designId, customerId: session.customer_id } });
+            uploaded.push(key);
+          }
+          await env.DB.batch([
+            env.DB.prepare("INSERT INTO wishes (id, customer_id, occasion, language, recipient_name, relationship, is_advanced, advanced_prompt) VALUES (?, ?, ?, ?, ?, ?, 1, ?)").bind(wishId, session.customer_id, body.occasion, body.language, body.recipientName, body.relationship || null, body.advancedPrompt || null),
+            env.DB.prepare("INSERT INTO customer_activity(id,customer_id,activity_type,details) VALUES(?,?,'greeting_generated',?)").bind("activity_" + generateSecureToken().substring(0,16), session.customer_id, body.occasion + " advanced greeting generated in " + body.language)
+          ]);
+          return json({ success: true, wishId });
+        } catch (err: any) {
+          for (const key of uploaded) { try { await env.IMAGES_BUCKET.delete(key); } catch {} }
+          throw err;
+        }
+      } catch (err: any) {
+        return json({ error: err?.message || "Could not save the advanced designs." }, 500);
+      }
+    }
+
     // GENUINE GEMINI IMAGEN 3 ADVANCED IMAGE GENERATION ENDPOINT
     if (path === "/api/wishes/generate" && method === "POST") {
       try {
@@ -668,9 +770,12 @@ Return only valid JSON in this exact format:
           return json({ error: "Unauthorized image access." }, 403);
         }
 
-        const ext = typeParam === 'adv' || wishIdParam?.includes('adv') ? 'jpg' : 'png';
+        const isBackground = typeParam === 'bg';
+        const ext = isBackground || typeParam === 'adv' || wishIdParam?.includes('adv') ? 'jpg' : 'png';
         const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
-        const objectKey = `generated/${session.customer_id}/${wishIdParam}/${designIdParam}.${ext}`;
+        const objectKey = isBackground
+          ? `generated/${session.customer_id}/${wishIdParam}/bg_${designIdParam}.jpg`
+          : `generated/${session.customer_id}/${wishIdParam}/${designIdParam}.${ext}`;
         const fileObj = await env.IMAGES_BUCKET.get(objectKey);
 
         if (!fileObj) {
