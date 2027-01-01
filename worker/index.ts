@@ -604,7 +604,7 @@ Return only valid JSON in this exact format:
         }
         let total = 0;
         for (const d of body.designs) {
-          if (!d.dataUrl || !/^data:image\\/(jpeg|jpg);base64,/.test(d.dataUrl)) return json({ error: "Each final design must be a JPEG image." }, 400);
+          if (!d.dataUrl || !/^data:image\/(jpeg|jpg);base64,/.test(d.dataUrl)) return json({ error: "Each final design must be a JPEG image." }, 400);
           total += d.dataUrl.length;
         }
         if (total > 45 * 1024 * 1024) return json({ error: "The four images exceed the upload limit. Please use a smaller photograph." }, 413);
@@ -612,7 +612,7 @@ Return only valid JSON in this exact format:
         const uploaded: string[] = [];
         try {
           for (const d of body.designs) {
-            const b64 = d.dataUrl.replace(/^data:image\\/(jpeg|jpg);base64,/, "");
+            const b64 = d.dataUrl.replace(/^data:image\/(jpeg|jpg);base64,/, "");
             const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
             const key = "generated/" + session.customer_id + "/" + wishId + "/" + d.designId + ".jpg";
             await env.IMAGES_BUCKET.put(key, bytes, { httpMetadata: { contentType: "image/jpeg" }, customMetadata: { wishId, designId: d.designId, customerId: session.customer_id } });
