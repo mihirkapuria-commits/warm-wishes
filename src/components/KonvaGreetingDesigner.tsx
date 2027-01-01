@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text, Rect, Circle, Group, Line } from 'react-konva';
 import { Sparkles, Download, AlertTriangle, CreditCard, CheckCircle2, X, User, RefreshCw, Image as ImageIcon, Check } from 'lucide-react';
-import { removeBackground } from '@imgly/background-removal';
 import { AdvancedAIGreetingCreator } from './AdvancedAIGreetingCreator';
 
 interface KonvaGreetingDesignerProps {
@@ -100,6 +99,7 @@ export function KonvaGreetingDesigner({
   const stageRef4 = useRef<any>(null);
 
   const lastProcessedPhotoRef = useRef<string>('');
+  const pendingPhotoOptionRef = useRef<'cutout' | 'destination' | null>(null);
 
   const destinationUrls = {
     london: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=1000&auto=format&fit=crop&q=80',
@@ -200,6 +200,10 @@ export function KonvaGreetingDesigner({
         setCutoutSrc('');
       }
       lastProcessedPhotoRef.current = '';
+      pendingPhotoOptionRef.current = null;
+      setCutoutError(null);
+      setCutoutProgress('');
+      setPhotoOption('full');
       setPhotoSrc(result);
     };
     reader.onerror = () => {
@@ -208,20 +212,61 @@ export function KonvaGreetingDesigner({
     reader.readAsDataURL(file);
   };
 
-  const runAIBgRemoval = async (imgSrc: string) => {
-    if (lastProcessedPhotoRef.current === imgSrc) return;
+  // Downscale a copy of the uploaded photo strictly for faster in-browser cutout inference
+  const downscaleForCutout = async (imgSrc: string, maxDim = 768): Promise<Blob | string> => {
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new window.Image();
+        el.crossOrigin = 'anonymous';
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Image could not be read for cutout.'));
+        el.src = imgSrc;
+      });
+      const longest = Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height);
+      if (!longest || longest <= maxDim) return imgSrc;
+      const scale = maxDim / longest;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+      canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return imgSrc;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+      return blob || imgSrc;
+    } catch {
+      return imgSrc;
+    }
+  };
+
+  const runAIBgRemoval = async (imgSrc: string, targetMode?: 'cutout' | 'destination') => {
+    if (processingCutout) return;
+    if (targetMode) {
+      pendingPhotoOptionRef.current = targetMode;
+    }
+    if (lastProcessedPhotoRef.current === imgSrc && cutoutSrc && !cutoutError) {
+      if (targetMode) setPhotoOption(targetMode);
+      return;
+    }
     lastProcessedPhotoRef.current = imgSrc;
     setProcessingCutout(true);
-    setCutoutProgress('Starting background removal...');
+    setCutoutProgress('Preparing cutout engine (this runs only when requested)...');
     setCutoutError(null);
     if (cutoutSrc) {
       URL.revokeObjectURL(cutoutSrc);
     }
     setCutoutSrc('');
     try {
-      const blob = await removeBackground(imgSrc, {
+      // Yield to the browser so the loading message paints before loading/running the model
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      const [{ removeBackground }, resizedInput] = await Promise.all([
+        import('@imgly/background-removal'),
+        downscaleForCutout(imgSrc, 768),
+      ]);
+      const blob = await removeBackground(resizedInput, {
         publicPath: 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/',
         model: 'isnet_quint8',
+        device: 'gpu',
+        proxyToWorker: true,
         progress: (key, current, total) => {
           if (total > 0) {
             const pct = Math.min(100, Math.round((current / total) * 100));
@@ -234,11 +279,16 @@ export function KonvaGreetingDesigner({
       });
       const url = URL.createObjectURL(blob);
       setCutoutSrc(url);
+      if (pendingPhotoOptionRef.current) {
+        setPhotoOption(pendingPhotoOptionRef.current);
+        pendingPhotoOptionRef.current = null;
+      }
     } catch (err: any) {
       console.warn('Background removal extraction error:', err);
       const detail = err?.message ? ` (${String(err.message).slice(0, 120)})` : '';
       setCutoutError(`Background removal extraction failed. You can retry or use Full Photo mode.${detail}`);
       setCutoutSrc('');
+      pendingPhotoOptionRef.current = null;
       if (photoOption === 'destination' || photoOption === 'cutout') {
         setPhotoOption('full');
       }
@@ -251,14 +301,8 @@ export function KonvaGreetingDesigner({
   const handleRetryCutout = () => {
     if (!photoSrc) return;
     lastProcessedPhotoRef.current = '';
-    runAIBgRemoval(photoSrc);
+    runAIBgRemoval(photoSrc, pendingPhotoOptionRef.current || 'cutout');
   };
-
-  useEffect(() => {
-    if (photoSrc && lastProcessedPhotoRef.current !== photoSrc) {
-      runAIBgRemoval(photoSrc);
-    }
-  }, [photoSrc]);
 
   useEffect(() => {
     if (photoSrc) {
@@ -969,10 +1013,18 @@ export function KonvaGreetingDesigner({
               </button>
 
               <button
-                disabled={!cutoutImg || processingCutout || !!cutoutError}
-                onClick={() => setPhotoOption('cutout')}
+                type="button"
+                disabled={!hasValidPhoto || processingCutout}
+                onClick={() => {
+                  if (!photoSrc) return;
+                  if (cutoutImg && !cutoutError) {
+                    setPhotoOption('cutout');
+                  } else {
+                    runAIBgRemoval(photoSrc, 'cutout');
+                  }
+                }}
                 className={`rounded-xl border p-4 text-left transition-all ${
-                  !cutoutImg || processingCutout || !!cutoutError
+                  !hasValidPhoto || processingCutout
                     ? 'cursor-not-allowed border-[#D6C1C6]/40 bg-[#F1EDE7] text-[#847377] opacity-70'
                     : photoOption === 'cutout'
                     ? 'cursor-pointer border-[#410C25] bg-[#410C25] text-white shadow-stationery'
@@ -981,17 +1033,23 @@ export function KonvaGreetingDesigner({
               >
                 <p className="text-sm font-semibold">Person cutout</p>
                 <p className={`mt-1 text-xs ${photoOption === 'cutout' ? 'text-[#FFD9E4]' : 'text-[#514347]'}`}>
-                  Removes background cleanly in browser.
+                  Removes background on demand in browser.
                 </p>
               </button>
 
               <button
-                disabled={!isDestinationEnabled}
+                type="button"
+                disabled={!hasValidPhoto || processingCutout}
                 onClick={() => {
-                  if (isDestinationEnabled) setPhotoOption('destination');
+                  if (!photoSrc) return;
+                  if (isDestinationEnabled) {
+                    setPhotoOption('destination');
+                  } else {
+                    runAIBgRemoval(photoSrc, 'destination');
+                  }
                 }}
                 className={`rounded-xl border p-4 text-left transition-all ${
-                  !isDestinationEnabled
+                  !hasValidPhoto || processingCutout
                     ? 'cursor-not-allowed border-[#D6C1C6]/40 bg-[#F1EDE7] text-[#847377] opacity-70'
                     : photoOption === 'destination'
                     ? 'cursor-pointer border-[#410C25] bg-[#410C25] text-white shadow-stationery'
@@ -1020,6 +1078,11 @@ export function KonvaGreetingDesigner({
               </div>
             )}
 
+            {hasValidPhoto && !cutoutImg && !processingCutout && !cutoutError && (
+              <p className="text-xs text-[#6B5A5F]">
+                Full original keeps the page instant. Click <strong>Person cutout</strong> or <strong>Destination scene</strong> only if you want in-browser background removal.
+              </p>
+            )}
             {processingCutout && (
               <p className="text-xs font-medium text-[#8A4C59]">
                 {cutoutProgress || 'Preparing transparent cutout in your browser...'}
