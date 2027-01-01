@@ -391,9 +391,9 @@ export function AdvancedAIGreetingCreator({
             <span className="font-semibold tabular-nums">{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, '0')} elapsed</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#E7DDE0]">
-            <div className="h-full rounded-full bg-[#8A4C59] transition-all" style={{ width: `${Math.min(100, elapsedSeconds / 25 * 100)}%` }} />
+            <div className="h-full rounded-full bg-[#8A4C59] transition-all" style={{ width: `${Math.min(100, elapsedSeconds / 90 * 100)}%` }} />
           </div>
-          <p className="mt-2 text-xs text-[#514347]">Estimated maximum wait: about 25 seconds. Images appear here one by one as each provider finishes. Actual time can vary with provider speed and internet connection.</p>
+          <p className="mt-2 text-xs text-[#514347]">Gemini may take up to 90 seconds. Other providers have shorter limits. Images appear here one by one as each provider finishes; actual time can vary with provider speed and internet connection.</p>
         </div>
       )}
       {failedProviders.length > 0 && <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Some providers could not generate an image. Your successful previews are safe.</p>{failedProviders.map(provider => <p key={provider.providerKey}>{provider.providerName}: {provider.error}</p>)}<button type="button" disabled={generating} onClick={() => generate(true)} className="rounded-full bg-[#410C25] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Retry failed providers only</button></div>}
