@@ -61,6 +61,7 @@ export function AdvancedAIGreetingCreator({
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [failedProviders, setFailedProviders] = useState<Array<{ providerKey: string; providerName: string; error: string }>>([]);
   const [advancedPrice, setAdvancedPrice] = useState(10);
   const [batchId, setBatchId] = useState('');
   const [savedWishId, setSavedWishId] = useState('');
@@ -80,7 +81,7 @@ export function AdvancedAIGreetingCreator({
 
   const getToken = () => localStorage.getItem('mww_token') || localStorage.getItem('mww_admin_token') || '';
 
-  const generate = async () => {
+  const generate = async (retryOnly = false) => {
     if (!photoSrc) {
       setError('Please upload a photograph first.');
       return;
@@ -92,36 +93,60 @@ export function AdvancedAIGreetingCreator({
     }
     const token = getToken();
     if (!token || isAuthenticated === false) {
-      setError('Please register or sign in before generating four AI options.');
+      setError('Please register or sign in before generating AI options.');
       onRequireAuth?.();
       return;
     }
+    if (retryOnly && failedProviders.length === 0) return;
     setGenerating(true);
     setError('');
-    setDesigns([]);
-    setSavedWishId('');
-    onResetGeneratedOptions?.();
+    if (!retryOnly) {
+      setDesigns([]);
+      setFailedProviders([]);
+      setBatchId('');
+      setSavedWishId('');
+      onResetGeneratedOptions?.();
+    }
     try {
       const response = await fetch('/api/wishes/generate-backgrounds', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ occasion, language, backgroundDescription: description, cakeEnabled, cakeAction: cakeEnabled ? cakeAction : '' })
+        body: JSON.stringify({
+          occasion, language, backgroundDescription: description, cakeEnabled,
+          cakeAction: cakeEnabled ? cakeAction : '',
+          ...(retryOnly ? { retryProviderKeys: failedProviders.map(p => p.providerKey), batchId } : {})
+        })
       });
       const data = await response.json();
-      if (!response.ok || !data.success || !Array.isArray(data.designs) || data.designs.length !== 4) {
-        throw new Error(data.error || 'Could not generate four background options.');
+      if (!response.ok || !Array.isArray(data.designs)) {
+        setFailedProviders(Array.isArray(data.failedProviders) ? data.failedProviders : failedProviders);
+        throw new Error(data.error || 'The image providers could not generate any backgrounds.');
       }
-      const loaded: Design[] = [];
-      for (const item of data.designs) {
-        const imgResponse = await fetch(item.previewUrl, { headers: { Authorization: `Bearer ${token}` } });
-        if (!imgResponse.ok) throw new Error('A generated background could not be loaded. Please regenerate.');
-        const blob = await imgResponse.blob();
-        loaded.push({ ...item, backgroundUrl: URL.createObjectURL(blob) });
+      const loaded = await Promise.all(data.designs.map(async (item: Design) => {
+        try {
+          const imgResponse = await fetch(item.previewUrl, { headers: { Authorization: `Bearer ${token}` } });
+          if (!imgResponse.ok) throw new Error('Generated image could not be loaded.');
+          const blob = await imgResponse.blob();
+          return { ...item, backgroundUrl: URL.createObjectURL(blob) } as Design;
+        } catch (loadError: any) {
+          return { ...item, loadError: loadError?.message || 'Image preview could not be loaded.' } as Design;
+        }
+      }));
+      const validLoaded = loaded.filter(item => Boolean(item.backgroundUrl));
+      setDesigns(previous => {
+        const merged = new Map(previous.map(item => [item.id, item]));
+        validLoaded.forEach(item => merged.set(item.id, item));
+        return Array.from(merged.values()).sort((x, y) => x.id.localeCompare(y.id));
+      });
+      setBatchId(data.batchId || batchId);
+      setFailedProviders(Array.isArray(data.failedProviders) ? data.failedProviders : []);
+      if (validLoaded.length) {
+        setSelectedDesign(previous => designs.some(item => item.id === previous) ? previous : validLoaded[0].id);
+        onGeneratedOptions?.();
       }
-      setDesigns(loaded);
-      setBatchId(data.batchId || '');
-      setSelectedDesign('des_1');
-      onGeneratedOptions?.();
+      if (!validLoaded.length && !Array.isArray(data.failedProviders)) {
+        throw new Error('No generated image could be loaded. Please retry.');
+      }
     } catch (e: any) {
       setError(e?.message || 'AI generation failed. Please try again.');
     } finally {
@@ -130,7 +155,7 @@ export function AdvancedAIGreetingCreator({
   };
 
   const createFinalDesigns = async () => {
-    if (!photoSrc || designs.length !== 4) throw new Error('Generate four backgrounds and upload a photograph first.');
+    if (!photoSrc || designs.length < 1) throw new Error('Generate at least one background and upload a photograph first.');
     const personSrc = cutoutSrc || photoSrc;
     const person = await loadImage(personSrc);
     const finals: Array<{ designId: string; dataUrl: string }> = [];
@@ -299,17 +324,18 @@ export function AdvancedAIGreetingCreator({
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!canGenerate} onClick={generate} className="inline-flex items-center gap-2 rounded-full bg-[#410C25] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" disabled={!canGenerate} onClick={() => generate(false)} className="inline-flex items-center gap-2 rounded-full bg-[#410C25] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
           {generating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          {generating ? 'Generating one background from each AI provider…' : designs.length ? 'Regenerate four options' : 'Generate four AI options (one per provider)'}
+          {generating ? 'Generating available AI backgrounds…' : designs.length ? 'Regenerate backgrounds' : 'Generate AI backgrounds'}
         </button>
         <span className="text-xs text-[#514347]">One image is requested from each provider. Gemini uses your existing allowance; the other services use free-tier quotas and may have queues or rate limits.</span>
       </div>
 
-      {generating && <p className="text-sm text-[#8A4C59]">Please wait. One background is being requested from each provider: Gemini, Pollinations AI, AI Horde and Sikasio. Volunteer GPU queues may take longer. Do not close this page.</p>}
+      {generating && <p className="text-sm text-[#8A4C59]">Each enabled provider is working independently. A provider failure will not cancel the others.</p>}
+      {failedProviders.length > 0 && <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Some providers could not generate an image. Your successful previews are safe.</p>{failedProviders.map(provider => <p key={provider.providerKey}>{provider.providerName}: {provider.error}</p>)}<button type="button" disabled={generating} onClick={() => generate(true)} className="rounded-full bg-[#410C25] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Retry failed providers only</button></div>}
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl bg-[#FFDAD6] p-3 text-sm text-[#93000A]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
 
-      {designs.length === 4 && (
+      {designs.length > 0 && (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             {designs.map(d => (
