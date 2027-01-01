@@ -112,8 +112,13 @@ async function generateGreetingImage(ai: GoogleGenAI, prompt: string, preferredM
 async function fetchGeneratedImage(imageUrl: string): Promise<{ data: ArrayBuffer; contentType: string }> {
   const parsed = new URL(imageUrl);
   if (parsed.protocol !== "https:") throw new Error("The image provider returned an insecure image URL.");
-  const response = await fetch(parsed.toString(), { headers: { Accept: "image/jpeg,image/png,image/webp" } });
-  if (!response.ok) throw new Error("The image provider's image download failed (" + response.status + ").");
+  let response: Response | undefined;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    response = await fetch(parsed.toString(), { headers: { Accept: "image/jpeg,image/png,image/webp" } });
+    if (response.ok || ![429, 502, 503, 504].includes(response.status) || attempt === 2) break;
+    await new Promise(resolve => setTimeout(resolve, 900 * (attempt + 1)));
+  }
+  if (!response?.ok) throw new Error("The image provider's image download failed (" + (response?.status || "no response") + ") after retries.");
   const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) throw new Error("The image provider did not return a supported image file.");
   const data = await response.arrayBuffer();
@@ -142,7 +147,8 @@ async function generateProviderImage(
   }
 
   if (provider.provider_key === "aihorde") {
-    const apiKey = env.AI_HORDE_API_KEY || "0000000000";
+    const apiKey = env.AI_HORDE_API_KEY?.trim();
+    if (!apiKey) throw new Error("AI Horde is not configured. Add a valid AI_HORDE_API_KEY in Cloudflare Worker secrets before enabling this provider.");
     const baseUrl = "https://aihorde.net/api/v2";
     const submit = await fetch(baseUrl + "/generate/async", {
       method: "POST",
@@ -814,7 +820,10 @@ export default {
               "No text, lettering, logos, watermarks, borders, or greeting-card typography. " +
               "Leave a clear uncluttered foreground/central area where a real person's original photo cutout will be composited later. " +
               "Do not invent or imply any person. High-quality realistic image, square format.";
-            const generated = await withTimeout(generateProviderImage(provider, prompt, env), 25000, provider.provider_name);
+            // Gemini image generation and model fallback can take longer than the free providers.
+            // Give Gemini up to 90 seconds; keep other providers on a shorter per-request limit.
+            const providerTimeoutMs = provider.provider_key === "gemini" ? 90000 : 25000;
+            const generated = await withTimeout(generateProviderImage(provider, prompt, env), providerTimeoutMs, provider.provider_name);
             const objectKey = "generated/" + ownerId + "/" + batchId + "/bg_" + style.id + ".jpg";
             await env.IMAGES_BUCKET!.put(objectKey, generated.data, {
               httpMetadata: { contentType: generated.contentType },
