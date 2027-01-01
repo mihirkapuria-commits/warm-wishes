@@ -44,6 +44,38 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+
+// Generate images through the Gemini Developer API's supported Interactions API.
+// Keep a small model fallback chain so a temporary model outage does not stop the greeting flow.
+async function generateGreetingImage(ai: GoogleGenAI, prompt: string, preferredModel?: string): Promise<string> {
+  const fallbackModels = [
+    "gemini-nano-banana-3",
+    "gemini-nano-banana-2.1",
+    "gemini-3.1-flash-image",
+    "gemini-3.1-flash-lite-image"
+  ];
+  const models = preferredModel && fallbackModels.includes(preferredModel)
+    ? [preferredModel, ...fallbackModels.filter(model => model !== preferredModel)]
+    : fallbackModels;
+  const failures: string[] = [];
+  for (const model of models) {
+    try {
+      const response = await ai.interactions.create({
+        model,
+        input: prompt,
+        response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: "1:1", image_size: "1K" }
+      });
+      const imageData = response.output_image?.data;
+      if (imageData) return imageData;
+      failures.push(model + ": no image returned");
+    } catch (error: any) {
+      failures.push(model + ": " + String(error?.message || error).slice(0, 160));
+    }
+  }
+  console.error("All Gemini image models failed:", failures.join(" | "));
+  throw new Error("The image assistant is temporarily busy. Please try again in a little while.");
+}
+
 // PBKDF2 Password Hashing using Web Crypto API
 async function hashPassword(password: string, salt: string): Promise<string> {
   const enc = new TextEncoder();
@@ -586,7 +618,7 @@ export default {
         if (!body.occasion || !body.language || !body.backgroundDescription?.trim()) return json({ error: "Choose or describe a background." }, 400);
         const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
         const modelSetting = await env.DB.prepare("SELECT setting_value FROM site_settings WHERE setting_key='greeting_image_model'").first() as any;
-        const imageModel = String(modelSetting?.setting_value || "imagen-3.0-generate-002");
+        const imageModel = String(modelSetting?.setting_value || "gemini-nano-banana-3");
         const batchId = "wish_bg_" + generateSecureToken().substring(0, 12);
         const styles = [
           { id: "des_1", name: "Warm cinematic", style: "warm cinematic photography, golden-hour light, rich depth and elegant composition" },
@@ -606,14 +638,8 @@ export default {
             "No text, lettering, logos, watermarks, borders, or greeting-card typography. " +
             "Leave a clear uncluttered foreground/central area where a real person's original photo cutout will be composited later. " +
             "Do not invent or imply any person. Distinct composition from the other concepts. High-quality realistic image, square format.";
-          const response = await ai.models.generateImages({
-            model: imageModel,
-            prompt,
-            config: { numberOfImages: 1, outputMimeType: "image/jpeg", aspectRatio: "1:1" }
-          });
-          const bytes = response.generatedImages?.[0]?.image?.imageBytes;
-          if (!bytes) return json({ error: "The image service did not return all four backgrounds. Please try again." }, 502);
-          const buffer = Uint8Array.from(atob(bytes), c => c.charCodeAt(0)).buffer;
+          const imageBase64 = await generateGreetingImage(ai, prompt, imageModel);
+          const buffer = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0)).buffer;
           await env.IMAGES_BUCKET.put("generated/" + ownerId + "/" + batchId + "/bg_" + style.id + ".jpg", buffer, {
             httpMetadata: { contentType: "image/jpeg" },
             customMetadata: { batchId, designId: style.id, customerId: ownerId, assetType: "background-only" }
@@ -737,21 +763,7 @@ export default {
           try {
             const promptText = `Advanced AI greeting card image for ${body.occasion} directed to ${body.recipientName} in ${body.language} language. Style: ${style.name} (${style.promptStyle}). Scene details: ${body.advancedPrompt || 'Celebration scene'}. High resolution, professional composition.`;
 
-            const imageResponse = await ai.models.generateImages({
-              model: imageModel,
-              prompt: promptText,
-              config: {
-                numberOfImages: 1,
-                outputMimeType: 'image/jpeg',
-                aspectRatio: '1:1',
-              },
-            });
-
-            if (!imageResponse.generatedImages || imageResponse.generatedImages.length === 0 || !imageResponse.generatedImages[0].image?.imageBytes) {
-              throw new Error(`Imagen 3 returned no image bytes for ${style.name}`);
-            }
-
-            const base64Bytes = imageResponse.generatedImages[0].image.imageBytes;
+            const base64Bytes = await generateGreetingImage(ai, promptText, imageModel);
             const imageBuffer = Uint8Array.from(atob(base64Bytes), c => c.charCodeAt(0)).buffer;
             const r2ObjectKey = `generated/${session.customer_id}/${wishId}/${style.id}.jpg`;
 
@@ -763,7 +775,7 @@ export default {
             designs.push({
               id: style.id,
               styleName: style.name,
-              tagline: `Genuine Imagen 3 (${body.language})`,
+              tagline: `Gemini AI image (${body.language})`,
               message: `Warmest ${body.occasion} wishes to ${body.recipientName}!`,
               previewUrl: `/api/wishes/preview?customer=${session.customer_id}&wish=${wishId}&design=${style.id}&type=adv`
             });
