@@ -758,7 +758,7 @@ export default {
         }
         if (!ownerId) return json({ error: "Session expired." }, 401);
 
-        const body = await request.json() as { occasion?: string; language?: string; backgroundDescription?: string; cakeEnabled?: boolean; cakeAction?: string };
+        const body = await request.json() as { occasion?: string; language?: string; backgroundDescription?: string; cakeEnabled?: boolean; cakeAction?: string; retryProviderKeys?: string[]; batchId?: string };
         if (!body.occasion || !body.language || !body.backgroundDescription?.trim()) return json({ error: "Choose or describe a background." }, 400);
 
         const providerResult = await env.DB.prepare(
