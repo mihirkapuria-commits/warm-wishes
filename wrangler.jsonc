@@ -23,6 +23,9 @@
       "binding": "IMAGES_BUCKET",
       "bucket_name": "mywarmwishes-private-images"
     }
-  ]
+  ],
+  "ai": {
+    "binding": "AI"
+  }
 }
  
