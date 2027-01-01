@@ -36,6 +36,11 @@ export function KonvaGreetingDesigner({
   const [relationship, setRelationship] = useState(initialRelationship);
   const [language, setLanguage] = useState(initialLanguage);
   const [customMessage, setCustomMessage] = useState(initialMessage);
+  const [aiTone, setAiTone] = useState('Warm & Heartfelt');
+  const [aiSuggestions, setAiSuggestions] = useState<Array<{ id: string; styleName: string; tagline?: string; message: string }>>([]);
+  const [generatingAiMessage, setGeneratingAiMessage] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [selectedAiId, setSelectedAiId] = useState<string | null>(null);
 
   useEffect(() => {
     if (supportedLanguages.length && !supportedLanguages.includes(language)) {
@@ -121,6 +126,41 @@ export function KonvaGreetingDesigner({
     if (initialLanguage) setLanguage(initialLanguage);
     if (initialMessage) setCustomMessage(initialMessage);
   }, [initialPhotoUrl, initialRecipient, initialRelationship, initialOccasion, initialLanguage, initialMessage]);
+
+  const handleGenerateAiMessage = async () => {
+    setGeneratingAiMessage(true);
+    setAiError(null);
+    setSelectedAiId(null);
+    try {
+      const res = await fetch('/api/generate-wishes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          occasion,
+          recipientName: recipient.trim() || 'Dear',
+          relationship: relationship.trim() || 'Friend / Family',
+          language,
+          tone: aiTone,
+          messageLength: 'Short',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !Array.isArray(data.options) || data.options.length === 0) {
+        setAiError(data.error || 'Could not generate AI message suggestions. Please try again.');
+        return;
+      }
+      setAiSuggestions(data.options);
+      const first = data.options[0];
+      if (first?.message) {
+        setCustomMessage(first.message);
+        setSelectedAiId(String(first.id));
+      }
+    } catch {
+      setAiError('Unable to reach the AI message service right now. Please try again.');
+    } finally {
+      setGeneratingAiMessage(false);
+    }
+  };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -748,16 +788,82 @@ export function KonvaGreetingDesigner({
               />
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-4">
-              <label className="mb-1.5 block text-xs font-medium text-[#514347]">Personal greeting message</label>
-              <textarea
-                rows={2}
-                required
-                placeholder="Write a warm note to appear across all four greeting designs"
-                value={customMessage}
-                onChange={(e) => setCustomMessage(e.target.value)}
-                className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25] focus:ring-2 focus:ring-[#410C25]/15"
-              />
+            <div className="sm:col-span-2 lg:col-span-4 space-y-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#514347]">Personal greeting message</label>
+                <textarea
+                  rows={2}
+                  required
+                  placeholder="Write a warm note to appear across all four greeting designs"
+                  value={customMessage}
+                  onChange={(e) => {
+                    setCustomMessage(e.target.value);
+                    setSelectedAiId(null);
+                  }}
+                  className="w-full rounded-xl border border-[#D6C1C6] bg-[#FDF9F3] px-4 py-3 text-sm text-[#1C1C18] outline-none transition focus:border-[#410C25] focus:ring-2 focus:ring-[#410C25]/15"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={generatingAiMessage}
+                  onClick={handleGenerateAiMessage}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#8A4C59]/40 bg-[#F3DDE2] px-4 py-2 text-xs font-semibold text-[#410C25] transition hover:bg-[#EBD0D6] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Sparkles className={`h-3.5 w-3.5 ${generatingAiMessage ? 'animate-pulse' : ''}`} aria-hidden="true" />
+                  <span>{generatingAiMessage ? 'Writing AI message...' : 'AI message'}</span>
+                </button>
+
+                <select
+                  aria-label="Tone for AI message"
+                  value={aiTone}
+                  onChange={(e) => setAiTone(e.target.value)}
+                  className="rounded-full border border-[#D6C1C6] bg-[#FDF9F3] px-3.5 py-1.5 text-xs font-medium text-[#514347] outline-none transition focus:border-[#410C25]"
+                >
+                  <option value="Warm & Heartfelt">Warm &amp; Heartfelt</option>
+                  <option value="Joyful & Festive">Joyful &amp; Festive</option>
+                  <option value="Short & Sweet">Short &amp; Sweet</option>
+                  <option value="Poetic & Elegant">Poetic &amp; Elegant</option>
+                  <option value="Professional & Polite">Professional &amp; Polite</option>
+                </select>
+              </div>
+
+              {aiError && (
+                <div className="flex items-center gap-2 rounded-xl bg-[#FFDAD6] px-3.5 py-2.5 text-xs font-medium text-[#93000A]">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{aiError}</span>
+                </div>
+              )}
+
+              {aiSuggestions.length > 0 && (
+                <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+                  {aiSuggestions.map((opt) => {
+                    const isSelected = selectedAiId === String(opt.id);
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setCustomMessage(opt.message);
+                          setSelectedAiId(String(opt.id));
+                        }}
+                        className={`cursor-pointer rounded-xl border p-3.5 text-left transition ${
+                          isSelected
+                            ? 'border-[#410C25] bg-[#F9ECEF] shadow-xs'
+                            : 'border-[#D6C1C6]/70 bg-[#FDF9F3] hover:border-[#8A4C59]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#410C25]">{opt.styleName}</span>
+                          {isSelected && <span className="text-[11px] font-medium text-[#8A4C59]">Selected</span>}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-[#514347]">{opt.message}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </section>
