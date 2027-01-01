@@ -303,7 +303,7 @@ export function AdvancedAIGreetingCreator({
           {generating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {generating ? 'Generating one background from each AI provider…' : designs.length ? 'Regenerate four options' : 'Generate four AI options (one per provider)'}
         </button>
-        <span className="text-xs text-[#514347]">Generation uses your existing AI image service and may incur API usage charges.</span>
+        <span className="text-xs text-[#514347]">One image is requested from each provider. Gemini uses your existing allowance; the other services use free-tier quotas and may have queues or rate limits.</span>
       </div>
 
       {generating && <p className="text-sm text-[#8A4C59]">Please wait. One background is being requested from each provider: Gemini, Pollinations AI, AI Horde and Sikasio. Volunteer GPU queues may take longer. Do not close this page.</p>}
