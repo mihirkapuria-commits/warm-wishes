@@ -785,6 +785,9 @@ export default {
           : supportedKeys;
         const providers = enabledProviders.filter(provider => requestedKeys.includes(provider.provider_key))
           .sort((a, b) => Number(a.priority_rank) - Number(b.priority_rank));
+        if (body.listProviders) {
+          return json({ success: true, providers: providers.map(provider => provider.provider_key) });
+        }
         if (!providers.length) return json({ error: "No enabled image providers are available. Enable at least one provider in Admin → AI Providers." }, 503);
 
         const suppliedBatchId = String(body.batchId || "");
