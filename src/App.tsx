@@ -1553,7 +1553,7 @@ export default function App() {
           <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-[#D6C1C6]/60 relative overflow-hidden grid grid-cols-1 md:grid-cols-12 max-h-[92vh] overflow-y-auto">
             <div className="hidden md:block md:col-span-5 relative bg-[#F7F3ED]">
               <img
-                src="/assets/aistudio/PHOTO_19f4a5e2.jpg"
+                src="/assets/aistudio/women_2_7109f7e7.jpg"
                 alt="Woman reading a personalised greeting card"
                 className="h-full w-full object-cover object-top"
               />
