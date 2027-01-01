@@ -152,6 +152,74 @@ export default {
       }, database === "error" ? 503 : 200);
     }
 
+    // AI greeting message suggestions
+    if (path === "/api/generate-wishes" && method === "POST") {
+      try {
+        const body = await request.json() as {
+          occasion?: string;
+          recipientName?: string;
+          relationship?: string;
+          language?: string;
+          tone?: string;
+          messageLength?: string;
+        };
+
+        const occasion = String(body.occasion || "").trim().slice(0, 80);
+        const recipientName = String(body.recipientName || "Dear").trim().slice(0, 80);
+        const relationship = String(body.relationship || "Friend / Family").trim().slice(0, 80);
+        const language = String(body.language || "English").trim().slice(0, 40);
+        const tone = String(body.tone || "Warm & Heartfelt").trim().slice(0, 60);
+
+        if (!occasion || !language) {
+          return json({ success: false, error: "Please select an occasion and language." }, 400);
+        }
+        if (!env.GEMINI_API_KEY) {
+          return json({ success: false, error: "The AI message service is not configured. Please contact support." }, 503);
+        }
+
+        const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+        const prompt = `Write exactly 3 distinct, short, personal greeting-card messages.
+Occasion: ${occasion}
+Recipient name: ${recipientName}
+Relationship: ${relationship}
+Language: ${language}
+Tone: ${tone}
+Each message should sound natural, warm and suitable for a greeting card. Write in the requested language. Do not add explanations, numbering outside the JSON, markdown, or claims about health or guaranteed success.
+Return only valid JSON in this exact format:
+{"options":[{"id":"1","styleName":"Warm & Heartfelt","message":"..."},{"id":"2","styleName":"Simple & Sincere","message":"..."},{"id":"3","styleName":"Cheerful & Personal","message":"..."}]}`;
+
+        const response = await ai.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: prompt,
+          config: { temperature: 0.8, responseMimeType: "application/json" }
+        });
+        const responseText = response.text || "";
+        const parsed = JSON.parse(responseText);
+        const options = Array.isArray(parsed.options)
+          ? parsed.options
+              .filter((item: any) => item && typeof item.message === "string" && item.message.trim())
+              .slice(0, 3)
+              .map((item: any, index: number) => ({
+                id: String(item.id || index + 1),
+                styleName: String(item.styleName || "Personal greeting"),
+                message: item.message.trim().slice(0, 500)
+              }))
+          : [];
+
+        if (options.length === 0) {
+          console.error("AI greeting service returned no usable options.");
+          return json({ success: false, error: "The AI service could not create messages just now. Please try again." }, 502);
+        }
+        return json({ success: true, options });
+      } catch (err: any) {
+        console.error("AI greeting message generation failed:", err);
+        return json({
+          success: false,
+          error: "The AI message service could not complete the request. Please try again."
+        }, 502);
+      }
+    }
+
     // Customer Signup
     if (path === "/api/auth/signup" && method === "POST") {
       try {
