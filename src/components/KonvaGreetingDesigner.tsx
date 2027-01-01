@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage, Text, Rect, Circle, Group, Line } from 'react-konva';
 import { Sparkles, Download, AlertTriangle, CreditCard, CheckCircle2, X, User, RefreshCw, Image as ImageIcon, Check } from 'lucide-react';
 import { removeBackground } from '@imgly/background-removal';
+import { AdvancedAIGreetingCreator } from './AdvancedAIGreetingCreator';
 
 interface KonvaGreetingDesignerProps {
   initialPhotoUrl?: string | null;
@@ -1072,6 +1073,19 @@ export function KonvaGreetingDesigner({
           </section>
         </div>
       </div>
+
+      <AdvancedAIGreetingCreator
+        photoSrc={photoSrc}
+        cutoutSrc={cutoutSrc}
+        recipient={recipient}
+        occasion={occasion}
+        language={language}
+        relationship={relationship}
+        message={customMessage}
+        customerBalance={customerBalance}
+        onBalanceUpdate={onBalanceUpdate}
+        onWishSaved={onWishSaved}
+      />
 
       {/* Step 5: Preview 4 Distinct Designs & Purchase */}
       <section className="space-y-6 rounded-3xl border border-[#D6C1C6]/60 bg-[#F7F3ED] p-5 sm:p-8">
