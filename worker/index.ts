@@ -212,10 +212,13 @@ Return only valid JSON in this exact format:
         }
         return json({ success: true, options });
       } catch (err: any) {
-        console.error("AI greeting message generation failed:", err);
+        const diagnostic = String(err?.message || err || "Unknown Gemini error")
+          .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
+          .slice(0, 240);
+        console.error("AI greeting message generation failed:", diagnostic);
         return json({
           success: false,
-          error: "The AI message service could not complete the request. Please try again."
+          error: "Gemini request failed: " + diagnostic
         }, 502);
       }
     }
