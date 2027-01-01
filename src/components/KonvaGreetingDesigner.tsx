@@ -804,6 +804,12 @@ export function KonvaGreetingDesigner({
                 />
               </div>
 
+              <div className="flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-[#D6C1C6]/55" />
+                <span className="text-[11px] font-semibold tracking-widest text-[#8A4C59]">OR</span>
+                <span className="h-px flex-1 bg-[#D6C1C6]/55" />
+              </div>
+
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
