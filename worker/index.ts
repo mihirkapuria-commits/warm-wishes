@@ -50,6 +50,20 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+async function withTimeout<T>(task: Promise<T>, timeoutMs: number, providerName: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      task,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(providerName + " took too long and was stopped for this request.")), timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 
 // Generate images through the Gemini Developer API's supported Interactions API.
 // Keep a small model fallback chain so a temporary model outage does not stop the greeting flow.
@@ -147,7 +161,7 @@ async function generateProviderImage(
     const submitted = await submit.json() as any;
     if (!submitted.id) throw new Error("AI Horde did not return a generation ID.");
     let finished = false;
-    for (let attempt = 0; attempt < 90; attempt++) {
+    for (let attempt = 0; attempt < 10; attempt++) {
       await new Promise(resolve => setTimeout(resolve, 2000));
       const checkResponse = await fetch(baseUrl + "/generate/check/" + encodeURIComponent(String(submitted.id)), {
         headers: { "Client-Agent": "MyWarmWishes:1.0:hello@mywarmwishes.com" }
@@ -797,7 +811,7 @@ export default {
               "No text, lettering, logos, watermarks, borders, or greeting-card typography. " +
               "Leave a clear uncluttered foreground/central area where a real person's original photo cutout will be composited later. " +
               "Do not invent or imply any person. High-quality realistic image, square format.";
-            const generated = await generateProviderImage(provider, prompt, env);
+            const generated = await withTimeout(generateProviderImage(provider, prompt, env), 25000, provider.provider_name);
             const objectKey = "generated/" + ownerId + "/" + batchId + "/bg_" + style.id + ".jpg";
             await env.IMAGES_BUCKET!.put(objectKey, generated.data, {
               httpMetadata: { contentType: generated.contentType },
