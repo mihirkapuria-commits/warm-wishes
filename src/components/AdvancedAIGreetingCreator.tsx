@@ -67,6 +67,12 @@ export function AdvancedAIGreetingCreator({
     }).catch(() => {});
   }, []);
 
+  // If the customer changes the source photograph or greeting details, the saved
+  // advanced image set is no longer valid and must be rebuilt before purchase.
+  useEffect(() => {
+    setSavedWishId('');
+  }, [photoSrc, cutoutSrc, recipient, occasion, language, relationship, message]);
+
   const getToken = () => localStorage.getItem('mww_token') || '';
 
   const generate = async () => {
