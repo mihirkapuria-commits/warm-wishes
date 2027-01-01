@@ -572,7 +572,14 @@ export default {
         if (!token || !env.DB || !env.IMAGES_BUCKET) return json({ error: "Login and image storage are required." }, 401);
         const tokenHash = await hashToken(token);
         const session = await env.DB.prepare("SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?").bind(tokenHash).first() as any;
-        if (!session || new Date(session.expires_at) < new Date()) return json({ error: "Session expired." }, 401);
+        let ownerId = session && new Date(session.expires_at) >= new Date() ? String(session.customer_id) : "";
+        if (!ownerId) {
+          const adminSession = await env.DB.prepare("SELECT admin_id, expires_at FROM admin_sessions WHERE token_hash = ?").bind(tokenHash).first() as any;
+          if (adminSession && new Date(adminSession.expires_at) >= new Date()) {
+            ownerId = "admin_" + String(adminSession.admin_id);
+          }
+        }
+        if (!ownerId) return json({ error: "Session expired." }, 401);
         if (!env.GEMINI_API_KEY) return json({ error: "Gemini API key is not configured." }, 503);
 
         const body = await request.json() as { occasion?: string; language?: string; backgroundDescription?: string; cakeEnabled?: boolean; cakeAction?: string };
@@ -607,11 +614,11 @@ export default {
           const bytes = response.generatedImages?.[0]?.image?.imageBytes;
           if (!bytes) return json({ error: "The image service did not return all four backgrounds. Please try again." }, 502);
           const buffer = Uint8Array.from(atob(bytes), c => c.charCodeAt(0)).buffer;
-          await env.IMAGES_BUCKET.put("generated/" + session.customer_id + "/" + batchId + "/bg_" + style.id + ".jpg", buffer, {
+          await env.IMAGES_BUCKET.put("generated/" + ownerId + "/" + batchId + "/bg_" + style.id + ".jpg", buffer, {
             httpMetadata: { contentType: "image/jpeg" },
-            customMetadata: { batchId, designId: style.id, customerId: session.customer_id, assetType: "background-only" }
+            customMetadata: { batchId, designId: style.id, customerId: ownerId, assetType: "background-only" }
           });
-          designs.push({ id: style.id, name: style.name, previewUrl: "/api/wishes/preview?customer=" + session.customer_id + "&wish=" + batchId + "&design=" + style.id + "&type=bg" });
+          designs.push({ id: style.id, name: style.name, previewUrl: "/api/wishes/preview?customer=" + ownerId + "&wish=" + batchId + "&design=" + style.id + "&type=bg" });
         }
         return json({ success: true, batchId, designs });
       } catch (err: any) {
@@ -798,7 +805,17 @@ export default {
           "SELECT customer_id, expires_at FROM sessions WHERE token_hash = ?"
         ).bind(tokenHash).first() as any;
 
-        if (!session || new Date(session.expires_at) < new Date() || session.customer_id !== customerIdParam) {
+        let ownerId = session && new Date(session.expires_at) >= new Date() ? String(session.customer_id) : "";
+        if (!ownerId && typeParam === 'bg') {
+          const adminSession = await env.DB.prepare(
+            "SELECT admin_id, expires_at FROM admin_sessions WHERE token_hash = ?"
+          ).bind(tokenHash).first() as any;
+          if (adminSession && new Date(adminSession.expires_at) >= new Date()) {
+            ownerId = "admin_" + String(adminSession.admin_id);
+          }
+        }
+
+        if (!ownerId || ownerId !== customerIdParam) {
           return json({ error: "Unauthorized image access." }, 403);
         }
 
@@ -806,8 +823,8 @@ export default {
         const ext = isBackground || typeParam === 'adv' || wishIdParam?.includes('adv') ? 'jpg' : 'png';
         const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
         const objectKey = isBackground
-          ? `generated/${session.customer_id}/${wishIdParam}/bg_${designIdParam}.jpg`
-          : `generated/${session.customer_id}/${wishIdParam}/${designIdParam}.${ext}`;
+          ? `generated/${ownerId}/${wishIdParam}/bg_${designIdParam}.jpg`
+          : `generated/${ownerId}/${wishIdParam}/${designIdParam}.${ext}`;
         const fileObj = await env.IMAGES_BUCKET.get(objectKey);
 
         if (!fileObj) {

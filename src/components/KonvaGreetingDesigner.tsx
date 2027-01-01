@@ -73,7 +73,7 @@ export function KonvaGreetingDesigner({
 
   // Gate the 4 preview cards until registered and 4 AI options have been generated
   const [hasGeneratedFourOptions, setHasGeneratedFourOptions] = useState(false);
-  const isLoggedIn = isAuthenticated ?? Boolean(localStorage.getItem('mww_token'));
+  const isLoggedIn = isAuthenticated ?? Boolean(localStorage.getItem('mww_token') || localStorage.getItem('mww_admin_token'));
   const showFourPreviews = isLoggedIn && hasGeneratedFourOptions;
 
   // Pricing & Purchases state

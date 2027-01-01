@@ -78,7 +78,7 @@ export function AdvancedAIGreetingCreator({
     setSavedWishId('');
   }, [photoSrc, cutoutSrc, recipient, occasion, language, relationship, message]);
 
-  const getToken = () => localStorage.getItem('mww_token') || '';
+  const getToken = () => localStorage.getItem('mww_token') || localStorage.getItem('mww_admin_token') || '';
 
   const generate = async () => {
     if (!photoSrc) {

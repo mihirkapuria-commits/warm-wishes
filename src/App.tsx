@@ -878,6 +878,17 @@ export default function App() {
                 </div>
               </div>
             )}
+            {!authToken && adminToken && (
+              <div className="mx-auto mb-5 max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#410C25]/20 bg-[#F3DDE2]/60 px-5 py-3 text-sm text-[#410C25]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#410C25]" aria-hidden="true" />
+                    <span className="font-semibold">Logged in as Admin</span>
+                    <span className="hidden sm:inline text-[#514347]">· You can generate and preview all four options directly.</span>
+                  </div>
+                </div>
+              </div>
+            )}
             <KonvaGreetingDesigner
               initialOccasion={occasion}
               initialRecipient={recipientName}
@@ -886,7 +897,7 @@ export default function App() {
               initialMessage={customGreetingMessage}
               initialRelationship={relationship}
               editingWishId={editingWishId}
-              isAuthenticated={Boolean(authToken && customer)}
+              isAuthenticated={Boolean((authToken && customer) || adminToken)}
               onRequireAuth={() => {
                 setAuthMode('signup');
                 setAuthError('');
