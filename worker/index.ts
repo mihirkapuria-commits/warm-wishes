@@ -29,6 +29,8 @@ interface Env {
   DB?: D1Database;
   IMAGES_BUCKET?: R2Bucket;
   GEMINI_API_KEY?: string;
+  AI_HORDE_API_KEY?: string;
+  SIKASIO_API_KEY?: string;
   PAYMENT_WEBHOOK_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
 }
@@ -59,8 +61,15 @@ function fallbackModelsForDesign(index: number): string {
 }
 
 async function generateGreetingImage(ai: GoogleGenAI, prompt: string, preferredModel?: string): Promise<string> {
-  const fallbackModels = GREETING_IMAGE_MODELS;
-  const models = preferredModel && fallbackModels.includes(preferredModel)
+  const fallbackModels = [
+    "gemini-nano-banana-3",
+    "gemini-nano-banana-2.1",
+    "gemini-3.1-flash-image",
+    "gemini-3.1-flash-lite-image",
+    "gemini-3-pro-image",
+    "gemini-2.5-flash-image"
+  ];
+  const models = preferredModel
     ? [preferredModel, ...fallbackModels.filter(model => model !== preferredModel)]
     : fallbackModels;
   const failures: string[] = [];
@@ -79,7 +88,114 @@ async function generateGreetingImage(ai: GoogleGenAI, prompt: string, preferredM
     }
   }
   console.error("All Gemini image models failed:", failures.join(" | "));
-  throw new Error("The image assistant is temporarily busy. Please try again in a little while.");
+  throw new Error("Gemini could not generate its assigned greeting background.");
+}
+
+async function fetchGeneratedImage(imageUrl: string): Promise<{ data: ArrayBuffer; contentType: string }> {
+  const parsed = new URL(imageUrl);
+  if (parsed.protocol !== "https:") throw new Error("The image provider returned an insecure image URL.");
+  const response = await fetch(parsed.toString(), { headers: { Accept: "image/jpeg,image/png,image/webp" } });
+  if (!response.ok) throw new Error("The image provider's image download failed (" + response.status + ").");
+  const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) throw new Error("The image provider did not return a supported image file.");
+  const data = await response.arrayBuffer();
+  if (data.byteLength < 1000 || data.byteLength > 12 * 1024 * 1024) throw new Error("The image provider returned an invalid image size.");
+  return { data, contentType };
+}
+
+async function generateProviderImage(
+  provider: { provider_key: string; provider_name: string; model_id: string },
+  prompt: string,
+  env: Env
+): Promise<{ data: ArrayBuffer; contentType: string }> {
+  if (provider.provider_key === "gemini") {
+    if (!env.GEMINI_API_KEY) throw new Error("Gemini API key is not configured.");
+    const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+    const base64 = await generateGreetingImage(ai, prompt, provider.model_id);
+    const data = Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer;
+    return { data, contentType: "image/jpeg" };
+  }
+
+  if (provider.provider_key === "pollinations") {
+    // Classic Pollinations endpoint: no API key, one free image per 45 seconds per source IP.
+    const imageUrl = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
+      "?width=768&height=768&nologo=true&model=" + encodeURIComponent(provider.model_id || "sana");
+    return await fetchGeneratedImage(imageUrl);
+  }
+
+  if (provider.provider_key === "aihorde") {
+    const apiKey = env.AI_HORDE_API_KEY || "0000000000";
+    const baseUrl = "https://aihorde.net/api/v2";
+    const submit = await fetch(baseUrl + "/generate/async", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": apiKey,
+        "Client-Agent": "MyWarmWishes:1.0:hello@mywarmwishes.com"
+      },
+      body: JSON.stringify({
+        prompt,
+        params: { width: 768, height: 768, steps: 25, cfg_scale: 7, n: 1 },
+        models: provider.model_id ? [provider.model_id] : ["stable_diffusion"]
+      })
+    });
+    if (!submit.ok) throw new Error("AI Horde did not accept the image request (" + submit.status + ").");
+    const submitted = await submit.json() as any;
+    if (!submitted.id) throw new Error("AI Horde did not return a generation ID.");
+    let finished = false;
+    for (let attempt = 0; attempt < 90; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      const checkResponse = await fetch(baseUrl + "/generate/check/" + encodeURIComponent(String(submitted.id)), {
+        headers: { "Client-Agent": "MyWarmWishes:1.0:hello@mywarmwishes.com" }
+      });
+      if (!checkResponse.ok) throw new Error("AI Horde status check failed (" + checkResponse.status + ").");
+      const check = await checkResponse.json() as any;
+      if (check.faulted) throw new Error("AI Horde could not complete the image request.");
+      if (check.done) { finished = true; break; }
+    }
+    if (!finished) throw new Error("AI Horde's volunteer GPU queue is taking too long. Please try again.");
+    const statusResponse = await fetch(baseUrl + "/generate/status/" + encodeURIComponent(String(submitted.id)), {
+      headers: { "Client-Agent": "MyWarmWishes:1.0:hello@mywarmwishes.com" }
+    });
+    if (!statusResponse.ok) throw new Error("AI Horde could not return the generated image.");
+    const status = await statusResponse.json() as any;
+    const imageUrl = status.generations?.[0]?.img;
+    if (typeof imageUrl !== "string" || !imageUrl) throw new Error("AI Horde completed without returning an image.");
+    if (imageUrl.startsWith("data:image/")) {
+      const match = imageUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+      if (!match) throw new Error("AI Horde returned an unsupported image format.");
+      return { data: Uint8Array.from(atob(match[2]), c => c.charCodeAt(0)).buffer, contentType: match[1] };
+    }
+    return await fetchGeneratedImage(imageUrl);
+  }
+
+  if (provider.provider_key === "sikasio") {
+    if (!env.SIKASIO_API_KEY) throw new Error("Sikasio is not ready. Add the SIKASIO_API_KEY Cloudflare Worker secret first.");
+    const baseUrl = "https://img-gen-api.sikasio.com";
+    const response = await fetch(baseUrl + "/v1/generate?wait=true", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": env.SIKASIO_API_KEY },
+      body: JSON.stringify({ prompt, model: provider.model_id || "flash", count: 1, aspectRatio: "1:1", size: "medium" })
+    });
+    if (!response.ok) throw new Error("Sikasio image generation failed (" + response.status + ").");
+    let job = await response.json() as any;
+    if (job.status !== "done" && job.id) {
+      for (let attempt = 0; attempt < 40 && job.status !== "done" && job.status !== "failed"; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const poll = await fetch(baseUrl + "/v1/jobs/" + encodeURIComponent(String(job.id)), {
+          headers: { "X-API-Key": env.SIKASIO_API_KEY }
+        });
+        if (!poll.ok) throw new Error("Sikasio job status could not be checked (" + poll.status + ").");
+        job = await poll.json() as any;
+      }
+    }
+    if (job.status !== "done") throw new Error(job.error || "Sikasio did not finish the image in time.");
+    const imageUrl = job.images?.[0]?.url;
+    if (typeof imageUrl !== "string" || !imageUrl) throw new Error("Sikasio completed without returning an image.");
+    return await fetchGeneratedImage(imageUrl);
+  }
+
+  throw new Error("No image-generation integration exists for provider: " + provider.provider_key);
 }
 
 // PBKDF2 Password Hashing using Web Crypto API
@@ -601,8 +717,8 @@ export default {
     }
 
 
-    // Generate four background-only concepts. The customer's person is composited in the browser
-    // from their uploaded photograph/cutout, never sent to Imagen for recreation.
+    // Generate exactly four background-only concepts: one image from each enabled provider.
+    // The customer's uploaded photograph is never sent to any image provider.
     if (path === "/api/wishes/generate-backgrounds" && method === "POST") {
       try {
         const auth = request.headers.get("Authorization");
@@ -613,18 +729,30 @@ export default {
         let ownerId = session && new Date(session.expires_at) >= new Date() ? String(session.customer_id) : "";
         if (!ownerId) {
           const adminSession = await env.DB.prepare("SELECT admin_id, expires_at FROM admin_sessions WHERE token_hash = ?").bind(tokenHash).first() as any;
-          if (adminSession && new Date(adminSession.expires_at) >= new Date()) {
-            ownerId = "admin_" + String(adminSession.admin_id);
-          }
+          if (adminSession && new Date(adminSession.expires_at) >= new Date()) ownerId = "admin_" + String(adminSession.admin_id);
         }
         if (!ownerId) return json({ error: "Session expired." }, 401);
-        if (!env.GEMINI_API_KEY) return json({ error: "Gemini API key is not configured." }, 503);
 
         const body = await request.json() as { occasion?: string; language?: string; backgroundDescription?: string; cakeEnabled?: boolean; cakeAction?: string };
         if (!body.occasion || !body.language || !body.backgroundDescription?.trim()) return json({ error: "Choose or describe a background." }, 400);
-        const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-        const modelSetting = await env.DB.prepare("SELECT setting_value FROM site_settings WHERE setting_key='greeting_image_model'").first() as any;
-        const imageModel = String(modelSetting?.setting_value || "gemini-nano-banana-3");
+
+        const requiredProviders = ["gemini", "pollinations", "aihorde", "sikasio"];
+        const providerResult = await env.DB.prepare(
+          "SELECT provider_key, provider_name, model_id, is_enabled FROM ai_providers WHERE is_enabled = 1 ORDER BY priority_rank ASC"
+        ).all();
+        const enabledProviders = providerResult.results as Array<{ provider_key: string; provider_name: string; model_id: string; is_enabled: number }>;
+        const byKey = new Map(enabledProviders.map(provider => [provider.provider_key, provider]));
+        const missing = requiredProviders.filter(key => !byKey.has(key));
+        if (missing.length) {
+          return json({
+            error: "Please enable all four image providers in Admin → AI Providers: Gemini, Pollinations AI, AI Horde and Sikasio. " +
+              "Currently missing or disabled: " + missing.join(", ") + "."
+          }, 503);
+        }
+        const providers = requiredProviders.map(key => byKey.get(key)!);
+        if (!env.GEMINI_API_KEY) return json({ error: "Gemini API key is not configured." }, 503);
+        if (!env.SIKASIO_API_KEY) return json({ error: "Before generating four options, add the SIKASIO_API_KEY Worker secret in Cloudflare. Sikasio's free plan requires its own API key." }, 503);
+
         const batchId = "wish_bg_" + generateSecureToken().substring(0, 12);
         const styles = [
           { id: "des_1", name: "Warm cinematic", style: "warm cinematic photography, golden-hour light, rich depth and elegant composition" },
@@ -632,26 +760,44 @@ export default {
           { id: "des_3", name: "Luxury editorial", style: "luxury editorial photography, refined palette, sophisticated lighting and composition" },
           { id: "des_4", name: "Dreamlike celebration", style: "magical but photorealistic celebration photography, tasteful bokeh and subtle festive details" }
         ];
-        const designs = [];
-        for (let styleIndex = 0; styleIndex < styles.length; styleIndex++) {
-          const style = styles[styleIndex];
-          const cakeText = body.cakeEnabled
-            ? "Include one realistic celebration cake as a separate prop placed beside the future portrait area, with this requested presentation: " + (body.cakeAction || "cake displayed beside the person") + ". Do not depict a person interacting with the cake."
-            : "Do not include a cake.";
-          const prompt = "Create a premium photorealistic BACKGROUND PLATE for a personal greeting photo composition. " +
-            "Scene/location: " + body.backgroundDescription.trim() + ". Occasion: " + body.occasion + ". " +
-            "Visual direction: " + style.style + ". " + cakeText + " " +
-            "IMPORTANT: background only. Absolutely no people, humans, faces, bodies, silhouettes, portraits, hands, or characters. " +
-            "No text, lettering, logos, watermarks, borders, or greeting-card typography. " +
-            "Leave a clear uncluttered foreground/central area where a real person's original photo cutout will be composited later. " +
-            "Do not invent or imply any person. Distinct composition from the other concepts. High-quality realistic image, square format.";
-          const imageBase64 = await generateGreetingImage(ai, prompt, fallbackModelsForDesign(styleIndex));
-          const buffer = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0)).buffer;
-          await env.IMAGES_BUCKET.put("generated/" + ownerId + "/" + batchId + "/bg_" + style.id + ".jpg", buffer, {
-            httpMetadata: { contentType: "image/jpeg" },
-            customMetadata: { batchId, designId: style.id, customerId: ownerId, assetType: "background-only" }
-          });
-          designs.push({ id: style.id, name: style.name, previewUrl: "/api/wishes/preview?customer=" + ownerId + "&wish=" + batchId + "&design=" + style.id + "&type=bg" });
+        const designs: Array<{ id: string; name: string; providerName: string; previewUrl: string }> = [];
+        const uploadedKeys: string[] = [];
+        try {
+          for (let index = 0; index < providers.length; index++) {
+            const provider = providers[index];
+            const style = styles[index];
+            const cakeText = body.cakeEnabled
+              ? "Include one realistic celebration cake as a separate prop placed beside the future portrait area, with this requested presentation: " + (body.cakeAction || "cake displayed beside the person") + ". Do not depict a person interacting with the cake."
+              : "Do not include a cake.";
+            const prompt = "Create a premium photorealistic BACKGROUND PLATE for a personal greeting photo composition. " +
+              "Scene/location: " + body.backgroundDescription.trim() + ". Occasion: " + body.occasion + ". " +
+              "Visual direction: " + style.style + ". " + cakeText + " " +
+              "IMPORTANT: background only. Absolutely no people, humans, faces, bodies, silhouettes, portraits, hands, or characters. " +
+              "No text, lettering, logos, watermarks, borders, or greeting-card typography. " +
+              "Leave a clear uncluttered foreground/central area where a real person's original photo cutout will be composited later. " +
+              "Do not invent or imply any person. High-quality realistic image, square format.";
+
+            const generated = await generateProviderImage(provider, prompt, env);
+            const objectKey = "generated/" + ownerId + "/" + batchId + "/bg_" + style.id + ".jpg";
+            await env.IMAGES_BUCKET.put(objectKey, generated.data, {
+              httpMetadata: { contentType: generated.contentType },
+              customMetadata: { batchId, designId: style.id, customerId: ownerId, assetType: "background-only", provider: provider.provider_key }
+            });
+            uploadedKeys.push(objectKey);
+            designs.push({
+              id: style.id,
+              name: style.name,
+              providerName: provider.provider_name,
+              previewUrl: "/api/wishes/preview?customer=" + ownerId + "&wish=" + batchId + "&design=" + style.id + "&type=bg"
+            });
+          }
+        } catch (providerError: any) {
+          for (const key of uploadedKeys) { try { await env.IMAGES_BUCKET.delete(key); } catch {} }
+          console.error("Four-provider background generation failed:", providerError);
+          return json({
+            error: String(providerError?.message || "One of the four image providers could not generate its assigned background.") +
+              " No incomplete preview batch was saved. Please try again later."
+          }, 502);
         }
         return json({ success: true, batchId, designs });
       } catch (err: any) {
