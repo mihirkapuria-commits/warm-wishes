@@ -178,48 +178,61 @@ export default {
         }
 
         const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-        const prompt = `Write exactly 3 distinct, short, personal greeting-card messages.
-Occasion: ${occasion}
-Recipient name: ${recipientName}
-Relationship: ${relationship}
-Language: ${language}
-Tone: ${tone}
-Each message should sound natural, warm and suitable for a greeting card. Write in the requested language. Do not add explanations, numbering outside the JSON, markdown, or claims about health or guaranteed success.
-Return only valid JSON in this exact format:
-{"options":[{"id":"1","styleName":"Warm & Heartfelt","message":"..."},{"id":"2","styleName":"Simple & Sincere","message":"..."},{"id":"3","styleName":"Cheerful & Personal","message":"..."}]}`;
+        const prompt = [
+          "Write exactly 3 distinct, short, personal greeting-card messages.",
+          "Occasion: " + occasion,
+          "Recipient name: " + recipientName,
+          "Relationship: " + relationship,
+          "Language: " + language,
+          "Tone: " + tone,
+          "Each message should sound natural, warm and suitable for a greeting card. Write in the requested language. Do not add explanations, numbering outside the JSON, markdown, or claims about health or guaranteed success.",
+          "Return only valid JSON in this exact format:",
+          '{"options":[{"id":"1","styleName":"Warm & Heartfelt","message":"..."},{"id":"2","styleName":"Simple & Sincere","message":"..."},{"id":"3","styleName":"Cheerful & Personal","message":"..."}]}'
+        ].join("\n");
 
-        const response = await ai.models.generateContent({
-          model: "gemini-3.5-flash-lite",
-          contents: prompt,
-          config: { temperature: 0.8, responseMimeType: "application/json" }
-        });
-        const responseText = response.text || "";
-        const parsed = JSON.parse(responseText);
-        const options = Array.isArray(parsed.options)
-          ? parsed.options
-              .filter((item: any) => item && typeof item.message === "string" && item.message.trim())
-              .slice(0, 3)
-              .map((item: any, index: number) => ({
-                id: String(item.id || index + 1),
-                styleName: String(item.styleName || "Personal greeting"),
-                message: item.message.trim().slice(0, 500)
-              }))
-          : [];
+        // Automatic model redundancy: use a second and third supported model
+        // if the primary model is busy, unavailable, rate-limited, or returns bad output.
+        const fallbackModels = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"];
+        let options: Array<{ id: string; styleName: string; message: string }> = [];
+        const modelFailures: string[] = [];
+
+        for (const model of fallbackModels) {
+          try {
+            const response = await ai.models.generateContent({
+              model,
+              contents: prompt,
+              config: { temperature: 0.8, responseMimeType: "application/json" }
+            });
+            const parsed = JSON.parse(response.text || "");
+            const parsedOptions = Array.isArray(parsed.options)
+              ? parsed.options
+                  .filter((item: any) => item && typeof item.message === "string" && item.message.trim())
+                  .slice(0, 3)
+                  .map((item: any, index: number) => ({
+                    id: String(item.id || index + 1),
+                    styleName: String(item.styleName || "Personal greeting"),
+                    message: item.message.trim().slice(0, 500)
+                  }))
+              : [];
+            if (parsedOptions.length > 0) {
+              options = parsedOptions;
+              break;
+            }
+            modelFailures.push(model + ": empty or invalid response");
+          } catch (modelError: any) {
+            const diagnostic = String(modelError?.message || modelError || "Unknown model error")
+              .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
+              .slice(0, 180);
+            modelFailures.push(model + ": " + diagnostic);
+            console.warn("Greeting AI model failed; trying fallback:", model, diagnostic);
+          }
+        }
 
         if (options.length === 0) {
-          console.error("AI greeting service returned no usable options.");
-          return json({ success: false, error: "The AI service could not create messages just now. Please try again." }, 502);
+          console.error("All greeting AI models failed:", modelFailures.join(" | "));
+          return json({ success: false, error: "Our greeting assistant is temporarily busy. Please try again in a little while." }, 503);
         }
         return json({ success: true, options });
-      } catch (err: any) {
-        const diagnostic = String(err?.message || err || "Unknown Gemini error")
-          .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
-          .slice(0, 240);
-        console.error("AI greeting message generation failed:", diagnostic);
-        return json({
-          success: false,
-          error: "Gemini request failed: " + diagnostic
-        }, 502);
       }
     }
 
