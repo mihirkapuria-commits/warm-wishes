@@ -215,7 +215,9 @@ async function generateProviderImage(
     } else {
       throw new Error("Cloudflare Workers AI returned an unsupported image format.");
     }
-    return { data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), contentType: contentTypeOut };
+    const imageData = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(imageData).set(bytes);
+    return { data: imageData, contentType: contentTypeOut };
   }
 
   throw new Error("No image-generation integration exists for provider: " + provider.provider_key);
