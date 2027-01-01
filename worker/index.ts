@@ -30,7 +30,11 @@ interface Env {
   IMAGES_BUCKET?: R2Bucket;
   GEMINI_API_KEY?: string;
   AI_HORDE_API_KEY?: string;
-  SIKASIO_API_KEY?: string;
+  AI?: {
+    run(model: string, inputs: {
+      multipart: { body: ReadableStream<Uint8Array>; contentType: string };
+    }): Promise<{ image?: string }>;
+  };
   PAYMENT_WEBHOOK_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
 }
@@ -169,30 +173,49 @@ async function generateProviderImage(
     return await fetchGeneratedImage(imageUrl);
   }
 
-  if (provider.provider_key === "sikasio") {
-    if (!env.SIKASIO_API_KEY) throw new Error("Sikasio is not ready. Add the SIKASIO_API_KEY Cloudflare Worker secret first.");
-    const baseUrl = "https://img-gen-api.sikasio.com";
-    const response = await fetch(baseUrl + "/v1/generate?wait=true", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": env.SIKASIO_API_KEY },
-      body: JSON.stringify({ prompt, model: provider.model_id || "flash", count: 1, aspectRatio: "1:1", size: "medium" })
+  if (provider.provider_key === "cloudflare") {
+    if (!env.AI) throw new Error("Cloudflare Workers AI binding is not configured. Add the AI binding to this Worker and deploy it.");
+    const form = new FormData();
+    form.set("prompt", prompt);
+    form.set("width", "1024");
+    form.set("height", "1024");
+
+    // FLUX.2 Klein 4B requires multipart input, even for text-only generation.
+    // Wrapping FormData in a Response creates the boundary-bearing content type.
+    const formRequest = new Response(form);
+    const contentType = formRequest.headers.get("content-type");
+    if (!formRequest.body || !contentType) throw new Error("Could not prepare Cloudflare's multipart image request.");
+
+    const result = await env.AI.run(provider.model_id || "@cf/black-forest-labs/flux-2-klein-4b", {
+      multipart: { body: formRequest.body, contentType }
     });
-    if (!response.ok) throw new Error("Sikasio image generation failed (" + response.status + ").");
-    let job = await response.json() as any;
-    if (job.status !== "done" && job.id) {
-      for (let attempt = 0; attempt < 40 && job.status !== "done" && job.status !== "failed"; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        const poll = await fetch(baseUrl + "/v1/jobs/" + encodeURIComponent(String(job.id)), {
-          headers: { "X-API-Key": env.SIKASIO_API_KEY }
-        });
-        if (!poll.ok) throw new Error("Sikasio job status could not be checked (" + poll.status + ").");
-        job = await poll.json() as any;
-      }
+    if (typeof result?.image !== "string" || !result.image) {
+      throw new Error("Cloudflare Workers AI completed without returning an image.");
     }
-    if (job.status !== "done") throw new Error(job.error || "Sikasio did not finish the image in time.");
-    const imageUrl = job.images?.[0]?.url;
-    if (typeof imageUrl !== "string" || !imageUrl) throw new Error("Sikasio completed without returning an image.");
-    return await fetchGeneratedImage(imageUrl);
+
+    const encoded = result.image.startsWith("data:image/") ? result.image.slice(result.image.indexOf(",") + 1) : result.image;
+    let bytes: Uint8Array;
+    try {
+      bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+    } catch {
+      throw new Error("Cloudflare Workers AI returned invalid Base64 image data.");
+    }
+    if (bytes.byteLength < 1000 || bytes.byteLength > 12 * 1024 * 1024) {
+      throw new Error("Cloudflare Workers AI returned an invalid image size.");
+    }
+
+    let contentTypeOut = "";
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+      contentTypeOut = "image/png";
+    } else if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+      contentTypeOut = "image/jpeg";
+    } else if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+               bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+      contentTypeOut = "image/webp";
+    } else {
+      throw new Error("Cloudflare Workers AI returned an unsupported image format.");
+    }
+    return { data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), contentType: contentTypeOut };
   }
 
   throw new Error("No image-generation integration exists for provider: " + provider.provider_key);
@@ -736,7 +759,7 @@ export default {
         const body = await request.json() as { occasion?: string; language?: string; backgroundDescription?: string; cakeEnabled?: boolean; cakeAction?: string };
         if (!body.occasion || !body.language || !body.backgroundDescription?.trim()) return json({ error: "Choose or describe a background." }, 400);
 
-        const requiredProviders = ["gemini", "pollinations", "aihorde", "sikasio"];
+        const requiredProviders = ["gemini", "pollinations", "aihorde", "cloudflare"];
         const providerResult = await env.DB.prepare(
           "SELECT provider_key, provider_name, model_id, is_enabled, priority_rank FROM ai_providers WHERE is_enabled = 1 ORDER BY priority_rank ASC"
         ).all();
@@ -746,13 +769,13 @@ export default {
         const missing = requiredProviders.filter(key => !byKey[key]);
         if (missing.length) {
           return json({
-            error: "Please enable all four image providers in Admin → AI Providers: Gemini, Pollinations AI, AI Horde and Sikasio. " +
+            error: "Please enable all four image providers in Admin → AI Providers: Gemini, Pollinations AI, AI Horde and Cloudflare Workers AI. " +
               "Currently missing or disabled: " + missing.join(", ") + "."
           }, 503);
         }
         const providers = requiredProviders.map(key => byKey[key]).sort((a, b) => Number(a.priority_rank) - Number(b.priority_rank));
         if (!env.GEMINI_API_KEY) return json({ error: "Gemini API key is not configured." }, 503);
-        if (!env.SIKASIO_API_KEY) return json({ error: "Before generating four options, add the SIKASIO_API_KEY Worker secret in Cloudflare. Sikasio's free plan requires its own API key." }, 503);
+        if (!env.AI) return json({ error: "Cloudflare Workers AI is not connected yet. Enable the AI binding for this Worker and deploy it before generating backgrounds." }, 503);
 
         const batchId = "wish_bg_" + generateSecureToken().substring(0, 12);
         const styles = [
