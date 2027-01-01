@@ -59,6 +59,7 @@ export function AdvancedAIGreetingCreator({
   const [designs, setDesigns] = useState<Design[]>([]);
   const [selectedDesign, setSelectedDesign] = useState('des_1');
   const [generating, setGenerating] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [failedProviders, setFailedProviders] = useState<Array<{ providerKey: string; providerName: string; error: string }>>([]);
@@ -72,6 +73,12 @@ export function AdvancedAIGreetingCreator({
       if (d.success && d.advancedPrice !== undefined) setAdvancedPrice(Number(d.advancedPrice));
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!generating) return;
+    const timer = window.setInterval(() => setElapsedSeconds(seconds => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [generating]);
 
   // If the customer changes the source photograph or greeting details, the saved
   // advanced image set is no longer valid and must be rebuilt before purchase.
@@ -98,54 +105,100 @@ export function AdvancedAIGreetingCreator({
       return;
     }
     if (retryOnly && failedProviders.length === 0) return;
+
     setGenerating(true);
+    setElapsedSeconds(0);
     setError('');
     if (!retryOnly) {
       setDesigns([]);
       setFailedProviders([]);
-      setBatchId('');
       setSavedWishId('');
       onResetGeneratedOptions?.();
     }
-    try {
-      const response = await fetch('/api/wishes/generate-backgrounds', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          occasion, language, backgroundDescription: description, cakeEnabled,
-          cakeAction: cakeEnabled ? cakeAction : '',
-          ...(retryOnly ? { retryProviderKeys: failedProviders.map(p => p.providerKey), batchId } : {})
-        })
-      });
-      const data = await response.json();
-      if (!response.ok || !Array.isArray(data.designs)) {
-        setFailedProviders(Array.isArray(data.failedProviders) ? data.failedProviders : failedProviders);
-        throw new Error(data.error || 'The image providers could not generate any backgrounds.');
-      }
-      const loaded = await Promise.all(data.designs.map(async (item: Design) => {
-        try {
-          const imgResponse = await fetch(item.previewUrl, { headers: { Authorization: `Bearer ${token}` } });
-          if (!imgResponse.ok) throw new Error('Generated image could not be loaded.');
-          const blob = await imgResponse.blob();
-          return { ...item, backgroundUrl: URL.createObjectURL(blob) } as Design;
-        } catch (loadError: any) {
-          return { ...item, loadError: loadError?.message || 'Image preview could not be loaded.' } as Design;
+
+    const activeBatchId = retryOnly && batchId
+      ? batchId
+      : 'wish_bg_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    setBatchId(activeBatchId);
+
+    const requestProvider = async (providerKey: string) => {
+      try {
+        const response = await fetch('/api/wishes/generate-backgrounds', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            occasion, language, backgroundDescription: description, cakeEnabled,
+            cakeAction: cakeEnabled ? cakeAction : '',
+            retryProviderKeys: [providerKey], batchId: activeBatchId
+          })
+        });
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.designs) || data.designs.length === 0) {
+          const providerFailure = Array.isArray(data.failedProviders) && data.failedProviders.length
+            ? data.failedProviders[0]
+            : { providerKey, providerName: providerKey, error: data.error || 'This provider could not generate an image.' };
+          setFailedProviders(previous => [
+            ...previous.filter(item => item.providerKey !== providerKey),
+            providerFailure
+          ]);
+          return;
         }
-      }));
-      const validLoaded = loaded.filter(item => Boolean(item.backgroundUrl));
-      setDesigns(previous => {
-        const merged = new Map(previous.map(item => [item.id, item]));
-        validLoaded.forEach(item => merged.set(item.id, item));
-        return Array.from(merged.values()).sort((x, y) => x.id.localeCompare(y.id));
-      });
-      setBatchId(data.batchId || batchId);
-      setFailedProviders(Array.isArray(data.failedProviders) ? data.failedProviders : []);
-      if (validLoaded.length) {
-        setSelectedDesign(previous => designs.some(item => item.id === previous) ? previous : validLoaded[0].id);
-        onGeneratedOptions?.();
+
+        for (const item of data.designs as Design[]) {
+          try {
+            const imgResponse = await fetch(item.previewUrl, { headers: { Authorization: `Bearer ${token}` } });
+            if (!imgResponse.ok) throw new Error('Generated image could not be loaded.');
+            const blob = await imgResponse.blob();
+            const loadedDesign = { ...item, backgroundUrl: URL.createObjectURL(blob) };
+            setDesigns(previous => {
+              const merged = new Map(previous.map(existing => [existing.id, existing]));
+              merged.set(loadedDesign.id, loadedDesign);
+              return Array.from(merged.values()).sort((a, b) => a.id.localeCompare(b.id));
+            });
+            setSelectedDesign(previous => previous || loadedDesign.id);
+            setFailedProviders(previous => previous.filter(failure => failure.providerKey !== providerKey));
+            onGeneratedOptions?.();
+          } catch (loadError: any) {
+            setFailedProviders(previous => [
+              ...previous.filter(failure => failure.providerKey !== providerKey),
+              { providerKey, providerName: item.providerName || providerKey, error: loadError?.message || 'Image preview could not be loaded.' }
+            ]);
+          }
+        }
+      } catch (requestError: any) {
+        setFailedProviders(previous => [
+          ...previous.filter(item => item.providerKey !== providerKey),
+          { providerKey, providerName: providerKey, error: requestError?.message || 'Provider request failed.' }
+        ]);
       }
-      if (!validLoaded.length && !Array.isArray(data.failedProviders)) {
-        throw new Error('No generated image could be loaded. Please retry.');
+    };
+
+    try {
+      let providerKeys: string[] = [];
+      if (retryOnly) {
+        providerKeys = failedProviders.map(provider => provider.providerKey);
+        setFailedProviders([]);
+      } else {
+        const discovery = await fetch('/api/wishes/generate-backgrounds', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            occasion, language, backgroundDescription: description,
+            cakeEnabled, cakeAction: cakeEnabled ? cakeAction : '', listProviders: true
+          })
+        });
+        const discoveryData = await discovery.json();
+        if (!discovery.ok || !Array.isArray(discoveryData.providers)) {
+          throw new Error(discoveryData.error || 'Could not find enabled image providers.');
+        }
+        providerKeys = discoveryData.providers;
+      }
+      if (!providerKeys.length) throw new Error('No enabled image providers are available. Please check Admin → AI Providers.');
+      // Each provider has its own request. A completed image is displayed immediately,
+      // without waiting for the other providers to finish.
+      await Promise.all(providerKeys.map(requestProvider));
+      if (designs.length === 0 && failedProviders.length === 0) {
+        // State updates are asynchronous; provider-specific errors are shown below.
       }
     } catch (e: any) {
       setError(e?.message || 'AI generation failed. Please try again.');
@@ -331,7 +384,18 @@ export function AdvancedAIGreetingCreator({
         <span className="text-xs text-[#514347]">One image is requested from each provider. Gemini uses your existing allowance; the other services use free-tier quotas and may have queues or rate limits.</span>
       </div>
 
-      {generating && <p className="text-sm text-[#8A4C59]">Each enabled provider is working independently. A provider failure will not cancel the others.</p>}
+      {generating && (
+        <div className="rounded-xl border border-[#D6C1C6] bg-[#F7F3ED] p-3 text-sm text-[#410C25]" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold">Generation time</span>
+            <span className="font-semibold tabular-nums">{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, '0')} elapsed</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#E7DDE0]">
+            <div className="h-full rounded-full bg-[#8A4C59] transition-all" style={{ width: `${Math.min(100, elapsedSeconds / 25 * 100)}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-[#514347]">Estimated maximum wait: about 25 seconds. Images appear here one by one as each provider finishes. Actual time can vary with provider speed and internet connection.</p>
+        </div>
+      )}
       {failedProviders.length > 0 && <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Some providers could not generate an image. Your successful previews are safe.</p>{failedProviders.map(provider => <p key={provider.providerKey}>{provider.providerName}: {provider.error}</p>)}<button type="button" disabled={generating} onClick={() => generate(true)} className="rounded-full bg-[#410C25] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Retry failed providers only</button></div>}
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl bg-[#FFDAD6] p-3 text-sm text-[#93000A]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
 
