@@ -55,6 +55,17 @@ interface CustomerProfile {
   balance: number;
 }
 
+function normalizeCustomer(raw: any): CustomerProfile | null {
+  if (!raw || (!raw.email && !raw.name)) return null;
+  const parsedBalance = Number(raw.balance ?? raw.wallet_balance ?? 0);
+  return {
+    id: String(raw.id || raw.email || 'customer'),
+    email: String(raw.email || ''),
+    name: raw.name ? String(raw.name) : String(raw.email || 'Account').split('@')[0],
+    balance: Number.isFinite(parsedBalance) ? parsedBalance : 0,
+  };
+}
+
 function PreviewImage({ previewUrl, token }: { previewUrl: string; token: string | null }) {
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -278,18 +289,23 @@ export default function App() {
         .then(res => res.json())
         .then(data => {
           if (data.success) {
-            setCustomer(data.customer);
+            const normalized = normalizeCustomer(data.customer || data.user);
+            if (normalized) {
+              setCustomer(normalized);
+            }
             setLedger(data.ledger || []);
             setPurchases(data.purchases || []);
             setWishes(data.wishes || []);
           } else {
             localStorage.removeItem('mww_token');
             setAuthToken(null);
+            setCustomer(null);
           }
         })
         .catch(() => {
           localStorage.removeItem('mww_token');
           setAuthToken(null);
+          setCustomer(null);
         });
     }
   }, [authToken]);
@@ -409,10 +425,13 @@ export default function App() {
         })
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.success && data.token) {
         localStorage.setItem('mww_token', data.token);
+        const normalized = normalizeCustomer(data.customer || data.user || { email: emailInput, name: nameInput, balance: 0 });
+        if (normalized) {
+          setCustomer(normalized);
+        }
         setAuthToken(data.token);
-        setCustomer(data.customer);
         setAuthModalOpen(false);
         setEmailInput('');
         setPasswordInput('');
@@ -719,10 +738,16 @@ export default function App() {
                   className="flex items-center gap-2 whitespace-nowrap shrink-0 text-left"
                 >
                   <span className="w-7 h-7 rounded-full bg-[#410C25] text-white flex items-center justify-center font-semibold text-xs">
-                    {(customer.name || customer.email)[0].toUpperCase()}
+                    {((customer.name || customer.email || 'U')[0] || 'U').toUpperCase()}
                   </span>
-                  <span className="text-xs font-semibold text-[#1C1C18] tabular-nums">
-                    ₹{customer.balance.toFixed(2)}
+                  <span className="flex flex-col leading-tight">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[#2E6B40]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2E6B40]" aria-hidden="true" />
+                      Logged in
+                    </span>
+                    <span className="text-xs font-semibold text-[#1C1C18] tabular-nums">
+                      Wallet ₹{Number(customer.balance ?? 0).toFixed(2)}
+                    </span>
                   </span>
                 </button>
                 <button
@@ -793,8 +818,14 @@ export default function App() {
               {authToken && customer ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between px-3 py-2 bg-white rounded-xl border border-[#D6C1C6]/50">
-                    <span className="text-xs font-medium text-[#1C1C18] truncate max-w-[180px]">{customer.email}</span>
-                    <span className="text-xs font-semibold text-[#2E6B40] tabular-nums">₹{customer.balance.toFixed(2)}</span>
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[#2E6B40]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#2E6B40]" aria-hidden="true" />
+                        Logged in
+                      </span>
+                      <p className="text-xs font-medium text-[#1C1C18] truncate max-w-[180px]">{customer.name || customer.email}</p>
+                    </div>
+                    <span className="text-xs font-semibold text-[#2E6B40] tabular-nums">₹{Number(customer.balance ?? 0).toFixed(2)}</span>
                   </div>
                   <button type="button" onClick={() => { setTopUpModalOpen(true); setMobileMenuOpen(false); }} className="w-full rounded-full bg-[#F3DDE2] text-[#410C25] py-2 text-xs font-semibold">Recharge Wallet</button>
                   <button type="button" onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="w-full text-center py-2 text-xs font-semibold text-[#8A4C59]">Sign out</button>
@@ -825,6 +856,28 @@ export default function App() {
 
         {activeTab === 'create' && (
           <div className="py-10 sm:py-12 bg-[#FDF9F3] min-h-screen">
+            {authToken && customer && (
+              <div className="mx-auto mb-5 max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2E6B40]/25 bg-[#E2F4E7]/65 px-5 py-3 text-sm text-[#184626]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#2E6B40]" aria-hidden="true" />
+                    <span className="font-semibold">Logged in</span>
+                    <span className="text-[#184626]/80">as {customer.name || customer.email}</span>
+                    <span className="hidden sm:inline text-[#184626]/70">· Continue creating your greeting below.</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold tabular-nums">Wallet: ₹{Number(customer.balance ?? 0).toFixed(2)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setTopUpModalOpen(true)}
+                      className="rounded-full bg-[#2E6B40] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#184626]"
+                    >
+                      + Add money
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             <KonvaGreetingDesigner
               initialOccasion={occasion}
               initialRecipient={recipientName}
@@ -898,7 +951,7 @@ export default function App() {
                   <div className="space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#D6C1C6]/50">
                       <div className="w-10 h-10 rounded-full bg-[#410C25] text-white flex items-center justify-center font-headline text-lg font-semibold shrink-0">
-                        {(customer.name || customer.email)[0].toUpperCase()}
+                        {((customer.name || customer.email || 'U')[0] || 'U').toUpperCase()}
                       </div>
                       <div className="min-w-0">
                         <p className="font-headline text-[18px] font-semibold text-[#410C25] truncate">{customer.name || 'My Account'}</p>
@@ -976,7 +1029,7 @@ export default function App() {
                     <div className="rounded-2xl border border-[#D6C1C6]/60 bg-white p-5">
                       <p className="text-[12px] font-medium text-[#514347]">Available wallet balance</p>
                       <p className="mt-1.5 font-headline text-3xl font-semibold text-[#410C25] tabular-nums">
-                        ₹{customer.balance.toFixed(2)}
+                        ₹{Number(customer.balance ?? 0).toFixed(2)}
                       </p>
                     </div>
                     <div className="rounded-2xl border border-[#D6C1C6]/60 bg-white p-5">

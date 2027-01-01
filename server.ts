@@ -83,6 +83,12 @@ app.post('/api/auth/signup', (req, res) => {
   res.json({
     success: true,
     token,
+    customer: {
+      id: cleanEmail,
+      email: cleanEmail,
+      name: (req.body.name || cleanEmail.split('@')[0]).trim(),
+      balance: 25.00
+    },
     user: {
       email: cleanEmail,
       balance: 25.00,
@@ -109,9 +115,15 @@ app.post('/api/auth/login', (req, res) => {
   res.json({
     success: true,
     token,
+    customer: {
+      id: cleanEmail,
+      email: cleanEmail,
+      name: cleanEmail.split('@')[0],
+      balance: Number(user.balance ?? 0)
+    },
     user: {
       email: cleanEmail,
-      balance: user.balance,
+      balance: Number(user.balance ?? 0),
       history: user.history
     }
   });

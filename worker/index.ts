@@ -382,6 +382,10 @@ export default {
           "SELECT id, email, name, wallet_balance FROM customers WHERE id = ?"
         ).bind(session.customer_id).first() as any;
 
+        if (!customer) {
+          return json({ error: "Customer not found." }, 404);
+        }
+
         const ledger = await env.DB.prepare(
           "SELECT id, type, amount_inr, notes, created_at FROM wallet_ledger WHERE customer_id = ? ORDER BY created_at DESC LIMIT 50"
         ).bind(session.customer_id).all();
@@ -396,7 +400,13 @@ export default {
 
         return json({
           success: true,
-          customer,
+          customer: {
+            id: customer.id,
+            email: customer.email,
+            name: customer.name,
+            balance: Number(customer.wallet_balance ?? 0),
+            wallet_balance: Number(customer.wallet_balance ?? 0)
+          },
           ledger: ledger.results,
           purchases: purchases.results,
           wishes: wishes.results
