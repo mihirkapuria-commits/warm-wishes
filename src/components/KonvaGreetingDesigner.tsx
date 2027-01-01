@@ -1122,10 +1122,10 @@ export function KonvaGreetingDesigner({
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {[
-            { id: 'des_1', name: 'Deep Plum Keepsake', ref: stageRef1 },
-            { id: 'des_2', name: 'Ivory Letterpress', ref: stageRef2 },
-            { id: 'des_3', name: 'Warm Espresso Editorial', ref: stageRef3 },
-            { id: 'des_4', name: 'Classic Ink Vignette', ref: stageRef4 }
+            { id: 'des_1', name: 'Image 1', ref: stageRef1 },
+            { id: 'des_2', name: 'Image 2', ref: stageRef2 },
+            { id: 'des_3', name: 'Image 3', ref: stageRef3 },
+            { id: 'des_4', name: 'Image 4', ref: stageRef4 }
           ].map((d) => {
             const purchaseKey = savedWishId ? `${savedWishId}_${d.id}` : null;
             const isPurchased = purchaseKey ? Boolean(purchasedDesigns[purchaseKey]) : false;
@@ -1186,6 +1186,10 @@ export function KonvaGreetingDesigner({
             );
           })}
         </div>
+
+        <p className="border-t border-[#D6C1C6]/45 pt-4 text-[12px] leading-relaxed text-[#514347]">
+          * Footnote: AI image tools cannot guarantee perfect identity preservation in every output. Hence customers are advised to check the image before downloading.
+        </p>
       </section>
 
       {/* Purchase Confirmation Modal */}
